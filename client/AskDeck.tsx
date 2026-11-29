@@ -1,8 +1,10 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon, ScrollView } from "@getpaseo/plugin/client/react-native";
+import { useRpc } from "@getpaseo/plugin/client";
+import { useToast } from "@getpaseo/plugin/client/react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, Text, View } from "react-native";
-import type { Ask } from "../shared/asks";
+import { openVoice, prepareVoice, type Ask } from "../shared/asks";
 import {
   AskDetailBody,
   Button,
@@ -19,6 +21,7 @@ import { askKey, deckOrder, laterKeys, putOff, releasedSwipe, swipeAction } from
 import type { OpenAgent } from "./navigation";
 import { askQueue } from "./queue";
 import { useSnoozedWorkspaceIds } from "./snoozed";
+import { PHASE_LABELS, useVoiceMode } from "./voice";
 
 /**
  * The asks waiting on you as a deck of cards, one at a time, for a phone: swipe left to put the ask off (it goes to
@@ -192,8 +195,77 @@ function DeckCard(props: {
         <Text style={deckStyles.hint} numberOfLines={2}>
           {swipe ? `Swipe right: ${swipe.label}` : single ? "Last one" : "Swipe left for later"}
         </Text>
+        {useVoiceMode && !ask.orphaned && <TalkButton ask={ask} theme={theme} styles={styles} deckStyles={deckStyles} />}
       </View>
     </View>
+  );
+}
+
+/**
+ * Talks the ask through out loud with its explainer (the Discuss agent): made idle first, voice mode switched on, then
+ * its brief sent, so its first reply is spoken. Voice stops when the card goes, such as once the ask is settled.
+ */
+function TalkButton({ ask, theme, styles, deckStyles }: { ask: Ask; theme: PluginTheme; styles: Styles; deckStyles: DeckStyles }) {
+  // A press asks to start voice for the explainer `prepare` returned; the effect starts it once this render's hook is
+  // bound to that agent. A new object per press, so pressing again for the same explainer starts again.
+  const [request, setRequest] = useState<{ agentId: string } | null>(null);
+  const agentId = request?.agentId ?? ask.discussionAgentId ?? "";
+  const voice = useVoiceMode!(agentId);
+  const prepare = useRpc(prepareVoice);
+  const open = useRpc(openVoice);
+  const toast = useToast();
+  const [starting, setStarting] = useState(false);
+  const started = useRef<object | null>(null);
+  const latest = useRef(voice);
+  latest.current = voice;
+  const fail = (error: unknown) => toast.error(error instanceof Error ? error.message : String(error));
+
+  useEffect(() => {
+    if (!request || started.current === request) return;
+    started.current = request;
+    voice
+      .start()
+      .then(() => open({ workspaceId: ask.workspaceId, id: ask.id, agentId: request.agentId }))
+      .catch(fail)
+      .finally(() => setStarting(false));
+  }, [request, voice]);
+
+  useEffect(
+    () => () => {
+      if (latest.current.active) void latest.current.stop();
+    },
+    [],
+  );
+
+  const press = () => {
+    if (voice.active) return void voice.stop().catch(fail);
+    if (!voice.available) return void toast.show(voice.unavailableReason ?? "Voice mode is not available on this host.");
+    setStarting(true);
+    prepare({ workspaceId: ask.workspaceId, id: ask.id }).then(
+      ({ agentId: explainer }) => setRequest({ agentId: explainer }),
+      (error: unknown) => {
+        setStarting(false);
+        fail(error);
+      },
+    );
+  };
+
+  const label = starting && !voice.active ? "Starting…" : voice.active ? PHASE_LABELS[voice.phase] : "Talk";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={voice.active ? `${label}. Stop talking` : "Talk this ask through out loud"}
+      disabled={starting && !voice.active}
+      onPress={press}
+      style={[styles.button, deckStyles.talk, voice.active && deckStyles.talkActive, !voice.available && styles.buttonDisabled]}
+    >
+      <Icon
+        name={voice.active ? "Square" : "Mic"}
+        size={14}
+        color={voice.active ? theme.colors.accentForeground : theme.colors.foreground}
+      />
+      <Text style={voice.active ? styles.buttonPrimaryText : styles.buttonText}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -260,6 +332,8 @@ function makeDeckStyles(theme: PluginTheme, compact: boolean) {
     stampPress: { color: colors.accent },
     footer: { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, minHeight: 44 },
     hint: { color: colors.foregroundMuted, fontSize: 13, flex: 1, textAlign: "right" as const },
+    talk: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
+    talkActive: { backgroundColor: colors.accent, borderColor: colors.accent },
     empty: { flex: 1, alignItems: "center" as const, justifyContent: "center" as const, gap: 12 },
     emptyText: { color: colors.foreground, fontSize: 16 },
   };

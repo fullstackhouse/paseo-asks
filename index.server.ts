@@ -1,6 +1,6 @@
 import type { PaseoApi } from "@getpaseo/client";
 import { latestTurn, type PluginServerContext } from "@getpaseo/plugin/server";
-import { actOnAsk, discussAsk, listAsks, locateAsk, OPEN_STATUSES, oldestFirst, refreshAsks, showsIn } from "./shared/asks";
+import { actOnAsk, discussAsk, listAsks, locateAsk, OPEN_STATUSES, oldestFirst, openVoice, prepareVoice, refreshAsks, showsIn } from "./shared/asks";
 import { AgentDirectory, pickCaller } from "./server/agents";
 import { installBridge } from "./server/bridge";
 import { Discussions } from "./server/discuss";
@@ -296,15 +296,30 @@ export default function contribute(server: PluginServerContext) {
     if (!paseo) throw new Error("no daemon session yet");
     return paseo.providers.snapshot();
   });
-  const startDiscussion = (api: PaseoApi, workspaceId: string, id: string, note?: string) => {
+  const discussDeps = (api: PaseoApi) => ({
+    paseo: api,
+    store,
+    mcp,
+    lastOutput: (agentId: string) => lastOutputs.get(agentId),
+    log: console.log,
+    exactToolGrants,
+  });
+  const askOf = (workspaceId: string, id: string) => {
     const ask = store.get(workspaceId, id);
     if (!ask) throw new Error(`No ask ${id} in this workspace`);
-    return discussions.start(
-      { paseo: api, store, mcp, lastOutput: (agentId) => lastOutputs.get(agentId), log: console.log, exactToolGrants },
-      ask,
-      note,
-    );
+    return ask;
   };
+  const startDiscussion = (api: PaseoApi, workspaceId: string, id: string, note?: string) =>
+    discussions.start(discussDeps(api), askOf(workspaceId, id), note);
+  server.handle(prepareVoice, ({ workspaceId, id }, { paseo: api }) => {
+    capture(api);
+    return discussions.prepareVoice(discussDeps(api), askOf(workspaceId, id));
+  });
+  server.handle(openVoice, async ({ workspaceId, id, agentId }, { paseo: api }) => {
+    capture(api);
+    await discussions.openVoice(discussDeps(api), askOf(workspaceId, id), agentId);
+    return {};
+  });
   server.handle(discussAsk, ({ workspaceId, id, note }, { paseo: api }) => {
     capture(api);
     return startDiscussion(api, workspaceId, id, note);

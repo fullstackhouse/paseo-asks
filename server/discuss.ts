@@ -33,7 +33,7 @@ export interface Discussion {
  * read-only side chat in the ask's workspace instead. Reuses the live one. Either ends by calling ask_resolve, which
  * the owner hears. A note the human typed opens the chat (new) or is sent to it (existing).
  */
-export async function discuss(deps: DiscussDeps, ask: Ask, note?: string): Promise<Discussion> {
+export async function discuss(deps: DiscussDeps, ask: Ask, note?: string, { idle = false }: { idle?: boolean } = {}): Promise<Discussion> {
   const { paseo, store } = deps;
   const message = note?.trim() || undefined;
   if (ask.discussionAgentId) {
@@ -71,7 +71,7 @@ export async function discuss(deps: DiscussDeps, ask: Ask, note?: string): Promi
         config: { ...(await agentConfig(deps, snapshot, model)), ...writingMode(snapshot) },
         title: discussionTitle(ask),
         labels: { "asks.discussion": `${ask.workspaceId}/${ask.id}` },
-        prompt: explainerPrompt(ask, snapshot.cwd, ownerOutput, message),
+        ...(idle ? {} : { prompt: explainerPrompt(ask, snapshot.cwd, ownerOutput, message) }),
       })
       .catch(async (error: unknown) => {
         // An empty workspace would only clutter the sidebar.
@@ -95,7 +95,7 @@ export async function discuss(deps: DiscussDeps, ask: Ask, note?: string): Promi
     parent: ask.ownerAgentId,
     title: `Discuss ${ask.id}: ${ask.title}`.slice(0, 60),
     labels: { "asks.discussion": `${ask.workspaceId}/${ask.id}` },
-    prompt: seedPrompt(ask, ownerOutput, message),
+    ...(idle ? {} : { prompt: seedPrompt(ask, ownerOutput, message) }),
   });
   // A stale explainer workspace from an earlier discussion no longer applies.
   await store.update(ask.workspaceId, ask.id, { discussionAgentId: handle.id, discussionWorkspaceId: undefined }, { touch: false });
@@ -145,8 +145,41 @@ function askBrief(ask: Ask, ownerOutput: string | undefined): string[] {
 /** In-flight discussions by ask: two presses while a workspace is being made (seconds) share one explainer. */
 export class Discussions {
   private readonly starting = new Map<string, Promise<Discussion>>();
+  /** Explainers made idle for voice that have not had their brief yet. Lost on restart; the next text Discuss then only sends its note. */
+  private readonly unbriefed = new Set<string>();
 
   start(deps: DiscussDeps, ask: Ask, note?: string): Promise<Discussion> {
+    if (ask.discussionAgentId && this.unbriefed.has(ask.discussionAgentId)) return this.briefLater(deps, ask, note);
+    return this.once(deps, ask, note);
+  }
+
+  /**
+   * The explainer for a voice conversation, idle so voice mode can start before its first turn. `briefed` is false
+   * until `openVoice` sends its brief, which then arrives with the voice instructions in place and is spoken.
+   */
+  async prepareVoice(deps: DiscussDeps, ask: Ask): Promise<{ agentId: string; briefed: boolean }> {
+    const discussion = await this.once(deps, ask, undefined, { idle: true });
+    if (discussion.created) this.unbriefed.add(discussion.agentId);
+    else await idleOf(deps, discussion.agentId);
+    return { agentId: discussion.agentId, briefed: !this.unbriefed.has(discussion.agentId) };
+  }
+
+  /** Opens the voice conversation once voice mode is on: the whole brief for a new explainer, else a spoken catch-up. */
+  async openVoice(deps: DiscussDeps, ask: Ask, agentId: string): Promise<void> {
+    const text = this.unbriefed.has(agentId) ? await brief(deps, ask, { start: VOICE_START }) : voiceResume(ask);
+    await deps.paseo.agents.ref(agentId).send(text);
+    this.unbriefed.delete(agentId);
+  }
+
+  /** A text Discuss on an explainer voice made but never briefed: it gets the brief now, with the note. */
+  private async briefLater(deps: DiscussDeps, ask: Ask, note?: string): Promise<Discussion> {
+    const discussion = await this.once(deps, ask, undefined, { idle: true });
+    await deps.paseo.agents.ref(discussion.agentId).send(await brief(deps, ask, { note }));
+    this.unbriefed.delete(discussion.agentId);
+    return discussion;
+  }
+
+  private once(deps: DiscussDeps, ask: Ask, note?: string, options?: { idle?: boolean }): Promise<Discussion> {
     const key = `${ask.workspaceId}/${ask.id}`;
     const pending = this.starting.get(key);
     if (pending) {
@@ -156,10 +189,39 @@ export class Discussions {
         return { ...discussion, created: false };
       });
     }
-    const started = discuss(deps, ask, note).finally(() => this.starting.delete(key));
+    const started = discuss(deps, ask, note, options).finally(() => this.starting.delete(key));
     this.starting.set(key, started);
     return started;
   }
+}
+
+/** How long a voice start waits for a busy explainer: voice mode reloads its session, which would cancel the turn. */
+export const VOICE_WAIT_MS = 120_000;
+
+async function idleOf(deps: DiscussDeps, agentId: string): Promise<void> {
+  const agent = deps.paseo.agents.ref(agentId);
+  await agent.refresh();
+  if (agent.status === "running") await agent.waitForFinish(VOICE_WAIT_MS);
+}
+
+const SPOKEN =
+  "Answer with the speak tool only, not normal messages: they can't see the chat. Keep every reply short and made to be heard: plain sentences, no code, tables, file paths, links or long lists read out.";
+
+export const VOICE_START = `The human is talking with you by voice, maybe while driving, and hears your replies instead of reading them. Start with the short version in at most four spoken sentences: what is being decided, the options, and your recommendation. Then ask what they'd like. ${SPOKEN}`;
+
+export function voiceResume(ask: Pick<Ask, "id">): string {
+  return `The human switched to voice, maybe while driving, and now hears your replies. In at most three spoken sentences, say where ${ask.id} stands and what you need from them. ${SPOKEN}`;
+}
+
+/** The explainer's or side chat's full first message, as the explainer would have been created with. */
+async function brief(deps: DiscussDeps, ask: Ask, { note, start }: { note?: string; start?: string }): Promise<string> {
+  const ownerOutput = deps.lastOutput(ask.ownerAgentId);
+  if (!ask.discussionWorkspaceId) return seedPrompt(ask, ownerOutput, note, start);
+  const owner = deps.paseo.agents.ref(ask.ownerAgentId);
+  await owner.refresh();
+  const cwd = owner.current()?.cwd;
+  if (!cwd) throw new Error(`The agent that raised ${ask.id} is gone; nobody to discuss it with`);
+  return explainerPrompt(ask, cwd, ownerOutput, note, start);
 }
 
 function settle(ask: Ask, { ownAsks }: { ownAsks: boolean }): string {
@@ -174,12 +236,12 @@ function settle(ask: Ask, { ownAsks }: { ownAsks: boolean }): string {
     .join(" ");
 }
 
-function opening(message: string | undefined, brief: string): string {
-  return message ? `The human opened this chat with:\n\n${message}\n\nAnswer them directly; keep it short.` : brief;
+function opening(message: string | undefined, start: string): string {
+  return message ? `The human opened this chat with:\n\n${message}\n\nAnswer them directly; keep it short.` : start;
 }
 
 /** The explainer, in a worktree of its own: it may write there, never in the owner's checkout. */
-export function explainerPrompt(ask: Ask, ownerCwd: string, ownerOutput: string | undefined, message?: string): string {
+export function explainerPrompt(ask: Ask, ownerCwd: string, ownerOutput: string | undefined, message?: string, start?: string): string {
   return [
     `You explain ask ${ask.id} to the human so they can decide it. Another agent (the main agent) raised it and owns that work; it changes its own checkout, ${ownerCwd}. You may read that checkout, never change it.`,
     `This workspace is a fresh worktree of the same repo, branched off its default branch, and it is yours: write notes, EXPLAIN.md or figures here when they help. Do not commit, push or open pull requests.`,
@@ -189,7 +251,8 @@ export function explainerPrompt(ask: Ask, ownerCwd: string, ownerOutput: string 
     "",
     opening(
       message,
-      "Start by running the explain skill (/explain) on this ask. Without that skill, explain it the same way: the short version first, in plain words with a concrete example, what each option would lead to, and your recommendation; details only when the human asks. Then take their questions.",
+      start ??
+        "Start by running the explain skill (/explain) on this ask. Without that skill, explain it the same way: the short version first, in plain words with a concrete example, what each option would lead to, and your recommendation; details only when the human asks. Then take their questions.",
     ),
   ]
     .filter((line) => line !== "")
@@ -197,7 +260,7 @@ export function explainerPrompt(ask: Ask, ownerCwd: string, ownerOutput: string 
 }
 
 /** The fallback side chat, read-only in the ask's own workspace. */
-export function seedPrompt(ask: Ask, ownerOutput: string | undefined, message?: string): string {
+export function seedPrompt(ask: Ask, ownerOutput: string | undefined, message?: string, start?: string): string {
   return [
     `You are a side chat the human opened to talk through ask ${ask.id} before deciding it.`,
     `Another agent (the main agent) raised it and is the only one who changes this worktree. Do not edit files or run anything with side effects. Reading files, git log/diff, and gh views are fine when they help answer a question.`,
@@ -205,7 +268,7 @@ export function seedPrompt(ask: Ask, ownerOutput: string | undefined, message?: 
     "",
     ...askBrief(ask, ownerOutput),
     "",
-    opening(message, "Start with a short brief: what is at stake, the options, and your honest view, in five lines or fewer. Then wait for the human."),
+    opening(message, start ?? "Start with a short brief: what is at stake, the options, and your honest view, in five lines or fewer. Then wait for the human."),
   ]
     .filter((line) => line !== "")
     .join("\n");

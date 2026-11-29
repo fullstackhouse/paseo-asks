@@ -33,3 +33,15 @@ export async function openExternalUrl(url: string) {
 export function useSettings() {
   return { status: "ready" as const, values: { foldChatBodies: false } };
 }
+
+export function useVoiceMode(_agentId: string) {
+  return {
+    available: true,
+    active: false,
+    phase: "off" as const,
+    muted: false,
+    start: async () => {},
+    stop: async () => {},
+    toggleMute() {},
+  };
+}

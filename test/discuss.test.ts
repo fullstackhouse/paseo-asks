@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { discuss, Discussions, type DiscussDeps } from "../server/discuss";
+import { discuss, Discussions, VOICE_START, type DiscussDeps } from "../server/discuss";
 import { Outbox, type Courier } from "../server/outbox";
 import { AsksService } from "../server/service";
 import { AskStore } from "../server/store";
@@ -32,6 +32,8 @@ function fakePaseo(
     readOnly = true,
     workspaceReady = Promise.resolve(),
     provider = "claude",
+    running = new Set<string>(),
+    waited = [] as string[],
   } = {},
 ): DiscussDeps["paseo"] {
   const owner = {
@@ -50,6 +52,13 @@ function fakePaseo(
       return id === OWNER || alive.has(id) ? { agent: owner } : null;
     },
     current: () => (id === OWNER ? owner : null),
+    get status() {
+      return running.has(id) ? "running" : "idle";
+    },
+    waitForFinish: async () => {
+      waited.push(id);
+      running.delete(id);
+    },
     send: async (text: string) => void created.sent.push({ agentId: id, text }),
   });
   const workspace = (id: string) => ({
@@ -432,5 +441,92 @@ describe("Discuss", () => {
   it("titles the workspace within 60 characters", () => {
     expect(discussionTitle({ id: "A30", title: "x".repeat(100) })).toHaveLength(60);
     expect(discussionTitle({ id: "A30", title: "Short" })).toBe("Explain A30: Short");
+  });
+});
+
+describe("Discuss by voice", () => {
+  let store: AskStore;
+  let service: AsksService;
+  let created: Created;
+
+  beforeEach(() => {
+    const dir = mkdtempSync(join(tmpdir(), "asks-voice-"));
+    store = new AskStore(dir);
+    created = { agents: [], archived: [], sent: [] };
+    const workspaces: Record<string, string> = { [OWNER]: WS, [EXPLAINER]: EXPLAIN_WS };
+    const courier: Courier = { state: async () => "idle", send: async () => undefined };
+    service = new AsksService(store, new Outbox(dir, courier), async (agentId) => workspaces[agentId] ?? null);
+  });
+
+  const decision = async () => {
+    await service.callTool(OWNER, "ask_create", {
+      kind: "decision",
+      title: "Squash-only merges?",
+      body: "The release tool reads commit subjects.",
+      actions: [
+        { label: "keep", kind: "resolve" },
+        { label: "squash-only", kind: "resolve", recommended: true },
+      ],
+    }).then((result) => {
+      if (result.isError) throw new Error(result.text);
+    });
+    return store.get(WS, "A1")!;
+  };
+  const deps = (paseo: DiscussDeps["paseo"]): DiscussDeps => ({
+    paseo,
+    store,
+    mcp: { type: "stdio", command: "node", args: ["bridge.mjs"] } as DiscussDeps["mcp"],
+    lastOutput: () => "Both PRs are green.",
+  });
+
+  it("makes the explainer idle, then sends its brief once voice is on, so the first reply is spoken", async () => {
+    const discussions = new Discussions();
+    const paseo = fakePaseo(created);
+    const ask = await decision();
+
+    const prepared = await discussions.prepareVoice(deps(paseo), ask);
+    expect(prepared).toEqual({ agentId: EXPLAINER, briefed: false });
+    expect(created.agents[0].options.prompt).toBeUndefined();
+    expect(created.sent).toEqual([]);
+
+    await discussions.openVoice(deps(paseo), store.get(WS, "A1")!, EXPLAINER);
+    expect(created.sent).toHaveLength(1);
+    const brief = created.sent[0].text;
+    expect(brief).toContain("You explain ask A1");
+    expect(brief).toContain("Squash-only merges?");
+    expect(brief).toContain(VOICE_START);
+    expect(brief).not.toContain("/explain");
+
+    // Talking again later: the explainer already has its brief, so it only catches the human up.
+    const again = await discussions.prepareVoice(deps(fakePaseo(created, { alive: new Set([EXPLAINER]) })), store.get(WS, "A1")!);
+    expect(again).toEqual({ agentId: EXPLAINER, briefed: true });
+    await discussions.openVoice(deps(paseo), store.get(WS, "A1")!, EXPLAINER);
+    expect(created.sent[1].text).toMatch(/^The human switched to voice/);
+    expect(created.agents).toHaveLength(1);
+  });
+
+  it("waits for a busy explainer before voice mode reloads its session", async () => {
+    const discussions = new Discussions();
+    const ask = await decision();
+    await store.update(WS, "A1", { discussionAgentId: EXPLAINER, discussionWorkspaceId: EXPLAIN_WS }, { touch: false });
+    const waited: string[] = [];
+    const paseo = fakePaseo(created, { alive: new Set([EXPLAINER]), running: new Set([EXPLAINER]), waited });
+
+    expect(await discussions.prepareVoice(deps(paseo), store.get(WS, "A1")!)).toEqual({ agentId: EXPLAINER, briefed: true });
+    expect(waited).toEqual([EXPLAINER]);
+    expect(ask.discussionAgentId).toBeUndefined();
+  });
+
+  it("gives a voice-made explainer its brief on a later text Discuss when voice never opened", async () => {
+    const discussions = new Discussions();
+    await decision();
+    await discussions.prepareVoice(deps(fakePaseo(created)), store.get(WS, "A1")!);
+
+    const paseo = fakePaseo(created, { alive: new Set([EXPLAINER]) });
+    const discussion = await discussions.start(deps(paseo), store.get(WS, "A1")!, "why not rebase?");
+    expect(discussion.agentId).toBe(EXPLAINER);
+    expect(created.sent).toHaveLength(1);
+    expect(created.sent[0].text).toContain("You explain ask A1");
+    expect(created.sent[0].text).toContain("why not rebase?");
   });
 });

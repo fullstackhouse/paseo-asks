@@ -1,6 +1,6 @@
 # Ask cards: one ask at a time, then by voice
 
-Status: stage 1 built in this PR; stages 2 and 3 are not built yet.
+Status: stages 1 and 2 built; stage 3 not built yet.
 
 ## Context
 
@@ -38,11 +38,29 @@ The global **Asks** screen gets a **Cards** view next to its filters, shown on *
 
 No server, protocol or host change.
 
-## Stage 2: talk about one ask
+## Stage 2: talk about one ask (built)
 
-A mic on the card starts a voice conversation about that ask with the explainer agent that **Discuss** already creates. It reads the ask aloud, you talk, and it answers the ask with the asks tools it already has. The card follows the ask live: it updates in place, or the next card comes up once the ask is settled.
+**Talk** on the card holds a voice conversation about the ask with its explainer, the agent **Discuss** opens. The explainer reads out the short version, you answer out loud, and it settles the ask with its asks tools. The card follows the ask live, and once the ask is settled the next card comes up and voice stops.
 
-Needs a host change: Paseo has dictation, a realtime voice agent and spoken replies, but the plugin SDK exposes none of them. Add to the FSH fork's `@getpaseo/plugin/client`: dictation into a text field, and a voice session attached to an agent (start, stop, state), behind a `server_info.features` flag. Older hosts hide the mic.
+```mermaid
+sequenceDiagram
+  participant Card
+  participant Asks as Asks server
+  participant App as App voice mode
+  participant Explainer
+  Card->>Asks: asks.voice.prepare
+  Asks->>Explainer: create, no first message (or wait until idle)
+  Card->>App: useVoiceMode(explainer).start()
+  App->>Explainer: session reloads with voice instructions
+  Card->>Asks: asks.voice.open
+  Asks->>Explainer: brief + "answer by voice, short"
+  Explainer-->>App: speak (heard on the phone)
+```
+
+- **Voice mode can't start mid-turn.** Switching it on reloads the agent's session, which cancels a running turn. So `prepare` creates a new explainer with no first message, or waits up to two minutes for a busy one to finish. The brief goes out only after voice is on, so the first reply is spoken.
+- **Every voice message says "answer with the speak tool only".** The voice-mode system prompt alone didn't make Haiku speak.
+- **An explainer made for voice but never briefed** (you stopped before it opened) gets its brief with the next text Discuss. The server keeps that list in memory, so a restart loses it.
+- **Host:** `useVoiceMode(agentId)` from the FSH app (fullstackhouse/paseo#316) wraps the composer's voice mode. Older apps show no mic. If voice mode is off in **Settings → Voice**, pressing Talk shows the host's reason. Voice mode also needs agents to get Paseo's tools (`daemon.mcp.injectIntoAgents`), because the agent answers through `speak`.
 
 ## Stage 3: driving mode
 
@@ -53,5 +71,4 @@ The deck runs hands-free. Each card is read out as a short spoken summary: title
 
 ## Open questions for later stages
 
-- Which voice provider the host's voice agent uses for the explainer, and whether it can be the same agent as Discuss or must be a separate realtime session that calls the asks tools.
 - Whether a put-off ask should persist on the server (snoozed until a time), once there is a reason to come back to it on another device.
