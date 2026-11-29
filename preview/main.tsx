@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot } from "react-dom/client";
 import { Text, View } from "react-native";
+import { AskDeck } from "../client/AskDeck";
 import { AskCard, AsksView, WorkspaceAskEntry } from "../client/AsksView";
 import { OpenPrContext } from "../client/inbox";
 
@@ -67,6 +68,9 @@ createRoot(document.getElementById("root")!).render(
     </Frame>
     <Frame id="phone" title="Asks" width={390} height={720}>
       <AsksView theme={theme} compact openAgent={() => {}} />
+    </Frame>
+    <Frame id="deck" title="Asks · cards" width={390} height={760}>
+      <AskDeck theme={theme} compact openAgent={() => {}} onShowList={() => {}} />
     </Frame>
     <Frame id="chat" title="Agent chat" width={620} height={700}>
       <View style={{ padding: 16, gap: 12, backgroundColor: theme.colors.surface0, flex: 1 }}>

@@ -9,8 +9,9 @@ import type {
   PluginWorkspacePanelProps,
 } from "@getpaseo/plugin/client";
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Text } from "react-native";
+import { AskDeck } from "./client/AskDeck";
 import { AsksMessage } from "./client/AsksMessage";
 import { asksChanged, onAsksChanged, type SubscribingClient, watchAskChanges } from "./client/changes";
 import { agentOpenerFor, type OpenAgent } from "./client/navigation";
@@ -72,19 +73,32 @@ function agentOpener(props: object): OpenAgent | undefined {
   return navigation ? agentOpenerFor(navigation) : openAgentViaScreen;
 }
 
+/** Whether the Asks screen last showed the card deck, so it opens that way again. */
+let showCards = false;
+
 function GlobalScreen(props: PluginScreenProps) {
   const { theme, layout, navigation, params } = props;
   const open = params.open;
+  const [cards, setCards] = useState(() => params.view === "cards" || showCards);
   useEffect(() => {
     if (open && navigation) navigation.openAgent({ agentId: open });
   }, [open, navigation]);
+  // The command "Go through asks one card at a time" on a screen already open.
+  useEffect(() => {
+    if (params.view === "cards") setCards(true);
+  }, [params.view]);
+  const show = (next: boolean) => {
+    showCards = next;
+    setCards(next);
+  };
+  const openAgent = navigation ? agentOpenerFor(navigation) : undefined;
   return (
     <OpenPrContext.Provider value={inboxReview(props)}>
-      <AsksView
-        theme={theme}
-        compact={layout.compact}
-        openAgent={navigation ? agentOpenerFor(navigation) : undefined}
-      />
+      {cards ? (
+        <AskDeck theme={theme} compact={layout.compact} openAgent={openAgent} onShowList={() => show(false)} />
+      ) : (
+        <AsksView theme={theme} compact={layout.compact} openAgent={openAgent} onShowCards={() => show(true)} />
+      )}
     </OpenPrContext.Provider>
   );
 }
@@ -255,6 +269,14 @@ export default function contribute(client: PluginClientContext) {
     context: "global",
     keywords: ["asks", "decisions", "inbox"],
     onSelect: ({ openScreen }) => openScreen({ screenId: "asks" }),
+  });
+  client.addCommandCenterItem({
+    id: "open-ask-cards",
+    title: "Go through asks one card at a time",
+    icon: "Layers",
+    context: "global",
+    keywords: ["asks", "cards", "deck", "triage", "swipe"],
+    onSelect: ({ openScreen }) => openScreen({ screenId: "asks", params: { view: "cards" } }),
   });
   // An asks tool call in the chat becomes the ask itself, so it can be read and answered in place.
   client.addTimelineTransformer({
