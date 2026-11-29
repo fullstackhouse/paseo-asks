@@ -14,7 +14,7 @@ export interface Dictation {
   cancel(): void;
 }
 
-// COMPAT(pluginDictation): FSH apps from fullstackhouse/paseo `feat/plugin-dictation-speech` export `useDictation`; typed
+// COMPAT(pluginDictation): FSH apps from fullstackhouse/paseo#317 export `useDictation`; typed
 // locally until the npm SDK has it. Older apps leave it undefined and cards show no mic. Remove after 2027-05-01.
 export const useDictation = (hostClient as { useDictation?: () => Dictation }).useDictation;
 

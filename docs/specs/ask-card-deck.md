@@ -56,7 +56,7 @@ sequenceDiagram
 - **Read aloud** in the deck's header reads the top card when it comes up, and again whenever the agent changes its words or buttons. What's read is the title, the body's first paragraph as plain words (no code, tables, diagrams or links) and the options, capped at about 600 characters (`shared/spoken.ts`). Agents are told to open every body with a summary that reads well aloud.
 - **Speak** on the card dictates a reply; tap again to send. The reply says it was dictated, so the agent answers in the ask's first sentences instead of the chat.
 - **A replied ask stays up.** A reply moves the ask to in progress, which would take it out of *Needs you*. The deck holds it as the top card ("Waiting for the agent…") until it closes, you put it off, or you answer it with a button, so you hear the agent's answer.
-- **Host:** dictation and reading aloud come from the FSH app and daemon (fullstackhouse/paseo `feat/plugin-dictation-speech`: `useDictation`, `paseo.speech.synthesize`, `server_info.features.speechSynthesis`). Older apps show no mic. Older hosts turn Read aloud back off with "Update Paseo". Reading aloud uses the host's voice-mode TTS models.
+- **Host:** dictation and reading aloud come from the FSH app and daemon (fullstackhouse/paseo#317: `useDictation`, `paseo.speech.synthesize`, `server_info.features.speechSynthesis`). Older apps show no mic. Older hosts turn Read aloud back off with "Update Paseo". Reading aloud uses the host's voice-mode TTS models.
 
 ## Stage 3: driving mode
 
