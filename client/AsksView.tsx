@@ -33,12 +33,13 @@ import { OpenPrContext } from "./inbox";
 import { openLink } from "./open-link";
 import { useRevealInScroll } from "./reveal";
 import { askQueue, nextWaitingAsk, type QueueFilter } from "./queue";
+import { askKey } from "./deck";
 import { useSnoozedWorkspaceIds } from "./snoozed";
 import { useUndoToast } from "./undo";
 
 export const POLL_MS = 4000;
 
-const KIND_ICONS: Record<Ask["kind"], string> = {
+export const KIND_ICONS: Record<Ask["kind"], string> = {
   decision: "Split",
   review: "Eye",
   pr: "GitPullRequest",
@@ -47,7 +48,7 @@ const KIND_ICONS: Record<Ask["kind"], string> = {
   question: "MessageCircle",
 };
 
-type Styles = ReturnType<typeof makeStyles>;
+export type Styles = ReturnType<typeof makeStyles>;
 
 interface ViewProps {
   theme: PluginTheme;
@@ -55,6 +56,8 @@ interface ViewProps {
   /** Absent on the global screen: every workspace on this host. */
   workspaceId?: string;
   openAgent?: OpenAgent;
+  /** On the global screen: switches to the card deck, shown on the Needs you view. */
+  onShowCards?: () => void;
 }
 
 export function useAsks(workspaceId?: string, includeClosed = false) {
@@ -94,7 +97,7 @@ const FILTERS: { id: QueueFilter; label: string; description: string; empty: str
   },
 ];
 
-function MainAsks({ theme, compact, openAgent }: ViewProps) {
+function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
   const styles = useMemo(() => makeStyles(theme, compact), [theme, compact]);
   const asks = useAsks();
   const snoozed = useSnoozedWorkspaceIds();
@@ -135,6 +138,17 @@ function MainAsks({ theme, compact, openAgent }: ViewProps) {
               </Text>
             </Pressable>
           ))}
+          {onShowCards && filter === "needs_you" && queue.needs_you.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go through them one card at a time"
+              onPress={onShowCards}
+              style={({ pressed }) => [styles.filter, styles.cardsToggle, pressed && styles.queuePressed]}
+            >
+              <Icon name="Layers" size={16} color={theme.colors.foregroundMuted} />
+              <Text style={styles.filterText}>Cards</Text>
+            </Pressable>
+          )}
         </View>
         <Text style={styles.queueDescription}>{selected.description}</Text>
         {queue[filter].length === 0 ? (
@@ -285,10 +299,6 @@ const SECTIONS = ["open", "in_progress"] as const;
 /** Asks in the order `StatusSections` draws them. */
 function statusOrder(asks: readonly Ask[]): Ask[] {
   return SECTIONS.flatMap((status) => asks.filter((ask) => ask.status === status));
-}
-
-function askKey(ask: Pick<Ask, "workspaceId" | "id">): string {
-  return `${ask.workspaceId}/${ask.id}`;
 }
 
 /**
@@ -836,15 +846,39 @@ function AskRow(props: {
   );
 }
 
-function AskDetail({
-  ask,
-  styles,
-  theme,
-  openAgent,
-  viewingAgentId,
-  foldBody = false,
-  onAnswered,
-}: {
+export type Answer = ReturnType<typeof useAnswer>;
+
+/**
+ * The human's answer to one ask: the reply draft and the act that sends it with the note, then the Undo toast.
+ * Shared by the ask's detail and the card deck's swipe, so both send the same thing.
+ */
+export function useAnswer(ask: Ask, onAnswered?: () => void) {
+  const act = useRpc(actOnAsk);
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [note, setNote] = useDraft(ask.workspaceId, ask.id);
+  const undoToast = useUndoToast();
+  const mutation = useMutation({
+    mutationFn: (input: { verb: "action" | "done" | "drop" | "reply"; actionId?: string }) =>
+      act({ workspaceId: ask.workspaceId, id: ask.id, note, ...input }),
+    onSuccess: ({ notified }, { verb, actionId }) => {
+      undoToast(ask, verb, { actionId, note, notified });
+      setNote("");
+      onAnswered?.();
+      void queryClient.invalidateQueries({ queryKey: ["asks"] });
+      asksChanged();
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : String(error)),
+  });
+  return { note, setNote, mutation };
+}
+
+function AskDetail(props: Omit<AskDetailProps, "answer"> & { onAnswered?(): void }) {
+  const answer = useAnswer(props.ask, props.onAnswered);
+  return <AskDetailBody {...props} answer={answer} />;
+}
+
+interface AskDetailProps {
   ask: Ask;
   styles: Styles;
   theme: PluginTheme;
@@ -852,15 +886,15 @@ function AskDetail({
   viewingAgentId?: string;
   /** Keep the body behind a "Details" link. */
   foldBody?: boolean;
-  /** Called once an answer lands, so the list can fold the card and you move on to the next ask. */
-  onAnswered?(): void;
-}) {
-  const act = useRpc(actOnAsk);
+  answer: Answer;
+}
+
+/** An ask's body, links, PR state, buttons, menu and reply field, answering through `answer`. */
+export function AskDetailBody({ ask, styles, theme, openAgent, viewingAgentId, foldBody = false, answer }: AskDetailProps) {
   const openPr = useContext(OpenPrContext);
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [note, setNote] = useDraft(ask.workspaceId, ask.id);
-  const undoToast = useUndoToast();
+  const { note, setNote, mutation } = answer;
   const [bodyOpened, setBodyOpened] = useState(false);
   const bodyShown = !foldBody || bodyOpened;
   // One line when empty, then the field follows its text up to about six lines and scrolls.
@@ -875,18 +909,6 @@ function AskDetail({
   // Once the field scrolls, keep the send button clear of its scrollbar. Paseo styles web scrollbars
   // `thin` (11px in Chromium); native scrollbars overlay the text, so the button stays put there.
   const sendRight = Platform.OS === "web" && inputOverflow === undefined ? 15 : 4;
-  const mutation = useMutation({
-    mutationFn: (input: { verb: "action" | "done" | "drop" | "reply"; actionId?: string }) =>
-      act({ workspaceId: ask.workspaceId, id: ask.id, note, ...input }),
-    onSuccess: ({ notified }, { verb, actionId }) => {
-      undoToast(ask, verb, { actionId, note, notified });
-      setNote("");
-      onAnswered?.();
-      void queryClient.invalidateQueries({ queryKey: ["asks"] });
-      asksChanged();
-    },
-    onError: (error) => toast.error(error instanceof Error ? error.message : String(error)),
-  });
   const startDiscussion = useRpc(discussAsk);
   const discussion = useMutation({
     mutationFn: () => startDiscussion({ workspaceId: ask.workspaceId, id: ask.id, note }),
@@ -1099,7 +1121,7 @@ const CHECKS: Record<PrState["checks"], string> = {
   none: "",
 };
 
-function PrBadge({ pr, styles }: { pr: PrState; styles: Styles }) {
+export function PrBadge({ pr, styles }: { pr: PrState; styles: Styles }) {
   const tone =
     pr.state === "CLOSED" || pr.checks === "failing"
       ? styles.bad
@@ -1164,7 +1186,7 @@ function InboxLink({ onPress, children }: { onPress(): void; children: ReactNode
   );
 }
 
-function Button(props: {
+export function Button(props: {
   styles: Styles;
   label: string;
   onPress(): void;
@@ -1191,7 +1213,7 @@ function Button(props: {
   );
 }
 
-function Message({ styles, text, danger }: { styles: Styles; text: string; danger?: boolean }) {
+export function Message({ styles, text, danger }: { styles: Styles; text: string; danger?: boolean }) {
   return (
     <View style={[styles.screen, styles.content]}>
       <Text style={danger ? styles.danger : styles.muted}>{text}</Text>
@@ -1211,14 +1233,14 @@ function ago(iso: string): string {
   return time === "0m" ? "just now" : `${time} ago`;
 }
 
-function age(iso: string): string {
+export function age(iso: string): string {
   const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
   if (minutes < 60) return `${minutes}m`;
   if (minutes < 48 * 60) return `${Math.round(minutes / 60)}h`;
   return `${Math.round(minutes / 1440)}d`;
 }
 
-function makeStyles(theme: PluginTheme, compact: boolean) {
+export function makeStyles(theme: PluginTheme, compact: boolean) {
   const { colors } = theme;
   return {
     screen: { flex: 1, backgroundColor: colors.surface0 },
@@ -1234,6 +1256,7 @@ function makeStyles(theme: PluginTheme, compact: boolean) {
       minHeight: compact ? 44 : 36,
       borderRadius: 6,
     },
+    cardsToggle: { marginLeft: "auto" as const },
     filterSelected: { backgroundColor: colors.surface2 },
     filterText: { color: colors.foregroundMuted, fontSize: 14 },
     filterTextSelected: { color: colors.foreground },

@@ -1,0 +1,65 @@
+import type { Action, Ask } from "../shared/asks";
+
+export function askKey(ask: Pick<Ask, "workspaceId" | "id">): string {
+  return `${ask.workspaceId}/${ask.id}`;
+}
+
+/**
+ * Asks swiped away as "later", oldest swipe first. Kept for the plugin's lifetime like reply drafts, so leaving the
+ * deck and coming back keeps them at the back; nothing is stored on the server, the ask still waits on you.
+ */
+let later: string[] = [];
+
+export function laterKeys(): readonly string[] {
+  return later;
+}
+
+/** Sends the ask to the back of the deck, behind every ask already put off. */
+export function putOff(ask: Pick<Ask, "workspaceId" | "id">): void {
+  const key = askKey(ask);
+  later = [...later.filter((item) => item !== key), key];
+}
+
+/** For tests. */
+export function resetLater(): void {
+  later = [];
+}
+
+/**
+ * The deck: `queue` (asks waiting on you, oldest first) with the put-off ones moved to the back in the order they
+ * were put off, and `hidden` (answered, waiting for the refetch to move them out) left out.
+ */
+export function deckOrder(queue: readonly Ask[], putOffKeys: readonly string[], hidden: ReadonlySet<string> = new Set()): Ask[] {
+  const shown = queue.filter((ask) => !hidden.has(askKey(ask)));
+  const rank = new Map(putOffKeys.map((key, index) => [key, index]));
+  const fresh = shown.filter((ask) => !rank.has(askKey(ask)));
+  const deferred = shown.filter((ask) => rank.has(askKey(ask))).sort((a, b) => rank.get(askKey(a))! - rank.get(askKey(b))!);
+  return [...fresh, ...deferred];
+}
+
+/** What swiping right presses: the ask's recommended button, unless that only opens a link. */
+export function swipeAction(ask: Pick<Ask, "status" | "actions">): Action | undefined {
+  if (ask.status !== "open") return undefined;
+  return ask.actions.find((action) => action.recommended && action.kind !== "open");
+}
+
+/** How far a card has to travel, as a share of its width, for a release to count as a swipe. */
+export const SWIPE_SHARE = 0.3;
+/** A quick flick counts as a swipe even when short (px/ms). */
+export const FLICK_VELOCITY = 0.5;
+
+export type SwipeDirection = "left" | "right";
+
+/** The swipe a released drag makes, if any: far enough or fast enough, and right only when there is something to press. */
+export function releasedSwipe(
+  dx: number,
+  vx: number,
+  width: number,
+  canSwipeRight: boolean,
+): SwipeDirection | undefined {
+  const far = Math.abs(dx) > width * SWIPE_SHARE;
+  const flick = Math.abs(vx) > FLICK_VELOCITY && Math.abs(dx) > 24;
+  if (!far && !flick) return undefined;
+  if (dx < 0) return "left";
+  return canSwipeRight ? "right" : undefined;
+}
