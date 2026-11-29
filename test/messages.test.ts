@@ -55,6 +55,13 @@ describe("parseAsksMessage", () => {
     expect(await last()).toEqual({ askId: "A1", title: TITLE, event: "replied", note });
   });
 
+  it("reads a dictated reply, which tells the agent to answer in the ask", async () => {
+    await create();
+    await service.act({ workspaceId: WS, id: "A1", verb: "reply", note, spoken: true });
+    expect(sent.at(-1)).toContain("put your answer in its body's first sentences");
+    expect(await last()).toEqual({ askId: "A1", title: TITLE, event: "replied", note });
+  });
+
   it("reads a chosen option, with and without a note", async () => {
     const ask = await create();
     await service.act({ workspaceId: WS, id: "A1", verb: "action", actionId: ask.actions[0].id });

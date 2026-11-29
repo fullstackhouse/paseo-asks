@@ -18,6 +18,7 @@ import { agentOpenerFor, type OpenAgent } from "./client/navigation";
 import { inboxReview, OpenPrContext } from "./client/inbox";
 import { AgentAsks, AskCard, AsksView, POLL_MS, useAsks, WorkspaceAskEntry } from "./client/AsksView";
 import { SettingsScreen } from "./client/SettingsScreen";
+import { setPlayAudio } from "./client/voice";
 import { observeSnoozedWorkspaces, onSnoozedChange, snoozedWorkspaceIds, useSnoozedWorkspaceIds } from "./client/snoozed";
 import { listAsks, waitingByWorkspace, waitingCount, workspaceAsks } from "./shared/asks";
 import { createWorkspaceSummaries, type SummaryEntryProps } from "./client/summary";
@@ -73,8 +74,8 @@ function agentOpener(props: object): OpenAgent | undefined {
   return navigation ? agentOpenerFor(navigation) : openAgentViaScreen;
 }
 
-/** Whether the Asks screen last showed the card deck, so it opens that way again. */
-let showCards = false;
+/** Whether the Asks screen shows the card deck (the default) or the list; it opens the way you last left it. */
+let showCards = true;
 
 function GlobalScreen(props: PluginScreenProps) {
   const { theme, layout, navigation, params } = props;
@@ -242,6 +243,7 @@ function contributePills(client: PluginClientContext): () => void {
 }
 
 export default function contribute(client: PluginClientContext) {
+  setPlayAudio((audio) => client.playAudio(audio));
   openAgentViaScreen = (agentId) => client.openScreen({ screenId: "asks", params: { open: agentId } });
   client.addWorkspacePanel({
     id: "asks",

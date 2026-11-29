@@ -1,8 +1,12 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { Icon, ScrollView } from "@getpaseo/plugin/client/react-native";
+import { usePaseo, useRpc } from "@getpaseo/plugin/client";
+import { Icon, ScrollView, useToast } from "@getpaseo/plugin/client/react-native";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, Text, View } from "react-native";
-import type { Ask } from "../shared/asks";
+import { actOnAsk, type Ask } from "../shared/asks";
+import { leadParagraph, spokenText } from "../shared/spoken";
+import { asksChanged } from "./changes";
 import {
   AskDetailBody,
   Button,
@@ -15,10 +19,15 @@ import {
   useAsks,
   type Styles,
 } from "./AsksView";
-import { askKey, deckOrder, laterKeys, putOff, releasedSwipe, swipeAction } from "./deck";
+import { askKey, deckOrder, laterKeys, putOff, readKey, releasedSwipe, swipeAction, withHeld } from "./deck";
 import type { OpenAgent } from "./navigation";
 import { askQueue } from "./queue";
 import { useSnoozedWorkspaceIds } from "./snoozed";
+import { useUndoToast } from "./undo";
+import { readAloud, useBlockPanelSwipes, useDictation } from "./voice";
+
+/** Whether the deck reads its cards aloud; kept while the app runs, like the Cards view itself. */
+let readingAloud = false;
 
 /**
  * The asks waiting on you as a deck of cards, one at a time, for a phone: swipe left to put the ask off (it goes to
@@ -31,13 +40,22 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   const deckStyles = useMemo(() => makeDeckStyles(theme, compact), [theme, compact]);
   const asks = useAsks();
   const snoozed = useSnoozedWorkspaceIds();
+  // A card swipe would otherwise open the app's sidebar or side panel on a phone.
+  useBlockPanelSwipes?.(true);
   // Bumped when an ask is put off, which reorders the deck.
   const [, setPutOffCount] = useState(0);
   // Answered asks stay hidden until the next read moves them out of the queue (or Undo brings them back).
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => setHidden(new Set()), [asks.dataUpdatedAt]);
+  // The ask you replied to by voice stays up while its agent answers.
+  const [held, setHeld] = useState<string | null>(null);
   const queue = askQueue(asks.data?.asks ?? [], snoozed).needs_you;
-  const deck = deckOrder(queue, laterKeys(), hidden);
+  const deck = withHeld(deckOrder(queue, laterKeys(), hidden), asks.data?.asks ?? [], held);
+  const [reading, setReading] = useState(readingAloud);
+  useReadAloud(reading ? deck[0] : undefined, () => {
+    readingAloud = false;
+    setReading(false);
+  });
 
   if (asks.isPending) return <Message styles={styles} text="Loading asks…" />;
   if (asks.isError) return <Message styles={styles} text={`Could not load asks: ${asks.error.message}`} danger />;
@@ -47,6 +65,19 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
     <View style={[styles.screen, deckStyles.screen]}>
       <View style={deckStyles.header}>
         <Text style={deckStyles.count}>{deck.length === 0 ? "Nothing waiting" : `${deck.length} waiting on you`}</Text>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel="Read cards aloud"
+          accessibilityState={{ checked: reading }}
+          onPress={() => {
+            readingAloud = !reading;
+            setReading(!reading);
+          }}
+          style={[deckStyles.headerButton, deckStyles.readToggle]}
+        >
+          <Icon name={reading ? "Volume2" : "VolumeX"} size={16} color={reading ? theme.colors.accent : theme.colors.foregroundMuted} />
+          <Text style={reading ? { color: theme.colors.accent } : styles.muted}>Read aloud</Text>
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Show as list" onPress={onShowList} style={deckStyles.headerButton}>
           <Icon name="List" size={16} color={theme.colors.foregroundMuted} />
           <Text style={styles.muted}>List</Text>
@@ -60,15 +91,21 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
             ask={top}
             workspaceName={asks.data.workspaceNames?.[top.workspaceId] ?? top.workspaceId}
             single={deck.length === 1}
+            waiting={askKey(top) === held && top.status !== "open"}
             styles={styles}
             deckStyles={deckStyles}
             theme={theme}
             openAgent={openAgent}
             onPutOff={() => {
+              if (askKey(top) === held) setHeld(null);
               putOff(top);
               setPutOffCount((count) => count + 1);
             }}
-            onAnswered={() => setHidden((keys) => new Set([...keys, askKey(top)]))}
+            onAnswered={() => {
+              if (askKey(top) === held) setHeld(null);
+              setHidden((keys) => new Set([...keys, askKey(top)]));
+            }}
+            onSpokenReply={() => setHeld(askKey(top))}
           />
         </View>
       ) : (
@@ -96,15 +133,21 @@ function DeckCard(props: {
   workspaceName: string;
   /** The last card: putting it off brings it straight back, so the hint says so. */
   single: boolean;
+  /** You replied by voice and the agent hasn't answered yet. */
+  waiting: boolean;
   styles: Styles;
   deckStyles: DeckStyles;
   theme: PluginTheme;
   openAgent?: OpenAgent;
   onPutOff(): void;
   onAnswered(): void;
+  onSpokenReply(): void;
 }) {
-  const { ask, workspaceName, single, styles, deckStyles, theme, openAgent } = props;
+  const { ask, workspaceName, single, waiting, styles, deckStyles, theme, openAgent } = props;
+  // What dictation is hearing, shown in the footer while you speak.
+  const [heard, setHeard] = useState<string | null>(null);
   const answer = useAnswer(ask, props.onAnswered);
+  const lead = leadParagraph(ask.body);
   const swipe = swipeAction(ask);
   const [width, setWidth] = useState(360);
   const pan = useRef(new Animated.Value(0)).current;
@@ -130,13 +173,15 @@ function DeckCard(props: {
       pan.setValue(0);
     });
 
+  // Horizontal drags only, so the card's body still scrolls vertically and its text can be selected. Claimed before
+  // the card's contents see them, so a table or code block that scrolls sideways doesn't swallow the swipe.
+  const horizontal = (gesture: { dx: number; dy: number }) =>
+    !latest.current.answer.mutation.isPending && Math.abs(gesture.dx) > 12 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5;
   const responder = useRef(
     PanResponder.create({
-      // Horizontal drags only, so the card's body still scrolls and its text can be selected.
-      onMoveShouldSetPanResponder: (_, gesture) =>
-        !latest.current.answer.mutation.isPending &&
-        Math.abs(gesture.dx) > 12 &&
-        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+      onMoveShouldSetPanResponderCapture: (_, gesture) => horizontal(gesture),
+      onMoveShouldSetPanResponder: (_, gesture) => horizontal(gesture),
+      onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, gesture) => pan.setValue(gesture.dx),
       onPanResponderRelease: (_, gesture) => {
         const direction = releasedSwipe(gesture.dx, gesture.vx, latest.current.width, Boolean(latest.current.swipe));
@@ -171,9 +216,15 @@ function DeckCard(props: {
             {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
           </View>
           <Text style={deckStyles.title}>{ask.title}</Text>
+          {lead ? (
+            <Text style={deckStyles.lead} numberOfLines={6}>
+              {lead}
+            </Text>
+          ) : null}
         </View>
         <ScrollView style={deckStyles.body} contentContainerStyle={deckStyles.bodyContent}>
-          <AskDetailBody ask={ask} styles={styles} theme={theme} openAgent={openAgent} answer={answer} />
+          {/* The full body (tables, code) waits behind Details: those scroll sideways and would swallow the swipe. */}
+          <AskDetailBody ask={ask} styles={styles} theme={theme} openAgent={openAgent} answer={answer} foldBody />
         </ScrollView>
         {/* What letting go does, shown while the card is dragged. */}
         <Animated.View {...stampProps} style={[deckStyles.stamp, deckStyles.stampLeft, { opacity: laterOpacity }]}>
@@ -189,11 +240,134 @@ function DeckCard(props: {
       </Animated.View>
       <View style={deckStyles.footer}>
         <Button styles={styles} label="← Later" disabled={answer.mutation.isPending} onPress={later} />
-        <Text style={deckStyles.hint} numberOfLines={2}>
-          {swipe ? `Swipe right: ${swipe.label}` : single ? "Last one" : "Swipe left for later"}
+        <Text style={[deckStyles.hint, heard !== null && deckStyles.heard]} numberOfLines={2}>
+          {heard ??
+            (waiting
+              ? "Waiting for the agent…"
+              : swipe
+                ? `Swipe right: ${swipe.label}`
+                : single
+                  ? "Last one"
+                  : "Swipe left for later")}
         </Text>
+        {useDictation && !ask.orphaned && (
+          <MicButton
+            ask={ask}
+            theme={theme}
+            styles={styles}
+            deckStyles={deckStyles}
+            onHeard={setHeard}
+            onSent={props.onSpokenReply}
+          />
+        )}
       </View>
     </View>
+  );
+}
+
+/**
+ * Reads the top card aloud when it comes up, and again when the agent changes its words or buttons. Reads run one
+ * after another; a read whose card is no longer on top is skipped.
+ */
+function useReadAloud(ask: Ask | undefined, onUnavailable: () => void) {
+  const paseo = usePaseo();
+  const toast = useToast();
+  const key = ask ? readKey(ask) : null;
+  const current = useRef(key);
+  current.current = key;
+  const last = useRef<string | null>(null);
+  const queue = useRef(Promise.resolve());
+  useEffect(() => {
+    if (!ask || !key) {
+      last.current = null;
+      return;
+    }
+    if (last.current === key) return;
+    last.current = key;
+    const text = spokenText(ask);
+    queue.current = queue.current.then(async () => {
+      if (current.current !== key) return;
+      try {
+        await readAloud(paseo, text);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : String(error));
+        onUnavailable();
+      }
+    });
+  }, [key]);
+}
+
+/**
+ * Dictate a reply: tap to speak, tap again to send. It reaches the ask's agent as a reply that says you are
+ * listening, so the agent answers in the ask, which the deck then reads aloud.
+ */
+function MicButton(props: {
+  ask: Ask;
+  theme: PluginTheme;
+  styles: Styles;
+  deckStyles: DeckStyles;
+  onHeard(text: string | null): void;
+  onSent(): void;
+}) {
+  const { ask, theme, styles, deckStyles, onHeard } = props;
+  const dictation = useDictation!();
+  const act = useRpc(actOnAsk);
+  const undoToast = useUndoToast();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [sending, setSending] = useState(false);
+  const fail = (error: unknown) => toast.error(error instanceof Error ? error.message : String(error));
+  const recording = dictation.status === "starting" || dictation.status === "recording";
+  const busy = sending || dictation.status === "transcribing";
+
+  useEffect(() => {
+    onHeard(recording || dictation.status === "transcribing" ? dictation.partialText || "Listening…" : null);
+  }, [recording, dictation.status, dictation.partialText]);
+  const latest = useRef(dictation);
+  latest.current = dictation;
+  useEffect(
+    () => () => {
+      const { status } = latest.current;
+      if (status === "starting" || status === "recording") latest.current.cancel();
+    },
+    [],
+  );
+
+  const press = async () => {
+    if (!dictation.available) return void toast.show(dictation.unavailableReason ?? "Dictation is not available on this host.");
+    if (!recording) return void dictation.start().catch(fail);
+    try {
+      const note = (await dictation.stop())?.trim();
+      if (!note) return void toast.show("Didn't catch that.");
+      setSending(true);
+      const { notified } = await act({ workspaceId: ask.workspaceId, id: ask.id, verb: "reply", note, spoken: true });
+      undoToast(ask, "reply", { note, notified });
+      props.onSent();
+      void queryClient.invalidateQueries({ queryKey: ["asks"] });
+      asksChanged();
+    } catch (error) {
+      fail(error);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const label = busy ? "Sending…" : recording ? "Send" : "Speak";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={recording ? "Send what you said" : "Reply by voice"}
+      disabled={busy}
+      onPress={() => void press()}
+      style={[styles.button, deckStyles.mic, recording && deckStyles.micActive, (busy || !dictation.available) && styles.buttonDisabled]}
+    >
+      <Icon
+        name={recording ? "SendHorizontal" : "Mic"}
+        size={14}
+        color={recording ? theme.colors.accentForeground : theme.colors.foreground}
+      />
+      <Text style={recording ? styles.buttonPrimaryText : styles.buttonText}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -241,6 +415,7 @@ function makeDeckStyles(theme: PluginTheme, compact: boolean) {
     meta: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, flexWrap: "wrap" as const },
     metaText: { color: colors.foregroundMuted, fontSize: 12, flexShrink: 1 },
     title: { color: colors.foreground, fontSize: 19, lineHeight: 26, fontWeight: "600" as const },
+    lead: { color: colors.foreground, fontSize: 15, lineHeight: 22 },
     body: { flex: 1 },
     // The detail pads its own sides.
     bodyContent: { paddingHorizontal: compact ? 4 : 10, paddingBottom: 16 },
@@ -260,6 +435,10 @@ function makeDeckStyles(theme: PluginTheme, compact: boolean) {
     stampPress: { color: colors.accent },
     footer: { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, minHeight: 44 },
     hint: { color: colors.foregroundMuted, fontSize: 13, flex: 1, textAlign: "right" as const },
+    heard: { color: colors.foreground, fontStyle: "italic" as const },
+    mic: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
+    micActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+    readToggle: { marginLeft: "auto" as const },
     empty: { flex: 1, alignItems: "center" as const, justifyContent: "center" as const, gap: 12 },
     emptyText: { color: colors.foreground, fontSize: 16 },
   };

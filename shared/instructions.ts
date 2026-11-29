@@ -36,7 +36,7 @@ export const instructions = ({
 ${FREQUENCY_RULES[frequency]}
 - PRs: one ask per PR, PR URL in links, subscribe: true (reports PR changes). One send action per move the repo's delivery process lists (deliver's "Next moves"), its instruction as prompt; otherwise one send action "Merge when green", prompt "Merge PR #N with squash once checks pass"; on the click keep it in progress, merge when checks pass.${actOnReviewChanges ? "" : HOLD_REVIEW}
 - Asks first; end the turn on your reply, a summary naming asks by id ("A3 has the options"): a collapsed turn shows only its last message.
-- One item per ask. title: the question or move, one line, no file paths or ticket/spec ids (PR numbers fine). body (markdown), for a newcomer to the work: a one-line plain summary (no stock opener) and a concrete example, then stakes, facts, options, your pick; mermaid for structure or flow.
+- One item per ask. title: the question or move, one line, no file paths or ticket/spec ids (PR numbers fine). body (markdown), for a newcomer to the work: a one-line plain summary that reads well aloud (no stock opener) and a concrete example, then stakes, facts, options, your pick; mermaid for structure or flow.
 - Several questions are several asks, each with its options, never one with "Accept all" or "answer in chat"; repeat shared context briefly.
 - Decisions: a "resolve" action per option (2-4). PRs, follow-ups: "send" actions, prompt: the exact instruction back ("Merge PR #30 with squash"). Labels: verb + object ("Merge (squash)"), no PR number or ask id. One recommended: true, no stars.
 - A click is the human acting: what you must leave to them (merge, deploy, delete, publish, spend) is a send action.

@@ -187,6 +187,7 @@ export class AsksService {
     verb: ActVerb;
     actionId?: string;
     note?: string;
+    spoken?: boolean;
   }): Promise<{ ask: Ask; notified: boolean }> {
     const ask = this.require(input.workspaceId, input.id);
     if (input.verb === "undo") return this.undo(ask);
@@ -237,7 +238,7 @@ export class AsksService {
           ask.id,
           ask.status === "open" ? { status: "in_progress", outcome: { note, by: "human", at } } : {},
         );
-        message = `${head} reply from the human: "${note}". Update or resolve ${ask.id} accordingly.`;
+        message = `${head} reply from the human: "${note}". Update or resolve ${ask.id} accordingly.${input.spoken ? ` They dictated it on the ask's card and hear ${ask.id} read aloud when it changes, not the chat: put your answer in its body's first sentences, in plain words that read well aloud, and keep its buttons current.` : ""}`;
         what = `replied "${note}"`;
         break;
       case "reopen":

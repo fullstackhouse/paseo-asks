@@ -335,6 +335,8 @@ export const actOnAsk = defineRpc({
     verb: z.enum(ACT_VERBS),
     actionId: z.string().optional(),
     note: z.string().optional(),
+    /** A reply dictated on an ask card: the human hears the ask read aloud instead of reading the chat. */
+    spoken: z.boolean().optional(),
   }),
   output: z.object({ ask: AskSchema, notified: z.boolean() }),
 });

@@ -33,3 +33,18 @@ export async function openExternalUrl(url: string) {
 export function useSettings() {
   return { status: "ready" as const, values: { foldChatBodies: false } };
 }
+
+export function usePaseo() {
+  return {};
+}
+
+export function useDictation() {
+  return {
+    available: true,
+    status: "idle" as const,
+    partialText: "",
+    start: async () => {},
+    stop: async () => null,
+    cancel() {},
+  };
+}
