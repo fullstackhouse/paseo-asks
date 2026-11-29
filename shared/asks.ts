@@ -335,6 +335,8 @@ export const actOnAsk = defineRpc({
     verb: z.enum(ACT_VERBS),
     actionId: z.string().optional(),
     note: z.string().optional(),
+    /** A reply dictated on an ask card: the human hears the ask read aloud instead of reading the chat. */
+    spoken: z.boolean().optional(),
   }),
   output: z.object({ ask: AskSchema, notified: z.boolean() }),
 });
@@ -347,21 +349,6 @@ export const discussAsk = defineRpc({
   name: "asks.discuss",
   input: z.object({ workspaceId: z.string(), id: z.string(), note: z.string().optional() }),
   output: z.object({ agentId: z.string(), workspaceId: z.string().optional(), created: z.boolean() }),
-});
-
-/**
- * Voice on an ask's card: `prepare` makes (or finds, idle) the ask's explainer, the client turns voice mode on for it,
- * then `open` sends its first message so the reply is spoken.
- */
-export const prepareVoice = defineRpc({
-  name: "asks.voice.prepare",
-  input: z.object({ workspaceId: z.string(), id: z.string() }),
-  output: z.object({ agentId: z.string(), briefed: z.boolean() }),
-});
-export const openVoice = defineRpc({
-  name: "asks.voice.open",
-  input: z.object({ workspaceId: z.string(), id: z.string(), agentId: z.string() }),
-  output: z.object({}),
 });
 
 export const TimelinePositionSchema = z.object({ epoch: z.string(), seq: z.number().int().nonnegative() });

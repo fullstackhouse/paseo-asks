@@ -1,10 +1,12 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { Icon, ScrollView } from "@getpaseo/plugin/client/react-native";
-import { useRpc } from "@getpaseo/plugin/client";
-import { useToast } from "@getpaseo/plugin/client/react-native";
+import { usePaseo, useRpc } from "@getpaseo/plugin/client";
+import { Icon, ScrollView, useToast } from "@getpaseo/plugin/client/react-native";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, Text, View } from "react-native";
-import { openVoice, prepareVoice, type Ask } from "../shared/asks";
+import { actOnAsk, type Ask } from "../shared/asks";
+import { spokenText } from "../shared/spoken";
+import { asksChanged } from "./changes";
 import {
   AskDetailBody,
   Button,
@@ -17,11 +19,15 @@ import {
   useAsks,
   type Styles,
 } from "./AsksView";
-import { askKey, deckOrder, laterKeys, putOff, releasedSwipe, swipeAction } from "./deck";
+import { askKey, deckOrder, laterKeys, putOff, readKey, releasedSwipe, swipeAction, withHeld } from "./deck";
 import type { OpenAgent } from "./navigation";
 import { askQueue } from "./queue";
 import { useSnoozedWorkspaceIds } from "./snoozed";
-import { PHASE_LABELS, useVoiceMode } from "./voice";
+import { useUndoToast } from "./undo";
+import { readAloud, useDictation } from "./voice";
+
+/** Whether the deck reads its cards aloud; kept while the app runs, like the Cards view itself. */
+let readingAloud = false;
 
 /**
  * The asks waiting on you as a deck of cards, one at a time, for a phone: swipe left to put the ask off (it goes to
@@ -39,8 +45,15 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   // Answered asks stay hidden until the next read moves them out of the queue (or Undo brings them back).
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => setHidden(new Set()), [asks.dataUpdatedAt]);
+  // The ask you replied to by voice stays up while its agent answers.
+  const [held, setHeld] = useState<string | null>(null);
   const queue = askQueue(asks.data?.asks ?? [], snoozed).needs_you;
-  const deck = deckOrder(queue, laterKeys(), hidden);
+  const deck = withHeld(deckOrder(queue, laterKeys(), hidden), asks.data?.asks ?? [], held);
+  const [reading, setReading] = useState(readingAloud);
+  useReadAloud(reading ? deck[0] : undefined, () => {
+    readingAloud = false;
+    setReading(false);
+  });
 
   if (asks.isPending) return <Message styles={styles} text="Loading asks…" />;
   if (asks.isError) return <Message styles={styles} text={`Could not load asks: ${asks.error.message}`} danger />;
@@ -50,6 +63,19 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
     <View style={[styles.screen, deckStyles.screen]}>
       <View style={deckStyles.header}>
         <Text style={deckStyles.count}>{deck.length === 0 ? "Nothing waiting" : `${deck.length} waiting on you`}</Text>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel="Read cards aloud"
+          accessibilityState={{ checked: reading }}
+          onPress={() => {
+            readingAloud = !reading;
+            setReading(!reading);
+          }}
+          style={[deckStyles.headerButton, deckStyles.readToggle]}
+        >
+          <Icon name={reading ? "Volume2" : "VolumeX"} size={16} color={reading ? theme.colors.accent : theme.colors.foregroundMuted} />
+          <Text style={reading ? { color: theme.colors.accent } : styles.muted}>Read aloud</Text>
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Show as list" onPress={onShowList} style={deckStyles.headerButton}>
           <Icon name="List" size={16} color={theme.colors.foregroundMuted} />
           <Text style={styles.muted}>List</Text>
@@ -63,15 +89,21 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
             ask={top}
             workspaceName={asks.data.workspaceNames?.[top.workspaceId] ?? top.workspaceId}
             single={deck.length === 1}
+            waiting={askKey(top) === held && top.status !== "open"}
             styles={styles}
             deckStyles={deckStyles}
             theme={theme}
             openAgent={openAgent}
             onPutOff={() => {
+              if (askKey(top) === held) setHeld(null);
               putOff(top);
               setPutOffCount((count) => count + 1);
             }}
-            onAnswered={() => setHidden((keys) => new Set([...keys, askKey(top)]))}
+            onAnswered={() => {
+              if (askKey(top) === held) setHeld(null);
+              setHidden((keys) => new Set([...keys, askKey(top)]));
+            }}
+            onSpokenReply={() => setHeld(askKey(top))}
           />
         </View>
       ) : (
@@ -99,14 +131,19 @@ function DeckCard(props: {
   workspaceName: string;
   /** The last card: putting it off brings it straight back, so the hint says so. */
   single: boolean;
+  /** You replied by voice and the agent hasn't answered yet. */
+  waiting: boolean;
   styles: Styles;
   deckStyles: DeckStyles;
   theme: PluginTheme;
   openAgent?: OpenAgent;
   onPutOff(): void;
   onAnswered(): void;
+  onSpokenReply(): void;
 }) {
-  const { ask, workspaceName, single, styles, deckStyles, theme, openAgent } = props;
+  const { ask, workspaceName, single, waiting, styles, deckStyles, theme, openAgent } = props;
+  // What dictation is hearing, shown in the footer while you speak.
+  const [heard, setHeard] = useState<string | null>(null);
   const answer = useAnswer(ask, props.onAnswered);
   const swipe = swipeAction(ask);
   const [width, setWidth] = useState(360);
@@ -192,79 +229,133 @@ function DeckCard(props: {
       </Animated.View>
       <View style={deckStyles.footer}>
         <Button styles={styles} label="← Later" disabled={answer.mutation.isPending} onPress={later} />
-        <Text style={deckStyles.hint} numberOfLines={2}>
-          {swipe ? `Swipe right: ${swipe.label}` : single ? "Last one" : "Swipe left for later"}
+        <Text style={[deckStyles.hint, heard !== null && deckStyles.heard]} numberOfLines={2}>
+          {heard ??
+            (waiting
+              ? "Waiting for the agent…"
+              : swipe
+                ? `Swipe right: ${swipe.label}`
+                : single
+                  ? "Last one"
+                  : "Swipe left for later")}
         </Text>
-        {useVoiceMode && !ask.orphaned && <TalkButton ask={ask} theme={theme} styles={styles} deckStyles={deckStyles} />}
+        {useDictation && !ask.orphaned && (
+          <MicButton
+            ask={ask}
+            theme={theme}
+            styles={styles}
+            deckStyles={deckStyles}
+            onHeard={setHeard}
+            onSent={props.onSpokenReply}
+          />
+        )}
       </View>
     </View>
   );
 }
 
 /**
- * Talks the ask through out loud with its explainer (the Discuss agent): made idle first, voice mode switched on, then
- * its brief sent, so its first reply is spoken. Voice stops when the card goes, such as once the ask is settled.
+ * Reads the top card aloud when it comes up, and again when the agent changes its words or buttons. Reads run one
+ * after another; a read whose card is no longer on top is skipped.
  */
-function TalkButton({ ask, theme, styles, deckStyles }: { ask: Ask; theme: PluginTheme; styles: Styles; deckStyles: DeckStyles }) {
-  // A press asks to start voice for the explainer `prepare` returned; the effect starts it once this render's hook is
-  // bound to that agent. A new object per press, so pressing again for the same explainer starts again.
-  const [request, setRequest] = useState<{ agentId: string } | null>(null);
-  const agentId = request?.agentId ?? ask.discussionAgentId ?? "";
-  const voice = useVoiceMode!(agentId);
-  const prepare = useRpc(prepareVoice);
-  const open = useRpc(openVoice);
+function useReadAloud(ask: Ask | undefined, onUnavailable: () => void) {
+  const paseo = usePaseo();
   const toast = useToast();
-  const [starting, setStarting] = useState(false);
-  const started = useRef<object | null>(null);
-  const latest = useRef(voice);
-  latest.current = voice;
+  const key = ask ? readKey(ask) : null;
+  const current = useRef(key);
+  current.current = key;
+  const last = useRef<string | null>(null);
+  const queue = useRef(Promise.resolve());
+  useEffect(() => {
+    if (!ask || !key) {
+      last.current = null;
+      return;
+    }
+    if (last.current === key) return;
+    last.current = key;
+    const text = spokenText(ask);
+    queue.current = queue.current.then(async () => {
+      if (current.current !== key) return;
+      try {
+        await readAloud(paseo, text);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : String(error));
+        onUnavailable();
+      }
+    });
+  }, [key]);
+}
+
+/**
+ * Dictate a reply: tap to speak, tap again to send. It reaches the ask's agent as a reply that says you are
+ * listening, so the agent answers in the ask, which the deck then reads aloud.
+ */
+function MicButton(props: {
+  ask: Ask;
+  theme: PluginTheme;
+  styles: Styles;
+  deckStyles: DeckStyles;
+  onHeard(text: string | null): void;
+  onSent(): void;
+}) {
+  const { ask, theme, styles, deckStyles, onHeard } = props;
+  const dictation = useDictation!();
+  const act = useRpc(actOnAsk);
+  const undoToast = useUndoToast();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [sending, setSending] = useState(false);
   const fail = (error: unknown) => toast.error(error instanceof Error ? error.message : String(error));
+  const recording = dictation.status === "starting" || dictation.status === "recording";
+  const busy = sending || dictation.status === "transcribing";
 
   useEffect(() => {
-    if (!request || started.current === request) return;
-    started.current = request;
-    voice
-      .start()
-      .then(() => open({ workspaceId: ask.workspaceId, id: ask.id, agentId: request.agentId }))
-      .catch(fail)
-      .finally(() => setStarting(false));
-  }, [request, voice]);
-
+    onHeard(recording || dictation.status === "transcribing" ? dictation.partialText || "Listening…" : null);
+  }, [recording, dictation.status, dictation.partialText]);
+  const latest = useRef(dictation);
+  latest.current = dictation;
   useEffect(
     () => () => {
-      if (latest.current.active) void latest.current.stop();
+      const { status } = latest.current;
+      if (status === "starting" || status === "recording") latest.current.cancel();
     },
     [],
   );
 
-  const press = () => {
-    if (voice.active) return void voice.stop().catch(fail);
-    if (!voice.available) return void toast.show(voice.unavailableReason ?? "Voice mode is not available on this host.");
-    setStarting(true);
-    prepare({ workspaceId: ask.workspaceId, id: ask.id }).then(
-      ({ agentId: explainer }) => setRequest({ agentId: explainer }),
-      (error: unknown) => {
-        setStarting(false);
-        fail(error);
-      },
-    );
+  const press = async () => {
+    if (!dictation.available) return void toast.show(dictation.unavailableReason ?? "Dictation is not available on this host.");
+    if (!recording) return void dictation.start().catch(fail);
+    try {
+      const note = (await dictation.stop())?.trim();
+      if (!note) return void toast.show("Didn't catch that.");
+      setSending(true);
+      const { notified } = await act({ workspaceId: ask.workspaceId, id: ask.id, verb: "reply", note, spoken: true });
+      undoToast(ask, "reply", { note, notified });
+      props.onSent();
+      void queryClient.invalidateQueries({ queryKey: ["asks"] });
+      asksChanged();
+    } catch (error) {
+      fail(error);
+    } finally {
+      setSending(false);
+    }
   };
 
-  const label = starting && !voice.active ? "Starting…" : voice.active ? PHASE_LABELS[voice.phase] : "Talk";
+  const label = busy ? "Sending…" : recording ? "Send" : "Speak";
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={voice.active ? `${label}. Stop talking` : "Talk this ask through out loud"}
-      disabled={starting && !voice.active}
-      onPress={press}
-      style={[styles.button, deckStyles.talk, voice.active && deckStyles.talkActive, !voice.available && styles.buttonDisabled]}
+      accessibilityLabel={recording ? "Send what you said" : "Reply by voice"}
+      disabled={busy}
+      onPress={() => void press()}
+      style={[styles.button, deckStyles.mic, recording && deckStyles.micActive, (busy || !dictation.available) && styles.buttonDisabled]}
     >
       <Icon
-        name={voice.active ? "Square" : "Mic"}
+        name={recording ? "SendHorizontal" : "Mic"}
         size={14}
-        color={voice.active ? theme.colors.accentForeground : theme.colors.foreground}
+        color={recording ? theme.colors.accentForeground : theme.colors.foreground}
       />
-      <Text style={voice.active ? styles.buttonPrimaryText : styles.buttonText}>{label}</Text>
+      <Text style={recording ? styles.buttonPrimaryText : styles.buttonText}>{label}</Text>
     </Pressable>
   );
 }
@@ -332,8 +423,10 @@ function makeDeckStyles(theme: PluginTheme, compact: boolean) {
     stampPress: { color: colors.accent },
     footer: { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, minHeight: 44 },
     hint: { color: colors.foregroundMuted, fontSize: 13, flex: 1, textAlign: "right" as const },
-    talk: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
-    talkActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+    heard: { color: colors.foreground, fontStyle: "italic" as const },
+    mic: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
+    micActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+    readToggle: { marginLeft: "auto" as const },
     empty: { flex: 1, alignItems: "center" as const, justifyContent: "center" as const, gap: 12 },
     emptyText: { color: colors.foreground, fontSize: 16 },
   };

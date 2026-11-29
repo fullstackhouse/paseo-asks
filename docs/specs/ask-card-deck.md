@@ -11,7 +11,7 @@ Status: stages 1 and 2 built; stage 3 not built yet.
 1. Go through everything waiting on you, one ask at a time, and press the agent's suggested move on most of them.
 2. Put an ask off ("not now") and keep going.
 3. Answer in your own words, typed or spoken.
-4. Talk an ask through before answering, out loud when you can't look at the screen.
+4. Ask the agent something before answering, out loud when you can't look at the screen.
 
 ## Stage 1: the deck (this PR)
 
@@ -38,29 +38,25 @@ The global **Asks** screen gets a **Cards** view next to its filters, shown on *
 
 No server, protocol or host change.
 
-## Stage 2: talk about one ask (built)
+## Stage 2: answer by voice, hear the ask read aloud (built)
 
-**Talk** on the card holds a voice conversation about the ask with its explainer, the agent **Discuss** opens. The explainer reads out the short version, you answer out loud, and it settles the ask with its asks tools. The card follows the ask live, and once the ask is settled the next card comes up and voice stops.
+You speak to the agent that raised the ask, it answers by updating the ask, and Paseo reads the ask aloud. No agent talks back on its own, so this works with any agent and provider, never reloads an agent or cancels its turn, and what you hear is what the card shows.
 
 ```mermaid
 sequenceDiagram
+  participant You
   participant Card
-  participant Asks as Asks server
-  participant App as App voice mode
-  participant Explainer
-  Card->>Asks: asks.voice.prepare
-  Asks->>Explainer: create, no first message (or wait until idle)
-  Card->>App: useVoiceMode(explainer).start()
-  App->>Explainer: session reloads with voice instructions
-  Card->>Asks: asks.voice.open
-  Asks->>Explainer: brief + "answer by voice, short"
-  Explainer-->>App: speak (heard on the phone)
+  participant Agent as Agent that raised the ask
+  You->>Card: Speak, talk, Send
+  Card->>Agent: reply (dictated): put your answer at the top of the ask
+  Agent->>Card: ask_update (new body) or ask_resolve
+  Card->>You: Paseo reads the changed ask aloud
 ```
 
-- **Voice mode can't start mid-turn.** Switching it on reloads the agent's session, which cancels a running turn. So `prepare` creates a new explainer with no first message, or waits up to two minutes for a busy one to finish. The brief goes out only after voice is on, so the first reply is spoken.
-- **Every voice message says "answer with the speak tool only".** The voice-mode system prompt alone didn't make Haiku speak.
-- **An explainer made for voice but never briefed** (you stopped before it opened) gets its brief with the next text Discuss. The server keeps that list in memory, so a restart loses it.
-- **Host:** `useVoiceMode(agentId)` from the FSH app (fullstackhouse/paseo#316) wraps the composer's voice mode. Older apps show no mic. If voice mode is off in **Settings → Voice**, pressing Talk shows the host's reason. Voice mode also needs agents to get Paseo's tools (`daemon.mcp.injectIntoAgents`), because the agent answers through `speak`.
+- **Read aloud** in the deck's header reads the top card when it comes up, and again whenever the agent changes its words or buttons. What's read is the title, the body's first paragraph as plain words (no code, tables, diagrams or links) and the options, capped at about 600 characters (`shared/spoken.ts`). Agents are told to open every body with a summary that reads well aloud.
+- **Speak** on the card dictates a reply; tap again to send. The reply says it was dictated, so the agent answers in the ask's first sentences instead of the chat.
+- **A replied ask stays up.** A reply moves the ask to in progress, which would take it out of *Needs you*. The deck holds it as the top card ("Waiting for the agent…") until it closes, you put it off, or you answer it with a button, so you hear the agent's answer.
+- **Host:** dictation and reading aloud come from the FSH app and daemon (fullstackhouse/paseo `feat/plugin-dictation-speech`: `useDictation`, `paseo.speech.synthesize`, `server_info.features.speechSynthesis`). Older apps show no mic. Older hosts turn Read aloud back off with "Update Paseo". Reading aloud uses the host's voice-mode TTS models.
 
 ## Stage 3: driving mode
 

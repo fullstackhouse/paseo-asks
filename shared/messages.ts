@@ -19,7 +19,7 @@ export type AsksMessage = z.infer<typeof AsksMessageSchema>;
 const NOTE = String.raw`(?: Note from the human: "([\s\S]*)")?`;
 const PATTERNS: { re: RegExp; view: (m: RegExpMatchArray) => Omit<AsksMessage, "askId" | "title"> }[] = [
   {
-    re: new RegExp(String.raw`^\((.*?)\) reply from the human: "([\s\S]*)"\. Update or resolve A\d+ accordingly\.$`),
+    re: new RegExp(String.raw`^\((.*?)\) reply from the human: "([\s\S]*)"\. Update or resolve A\d+ accordingly\.(?: They dictated it [^"]*)?$`),
     view: (m) => ({ event: "replied", note: m[2] }),
   },
   {

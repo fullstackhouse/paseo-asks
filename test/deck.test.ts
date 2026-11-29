@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { askKey, deckOrder, laterKeys, putOff, releasedSwipe, resetLater, swipeAction } from "../client/deck";
+import { askKey, deckOrder, laterKeys, putOff, readKey, releasedSwipe, resetLater, swipeAction, withHeld } from "../client/deck";
 import type { Action, Ask } from "../shared/asks";
 
 const ask = (id: string, fields: Partial<Ask> = {}): Ask => ({
@@ -70,5 +70,20 @@ describe("ask deck", () => {
     // Nothing to press: a right swipe springs back, a left one still puts the ask off.
     expect(releasedSwipe(200, 0, 400, false)).toBeUndefined();
     expect(releasedSwipe(-200, 0, 400, false)).toBe("left");
+  });
+
+  it("keeps the ask you're talking to first while it's in progress, until it closes", () => {
+    const talking = ask("A3", { status: "in_progress" });
+    expect(ids(withHeld([queue[0], queue[1]], [...queue.slice(0, 2), talking], askKey(talking)))).toEqual(["A3", "A1", "A2"]);
+    expect(ids(withHeld([queue[0], queue[1]], [...queue.slice(0, 2), ask("A3", { status: "done" })], askKey(talking)))).toEqual(["A1", "A2"]);
+    expect(ids(withHeld(queue, queue, askKey(queue[2])))).toEqual(["A3", "A1", "A2"]);
+    expect(ids(withHeld(queue, queue, null))).toEqual(["A1", "A2", "A3"]);
+  });
+
+  it("reads a card again when its words or buttons change, not when only its status does", () => {
+    const before = ask("A1", { body: "x", actions: [action("a")] });
+    expect(readKey({ ...before, status: "in_progress" } as Ask)).toBe(readKey(before));
+    expect(readKey({ ...before, body: "y" })).not.toBe(readKey(before));
+    expect(readKey({ ...before, actions: [action("b")] })).not.toBe(readKey(before));
   });
 });

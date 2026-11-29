@@ -34,14 +34,17 @@ export function useSettings() {
   return { status: "ready" as const, values: { foldChatBodies: false } };
 }
 
-export function useVoiceMode(_agentId: string) {
+export function usePaseo() {
+  return {};
+}
+
+export function useDictation() {
   return {
     available: true,
-    active: false,
-    phase: "off" as const,
-    muted: false,
+    status: "idle" as const,
+    partialText: "",
     start: async () => {},
-    stop: async () => {},
-    toggleMute() {},
+    stop: async () => null,
+    cancel() {},
   };
 }

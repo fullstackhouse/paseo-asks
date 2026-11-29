@@ -63,3 +63,18 @@ export function releasedSwipe(
   if (dx < 0) return "left";
   return canSwipeRight ? "right" : undefined;
 }
+
+/**
+ * The deck with the ask you're talking to first: after a dictated reply the ask goes in progress, which takes it out
+ * of the queue, but the card stays up so you hear the agent's answer. Gone once the ask closes.
+ */
+export function withHeld(deck: readonly Ask[], all: readonly Ask[], held: string | null): Ask[] {
+  const ask = held ? all.find((candidate) => askKey(candidate) === held) : undefined;
+  if (!ask || (ask.status !== "open" && ask.status !== "in_progress")) return [...deck];
+  return [ask, ...deck.filter((candidate) => askKey(candidate) !== held)];
+}
+
+/** What a read aloud is keyed on: a card is read again only when the words or buttons change, not its status. */
+export function readKey(ask: Pick<Ask, "workspaceId" | "id" | "title" | "body" | "actions">): string {
+  return JSON.stringify([askKey(ask), ask.title, ask.body ?? "", ask.actions.map((action) => action.label)]);
+}

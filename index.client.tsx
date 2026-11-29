@@ -18,6 +18,7 @@ import { agentOpenerFor, type OpenAgent } from "./client/navigation";
 import { inboxReview, OpenPrContext } from "./client/inbox";
 import { AgentAsks, AskCard, AsksView, POLL_MS, useAsks, WorkspaceAskEntry } from "./client/AsksView";
 import { SettingsScreen } from "./client/SettingsScreen";
+import { setPlayAudio } from "./client/voice";
 import { observeSnoozedWorkspaces, onSnoozedChange, snoozedWorkspaceIds, useSnoozedWorkspaceIds } from "./client/snoozed";
 import { listAsks, waitingByWorkspace, waitingCount, workspaceAsks } from "./shared/asks";
 import { createWorkspaceSummaries, type SummaryEntryProps } from "./client/summary";
@@ -242,6 +243,7 @@ function contributePills(client: PluginClientContext): () => void {
 }
 
 export default function contribute(client: PluginClientContext) {
+  setPlayAudio((audio) => client.playAudio(audio));
   openAgentViaScreen = (agentId) => client.openScreen({ screenId: "asks", params: { open: agentId } });
   client.addWorkspacePanel({
     id: "asks",

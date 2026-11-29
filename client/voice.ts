@@ -1,27 +1,38 @@
+import type { PaseoApi } from "@getpaseo/client";
 import * as hostClient from "@getpaseo/plugin/client";
 
-export type VoicePhase = "off" | "starting" | "listening" | "thinking" | "speaking" | "stopping";
+export type DictationStatus = "idle" | "starting" | "recording" | "transcribing" | "error";
 
-export interface VoiceMode {
+export interface Dictation {
   readonly available: boolean;
   readonly unavailableReason?: string;
-  readonly active: boolean;
-  readonly phase: VoicePhase;
-  readonly muted: boolean;
+  readonly status: DictationStatus;
+  readonly partialText: string;
   start(): Promise<void>;
-  stop(): Promise<void>;
-  toggleMute(): void;
+  /** The final transcript; null when nothing was heard. */
+  stop(): Promise<string | null>;
+  cancel(): void;
 }
 
-// COMPAT(pluginVoiceMode): FSH apps from fullstackhouse/paseo#316 export `useVoiceMode`; typed
-// locally until the npm SDK has it. Older apps leave it undefined and the card shows no mic. Remove after 2027-05-01.
-export const useVoiceMode = (hostClient as { useVoiceMode?: (agentId: string) => VoiceMode }).useVoiceMode;
+// COMPAT(pluginDictation): FSH apps from fullstackhouse/paseo `feat/plugin-dictation-speech` export `useDictation`; typed
+// locally until the npm SDK has it. Older apps leave it undefined and cards show no mic. Remove after 2027-05-01.
+export const useDictation = (hostClient as { useDictation?: () => Dictation }).useDictation;
 
-export const PHASE_LABELS: Record<VoicePhase, string> = {
-  off: "Talk",
-  starting: "Starting…",
-  listening: "Listening",
-  thinking: "Thinking",
-  speaking: "Speaking",
-  stopping: "Stopping…",
-};
+type Audio = { base64: string; mimeType: string };
+type Speech = { synthesize(input: { text: string }): Promise<{ audio: Audio }> };
+
+let playAudio: ((audio: Audio) => Promise<void>) | undefined;
+
+/** Set from `contribute`: the client context's `playAudio`, which components can't reach otherwise. */
+export function setPlayAudio(play: (audio: Audio) => Promise<void>): void {
+  playAudio = play;
+}
+
+// COMPAT(speechSynthesis): FSH hosts with `server_info.features.speechSynthesis` give the Paseo API `speech.synthesize`;
+// typed locally until the npm SDK has it. Remove after 2027-05-01.
+export async function readAloud(paseo: PaseoApi, text: string): Promise<void> {
+  const speech = (paseo as { speech?: Speech }).speech;
+  if (!speech || !playAudio) throw new Error("Update Paseo to have asks read aloud.");
+  const { audio } = await speech.synthesize({ text });
+  await playAudio(audio);
+}
