@@ -74,8 +74,8 @@ function agentOpener(props: object): OpenAgent | undefined {
   return navigation ? agentOpenerFor(navigation) : openAgentViaScreen;
 }
 
-/** Whether the Asks screen last showed the card deck, so it opens that way again. */
-let showCards = false;
+/** Whether the Asks screen shows the card deck (the default) or the list; it opens the way you last left it. */
+let showCards = true;
 
 function GlobalScreen(props: PluginScreenProps) {
   const { theme, layout, navigation, params } = props;

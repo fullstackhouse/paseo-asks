@@ -18,6 +18,10 @@ export interface Dictation {
 // locally until the npm SDK has it. Older apps leave it undefined and cards show no mic. Remove after 2027-05-01.
 export const useDictation = (hostClient as { useDictation?: () => Dictation }).useDictation;
 
+// COMPAT(pluginPanelSwipes): FSH apps from fullstackhouse/paseo#318 (`useBlockPanelSwipes`) stop phone swipes from opening the sidebar while the
+// deck is up; typed locally until the npm SDK has it. Remove after 2027-05-01.
+export const useBlockPanelSwipes = (hostClient as { useBlockPanelSwipes?: (blocked: boolean) => void }).useBlockPanelSwipes;
+
 type Audio = { base64: string; mimeType: string };
 type Speech = { synthesize(input: { text: string }): Promise<{ audio: Audio }> };
 

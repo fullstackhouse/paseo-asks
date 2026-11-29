@@ -14,6 +14,11 @@ export function spokenText(ask: Pick<Ask, "title" | "body" | "actions" | "status
   return text.length > SPOKEN_MAX ? `${text.slice(0, SPOKEN_MAX).replace(/\s+\S*$/, "")}…` : text;
 }
 
+/** The body's opening paragraph as plain words: what a card shows before Details, and what is read aloud. */
+export function leadParagraph(markdown: string | undefined): string {
+  return firstParagraph(markdown ?? "");
+}
+
 function firstParagraph(markdown: string): string {
   const withoutBlocks = markdown.replace(/```[\s\S]*?```/g, "\n\n");
   for (const block of withoutBlocks.split(/\n\s*\n/)) {
