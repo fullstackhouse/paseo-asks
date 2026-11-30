@@ -627,7 +627,10 @@ describe("phase 2", () => {
       const stop = rules.split("\n").find((line) => line.startsWith("  - Before offering or doing a Merge"))!;
       expect(stop).toContain("read every human review and comment, approvals too");
       expect(stop).toContain("reviewThreads");
-      expect(stop).toContain("An unresolved human thread or another's CHANGES_REQUESTED blocks Merge, a click too");
+      expect(stop).toContain("Any reviewer's CHANGES_REQUESTED blocks Merge till they re-review");
+      // A reply releases the thread, or the Merge the agent then offers would block itself.
+      expect(stop).toContain("a human thread with no fix or reply from you since blocks it, a click too");
+      expect(stop).toContain("a click after that merges");
     }
   });
 

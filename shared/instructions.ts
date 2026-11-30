@@ -19,11 +19,12 @@ const FREQUENCY_RULES: Record<AskFrequency, string> = {
 };
 
 // SPEC-051's hard stop, kept for agents that merge without deliver (its "Merge when green" fallback, a repo's own
-// pipeline): an approval's comments are not read as approved, and a Merge click never overrides an open human thread.
+// pipeline): an approval's comments are not read as approved, and a Merge click never overrides a human thread nobody
+// answered. A reply releases the thread, or the Merge the agent offers after answering would block itself.
 // #104 dropped the review-reading rule from #60 along with the delivery policy, and agents merged over approvals'
 // "minor" comments again.
 const REVIEW_STOP = `
-  - Before offering or doing a Merge, read every human review and comment, approvals too (gh pr view N --json reviews,comments; open threads: reviewThreads via gh api graphql). An unresolved human thread or another's CHANGES_REQUESTED blocks Merge, a click too: no Merge until it's addressed (fixed, or answered why not); then offer Merge naming what changed.`;
+  - Before offering or doing a Merge, read every human review and comment, approvals too (gh pr view N --json reviews,comments; open threads: reviewThreads via gh api graphql). Any reviewer's CHANGES_REQUESTED blocks Merge till they re-review; a human thread with no fix or reply from you since blocks it, a click too: fix it or answer why not, then offer Merge naming what changed; a click after that merges.`;
 
 // Held review changes: Paseo raises the ask, so an agent that sees CHANGES_REQUESTED itself must leave it to the human.
 // An approval's open threads raise no such ask, so the agent offers the Address move itself, in Merge's place.
