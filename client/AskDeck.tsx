@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, Text, View } from "react-native";
 import { actOnAsk, type Ask } from "../shared/asks";
-import { leadParagraph, spokenText } from "../shared/spoken";
+import { spokenText } from "../shared/spoken";
 import { asksChanged } from "./changes";
 import {
   AskDetailBody,
@@ -147,7 +147,6 @@ function DeckCard(props: {
   // What dictation is hearing, shown in the footer while you speak.
   const [heard, setHeard] = useState<string | null>(null);
   const answer = useAnswer(ask, props.onAnswered);
-  const lead = leadParagraph(ask.body);
   const swipe = swipeAction(ask);
   const [width, setWidth] = useState(360);
   const pan = useRef(new Animated.Value(0)).current;
@@ -216,15 +215,10 @@ function DeckCard(props: {
             {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
           </View>
           <Text style={deckStyles.title}>{ask.title}</Text>
-          {lead ? (
-            <Text style={deckStyles.lead} numberOfLines={6}>
-              {lead}
-            </Text>
-          ) : null}
         </View>
         <ScrollView style={deckStyles.body} contentContainerStyle={deckStyles.bodyContent}>
-          {/* The full body (tables, code) waits behind Details: those scroll sideways and would swallow the swipe. */}
-          <AskDetailBody ask={ask} styles={styles} theme={theme} openAgent={openAgent} answer={answer} foldBody />
+          {/* A wide table or code block keeps sideways drags for its own scrolling; a swipe elsewhere moves the card. */}
+          <AskDetailBody ask={ask} styles={styles} theme={theme} openAgent={openAgent} answer={answer} />
         </ScrollView>
         {/* What letting go does, shown while the card is dragged. */}
         <Animated.View {...stampProps} style={[deckStyles.stamp, deckStyles.stampLeft, { opacity: laterOpacity }]}>
@@ -415,7 +409,6 @@ function makeDeckStyles(theme: PluginTheme, compact: boolean) {
     meta: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, flexWrap: "wrap" as const },
     metaText: { color: colors.foregroundMuted, fontSize: 12, flexShrink: 1 },
     title: { color: colors.foreground, fontSize: 19, lineHeight: 26, fontWeight: "600" as const },
-    lead: { color: colors.foreground, fontSize: 15, lineHeight: 22 },
     body: { flex: 1 },
     // The detail pads its own sides.
     bodyContent: { paddingHorizontal: compact ? 4 : 10, paddingBottom: 16 },
