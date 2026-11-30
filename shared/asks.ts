@@ -101,6 +101,11 @@ export const AskSchema = z.object({
       }),
     })
     .optional(),
+  /**
+   * The human put it off until then: it leaves the counters and the cards, and lists under Snoozed. Any change that
+   * counts (the agent updating it, the human answering it) clears it, so news wakes it early.
+   */
+  snoozedUntil: z.string().optional(),
   /** callKey() of the latest agent call on this ask; its chat card stays live, older ones show their own snapshot. */
   lastCall: z.string().optional(),
   createdAt: z.string(),
@@ -126,21 +131,39 @@ export function awaitsYou(ask: Pick<Ask, "status">): boolean {
   return ask.status === "open";
 }
 
-/** The sidebar counter: asks waiting on you, leaving out workspaces you snoozed. */
+/** Put off by the human and not woken yet: by its time, or by a change to the ask. */
+export function isSnoozed(ask: Pick<Ask, "snoozedUntil">, now = Date.now()): boolean {
+  return Boolean(ask.snoozedUntil && Date.parse(ask.snoozedUntil) > now);
+}
+
+/** Waits on you now: open, and not snoozed. What every counter and the cards count. */
+export function waitsOnYouNow(ask: Pick<Ask, "status" | "snoozedUntil">, now = Date.now()): boolean {
+  return awaitsYou(ask) && !isSnoozed(ask, now);
+}
+
+/** When a snoozed ask wakes by itself: 8:00 the next morning, local time; still today when snoozed before 5:00. */
+export function nextMorning(now: Date): Date {
+  const morning = new Date(now);
+  morning.setHours(8, 0, 0, 0);
+  if (now.getHours() >= 5) morning.setDate(morning.getDate() + 1);
+  return morning;
+}
+
+/** The sidebar counter: asks waiting on you, leaving out snoozed asks and workspaces you snoozed. */
 export function waitingCount(
-  asks: readonly Pick<Ask, "status" | "workspaceId">[],
+  asks: readonly Pick<Ask, "status" | "workspaceId" | "snoozedUntil">[],
   snoozed: ReadonlySet<string>,
 ): number {
-  return asks.filter((ask) => awaitsYou(ask) && !snoozed.has(ask.workspaceId)).length;
+  return asks.filter((ask) => waitsOnYouNow(ask) && !snoozed.has(ask.workspaceId)).length;
 }
 
 /** Per workspace: how many asks wait on you and the newest one's id, which changes when a new ask arrives. */
 export function waitingByWorkspace(
-  asks: readonly Pick<Ask, "id" | "status" | "workspaceId" | "discussionWorkspaceId" | "createdAt">[],
+  asks: readonly Pick<Ask, "id" | "status" | "workspaceId" | "discussionWorkspaceId" | "createdAt" | "snoozedUntil">[],
 ): Map<string, { count: number; newestId: string }> {
   const result = new Map<string, { count: number; newestId: string; newestAt: string }>();
   for (const ask of asks) {
-    if (!awaitsYou(ask)) continue;
+    if (!waitsOnYouNow(ask)) continue;
     for (const workspaceId of workspacesOf(ask)) {
       const entry = result.get(workspaceId);
       if (!entry) result.set(workspaceId, { count: 1, newestId: ask.id, newestAt: ask.createdAt });
@@ -284,6 +307,7 @@ export function workspaceAsks(
     | "ownerAgentId"
     | "waitingOn"
     | "subscribe"
+    | "snoozedUntil"
   >[],
   snoozed: ReadonlySet<string>,
 ): Map<string, WorkspaceAsks> {
@@ -294,7 +318,7 @@ export function workspaceAsks(
       if (!workspace) result.set(workspaceId, (workspace = { count: 0, entries: [], inProgress: [] }));
       if (ask.status === "in_progress" && workspaceId === ask.workspaceId) workspace.inProgress.push(inProgressEntry(ask));
       // Snoozing the ask's own workspace quiets it in the explainer's too, as the sidebar count does.
-      if (!awaitsYou(ask) || snoozed.has(workspaceId) || snoozed.has(ask.workspaceId)) continue;
+      if (!waitsOnYouNow(ask) || snoozed.has(workspaceId) || snoozed.has(ask.workspaceId)) continue;
       workspace.count++;
       workspace.newestId = ask.id;
       workspace.entries.push({ id: ask.id, title: ask.title, detail: askDetail(ask), agentId: ask.ownerAgentId });
@@ -349,6 +373,13 @@ export const discussAsk = defineRpc({
   name: "asks.discuss",
   input: z.object({ workspaceId: z.string(), id: z.string(), note: z.string().optional() }),
   output: z.object({ agentId: z.string(), workspaceId: z.string().optional(), created: z.boolean() }),
+});
+
+/** Snooze an ask till the next morning, or wake it. The agent isn't told: it's the human's inbox, not an answer. */
+export const snoozeAsk = defineRpc({
+  name: "asks.snooze",
+  input: z.object({ workspaceId: z.string(), id: z.string(), snoozed: z.boolean() }),
+  output: z.object({ ask: AskSchema }),
 });
 
 export const TimelinePositionSchema = z.object({ epoch: z.string(), seq: z.number().int().nonnegative() });
