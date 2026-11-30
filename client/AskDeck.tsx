@@ -148,6 +148,8 @@ function DeckCard(props: {
   const [heard, setHeard] = useState<string | null>(null);
   const answer = useAnswer(ask, props.onAnswered);
   const lead = leadParagraph(ask.body);
+  // The full body opens with the same paragraph, so the summary steps aside while Details is open.
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const swipe = swipeAction(ask);
   const [width, setWidth] = useState(360);
   const pan = useRef(new Animated.Value(0)).current;
@@ -216,7 +218,7 @@ function DeckCard(props: {
             {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
           </View>
           <Text style={deckStyles.title}>{ask.title}</Text>
-          {lead ? (
+          {lead && !detailsOpen ? (
             <Text style={deckStyles.lead} numberOfLines={6}>
               {lead}
             </Text>
@@ -224,7 +226,7 @@ function DeckCard(props: {
         </View>
         <ScrollView style={deckStyles.body} contentContainerStyle={deckStyles.bodyContent}>
           {/* The full body (tables, code) waits behind Details: those scroll sideways and would swallow the swipe. */}
-          <AskDetailBody ask={ask} styles={styles} theme={theme} openAgent={openAgent} answer={answer} foldBody />
+          <AskDetailBody ask={ask} styles={styles} theme={theme} openAgent={openAgent} answer={answer} foldBody onBodyOpenedChange={setDetailsOpen} />
         </ScrollView>
         {/* What letting go does, shown while the card is dragged. */}
         <Animated.View {...stampProps} style={[deckStyles.stamp, deckStyles.stampLeft, { opacity: laterOpacity }]}>
