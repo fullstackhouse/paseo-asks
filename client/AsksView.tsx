@@ -886,22 +886,11 @@ interface AskDetailProps {
   viewingAgentId?: string;
   /** Keep the body behind a "Details" link. */
   foldBody?: boolean;
-  /** Called when Details opens or closes, for a card that shows its own summary while the body is folded. */
-  onBodyOpenedChange?(opened: boolean): void;
   answer: Answer;
 }
 
 /** An ask's body, links, PR state, buttons, menu and reply field, answering through `answer`. */
-export function AskDetailBody({
-  ask,
-  styles,
-  theme,
-  openAgent,
-  viewingAgentId,
-  foldBody = false,
-  onBodyOpenedChange,
-  answer,
-}: AskDetailProps) {
+export function AskDetailBody({ ask, styles, theme, openAgent, viewingAgentId, foldBody = false, answer }: AskDetailProps) {
   const openPr = useContext(OpenPrContext);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -991,13 +980,7 @@ export function AskDetailBody({
         </Text>
       )}
       {foldBody && ask.body?.trim() ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            setBodyOpened(!bodyOpened);
-            onBodyOpenedChange?.(!bodyOpened);
-          }}
-        >
+        <Pressable accessibilityRole="button" onPress={() => setBodyOpened(!bodyOpened)}>
           <Text style={styles.link}>{bodyOpened ? "Hide details" : "Details"}</Text>
         </Pressable>
       ) : null}
