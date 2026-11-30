@@ -18,14 +18,24 @@ const FREQUENCY_RULES: Record<AskFrequency, string> = {
   more: `${FOLLOW_UPS}\n- When unsure, ask, even about small choices.`,
 };
 
+// SPEC-051's hard stop, kept for agents that merge without deliver (its "Merge when green" fallback, a repo's own
+// pipeline): an approval's comments are not read as approved, and a Merge click never overrides a human thread nobody
+// answered. A reply releases the thread, or the Merge the agent offers after answering would block itself.
+// #104 dropped the review-reading rule from #60 along with the delivery policy, and agents merged over approvals'
+// "minor" comments again.
+const REVIEW_STOP = `
+  - Before offering or doing a Merge, read every human review and comment, approvals too (gh pr view N --json reviews,comments; open threads: reviewThreads via gh api graphql). Any reviewer's CHANGES_REQUESTED blocks Merge till they re-review; a human thread with no fix or reply from you since blocks it, a click too: fix it or answer why not, then offer Merge naming what changed; a click after that merges.`;
+
 // Held review changes: Paseo raises the ask, so an agent that sees CHANGES_REQUESTED itself must leave it to the human.
+// An approval's open threads raise no such ask, so the agent offers the Address move itself, in Merge's place.
 const HOLD_REVIEW = `
-  - "CHANGES_REQUESTED": Paseo raises an ask whose button sends it to you; don't start or offer it. An approved PR's comments raise none: list them, add "Address review comments" next to Merge.`;
+  - "CHANGES_REQUESTED": Paseo raises an ask whose button sends it to you; don't start or offer it. An approved PR's open threads raise none: list them, offer "Address review comments" in Merge's place, start only on its click.`;
 
 /**
  * The agent's standing rules. Claude Code cuts server instructions at 4096 characters (test/phase2.test.ts keeps every
  * variant under it), so the PR rule comes right after the core rule. It holds no delivery policy (SPEC-051): the repo's
  * delivery process names the buttons, and the server rejects only buttons that cannot work (server/review-buttons.ts).
+ * The review stop under it is not policy but SPEC-051's hard stop, which every delivery process shares.
  * The frequency takes the follow-ups line's place.
  */
 export const instructions = ({
@@ -34,7 +44,7 @@ export const instructions = ({
 }: { actOnReviewChanges?: boolean; frequency?: AskFrequency } = {}) => `Asks: what you need from the human, shown in Paseo with buttons that answer you.
 - Rule: never end a turn with a question, choice or request for the human in chat alone; ask_create it: reviewers or a merge, a decision, a follow-up to approve, a manual step you can't do (an OAuth click), an answer.
 ${FREQUENCY_RULES[frequency]}
-- PRs: one ask per PR, PR URL in links, subscribe: true (reports PR changes). One send action per move the repo's delivery process lists (deliver's "Next moves"), its instruction as prompt; otherwise one send action "Merge when green", prompt "Merge PR #N with squash once checks pass"; on the click keep it in progress, merge when checks pass.${actOnReviewChanges ? "" : HOLD_REVIEW}
+- PRs: one ask per PR, PR URL in links, subscribe: true (reports PR changes). One send action per move the repo's delivery process lists (deliver's "Next moves"), its instruction as prompt; otherwise one send action "Merge when green", prompt "Merge PR #N with squash once checks pass"; on the click keep it in progress, merge when checks pass.${REVIEW_STOP}${actOnReviewChanges ? "" : HOLD_REVIEW}
 - Asks first; end the turn on your reply, a summary naming asks by id ("A3 has the options"): a collapsed turn shows only its last message.
 - One item per ask. title: the question or move, one line, no file paths or ticket/spec ids (PR numbers fine). body (markdown), for a newcomer to the work: a one-line plain summary that reads well aloud (no stock opener) and a concrete example, then stakes, facts, options, your pick; mermaid for structure or flow.
 - Several questions are several asks, each with its options, never one with "Accept all" or "answer in chat"; repeat shared context briefly.

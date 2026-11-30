@@ -613,10 +613,25 @@ describe("phase 2", () => {
   it("tells agents to leave requested changes to the human only while reviews are held", () => {
     const told = instructions();
     const held = instructions({ actOnReviewChanges: false });
-    expect(told).not.toContain("CHANGES_REQUESTED");
+    expect(told).not.toContain("Paseo raises an ask");
     expect(held).toContain("Paseo raises an ask whose button sends it to you; don't start or offer it");
-    expect(held).toContain("An approved PR's comments raise none");
+    expect(held).toContain(`An approved PR's open threads raise none: list them, offer "Address review comments" in Merge's place`);
+    expect(held).not.toContain("next to Merge");
     expect(held.replace(/\n  - "CHANGES_REQUESTED".*/, "")).toBe(told);
+  });
+
+  // SPEC-051's hard stop holds without deliver too: #104 dropped #60's review-reading rule, and an agent offered and
+  // made a "Merge when green" over an approval's open "minor" thread.
+  it("tells agents that an open human thread blocks Merge, a click included, in both review variants", () => {
+    for (const rules of [instructions(), instructions({ actOnReviewChanges: false })]) {
+      const stop = rules.split("\n").find((line) => line.startsWith("  - Before offering or doing a Merge"))!;
+      expect(stop).toContain("read every human review and comment, approvals too");
+      expect(stop).toContain("reviewThreads");
+      expect(stop).toContain("Any reviewer's CHANGES_REQUESTED blocks Merge till they re-review");
+      // A reply releases the thread, or the Merge the agent then offers would block itself.
+      expect(stop).toContain("a human thread with no fix or reply from you since blocks it, a click too");
+      expect(stop).toContain("a click after that merges");
+    }
   });
 
   it("tells agents not to ask about what the human settled", () => {

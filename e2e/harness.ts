@@ -30,9 +30,9 @@ const AGENTS: Record<Provider, { provider: string; model: string; mode: string }
 
 /**
  * What a scenario adds to the sandbox: directories put first on the agents' PATH (fakes of CLIs), skills by name, and
- * the Claude model its agents run on (a Claude Code alias; Haiku unless set).
+ * the Claude model its agents run on (a Claude Code alias; Haiku unless set), and the plugin's settings by id (`reviews`, …).
  */
-export type SandboxOptions = { path?: string[]; skills?: Record<string, string>; claudeModel?: string };
+export type SandboxOptions = { path?: string[]; skills?: Record<string, string>; claudeModel?: string; settings?: Record<string, Record<string, unknown>> };
 
 export type Ask = { id: string; workspaceId: string; title: string; kind: string; status: string; ownerAgentId?: string; actions: { id: string; label: string; kind: string }[] };
 
@@ -75,6 +75,11 @@ export class Sandbox {
         pluginsEnabled: true,
       }),
     );
+
+    for (const [id, values] of Object.entries(options.settings ?? {})) {
+      mkdirSync(join(paseoHome, "plugin-settings", "paseo-asks"), { recursive: true });
+      writeFileSync(join(paseoHome, "plugin-settings", "paseo-asks", `${id}.json`), JSON.stringify({ version: 1, values }));
+    }
 
     const daemon = spawn(PASEO, ["daemon", "run", "--home", paseoHome], {
       env: daemonEnv({ home, proxy: proxy.url, path: options.path ?? [] }),
