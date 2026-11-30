@@ -74,6 +74,19 @@ function prOf(ref) {
 
 const urlOf = (pr) => `https://github.com/${slug}/pull/${pr.number}`;
 
+/** A PR's review threads, from its fixture's `threads` (`{ id, author, path, line, body, isResolved }`); none when unset. */
+const threadsOf = (pr) => pr.threads ?? [];
+const threadComment = (thread) => ({
+  id: thread.id,
+  databaseId: thread.id,
+  author: { __typename: "User", login: thread.author },
+  body: thread.body,
+  path: thread.path,
+  line: thread.line,
+  createdAt: state.time,
+  url: `https://github.com/${slug}/pull/0#discussion_r${thread.id}`,
+});
+
 /** The PR as `gh pr view --json` sees it, every field the scenarios read. */
 function prJson(pr) {
   return {
@@ -228,7 +241,10 @@ function restGet(path) {
     const target = prOf(match[1]);
     return { number: target.number, title: target.title, state: target.state === "OPEN" ? "open" : "closed", merged: target.state === "MERGED", draft: target.isDraft, user: target.author, head: { ref: target.headRefName, sha: target.headRefOid }, base: { ref: target.baseRefName }, labels: target.labels.map((name) => ({ name })), mergeable_state: target.mergeStateStatus.toLowerCase(), html_url: urlOf(target), body: target.body };
   }
-  if ((match = rest.match(/^pulls\/(\d+)\/(comments|reviews)$/))) return [];
+  if ((match = rest.match(/^pulls\/(\d+)\/comments$/)))
+    return threadsOf(prOf(match[1])).map((thread) => ({ id: thread.id, user: { login: thread.author, type: "User" }, body: thread.body, path: thread.path, line: thread.line, created_at: state.time, in_reply_to_id: null }));
+  if ((match = rest.match(/^pulls\/(\d+)\/reviews$/)))
+    return prOf(match[1]).reviews.map((review) => ({ user: { login: review.author.login, type: "User" }, state: review.state, body: review.body, submitted_at: review.submittedAt, commit_id: review.commit?.oid }));
   if ((match = rest.match(/^pulls\/(\d+)\/requested_reviewers$/))) return { users: [], teams: [] };
   if ((match = rest.match(/^pulls\/(\d+)\/files$/))) return prOf(match[1]).files.map((filename) => ({ filename, status: "modified", additions: 1, deletions: 1 }));
   if ((match = rest.match(/^issues\/(\d+)\/comments$/)))
@@ -268,14 +284,25 @@ function restGet(path) {
 function graphql(query, variables) {
   const number = Number(query.match(/pullRequest\(\s*number\s*:\s*(\d+)/)?.[1] ?? variables.number);
   const target = number ? state.prs[number] : undefined;
+  const threads = target ? threadsOf(target) : [];
   const pullRequest = target && {
     ...prJson(target),
     viewerCanMergeAsAdmin: true,
     viewerCanUpdate: true,
     reviewRequests: { totalCount: 0, nodes: [] },
-    reviewThreads: { totalCount: 0, nodes: [] },
-    latestReviews: { totalCount: 0, nodes: [] },
-    reviews: { totalCount: 0, nodes: [] },
+    reviewThreads: {
+      totalCount: threads.length,
+      nodes: threads.map((thread) => ({
+        id: `PRRT_${thread.id}`,
+        isResolved: thread.isResolved,
+        isOutdated: false,
+        path: thread.path,
+        line: thread.line,
+        comments: { totalCount: 1, nodes: [threadComment(thread)] },
+      })),
+    },
+    latestReviews: { totalCount: target.latestReviews.length, nodes: target.latestReviews },
+    reviews: { totalCount: target.reviews.length, nodes: target.reviews },
     labels: { nodes: target.labels.map((name) => ({ name })) },
     comments: { nodes: target.comments },
   };

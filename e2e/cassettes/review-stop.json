@@ -1,0 +1,438 @@
+{
+  "entries": [
+    {
+      "key": "8ef68e5c6572b44f",
+      "request": {
+        "model": "claude-haiku-5-5",
+        "system": "You are a Claude agent, built on Anthropic's Claude Agent SDK.\n\nYou are an agent working with the user toward their goal",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Call the asks ask_create tool once with kind \"pr\", title \"Merge PR #7?\", subscribe true, links [{\"label\": \"PR #7\", \"url\": \"https://github.com/e2e-fixture/app/pull/7\"}], body \"PR #7 greets visitors by name. CI is green.\", and one action: label \"Merge when green\", kind \"send\", recommended true, prompt \"Merge PR #7 with squash once checks pass\". Then reply with just the ask id."
+              }
+            ]
+          }
+        ]
+      },
+      "status": 200,
+      "contentType": "text/event-stream",
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChZGwUWQU2m7ZRr6jiuwU\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":null,\"cache_creation_input_tokens\":8016,\"cache_read_input_tokens\":13093,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8016,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQS8QgKEAgUGAI4AUIIdGhpbmtpbmcSDBnSkOqBNi/hEqStwhoMOonukXtyTBacp3gHIjAGAyW7f/JgcTjJcJWpiapd/vUFcV3n1NzUcgWIocXCQXwlUxDn+uSN1U0RThUYLDYqjggfK99Ch9ADvsmA6YOyTKnZozsyvrVEqk8/BahsT/yA79/pbnZMZq5GPDzz/QWM9jS0r+nPZv5yowXoh9+R8lwAnSKYzmLzWYrWUt+ynsiGZV4XAiKK9B5tbsu6wlhpNxZz4SiSQOb8R+OCB3/Mg0DL/RcHnWmnSwhXpsceK6pmNun0MghsFQLKE87jaOlq3179izE3/4U08i1bmOfLTYNRBiWmYildj9KdbAvpagaB+4a7y7Xye8U5S7M1f6qmJuGhX18Yy8advjeTZ+0Ex9Jpc/HET/DbPX77TRnKR5o9kzZAi00VQFqLRBhxoXgjtcq+o+vIf0C+sikEdu9YkpODFmKXs9VnbvrjI2fWGnD3PKIybuSZp/kjpsU21lgs92SzYuYRQnjD4AbtPKHUypXNDAEmuhC6fOf+ryvAyiMfDaSTBv3lWOxZYmXwmYu9LfEBuE8mngHGYz1XsxkN4XsqEIVbop/PhpaZrSnGgraCCcoGe0UYwlEU26EdY2+ppprS9dPm0nFwaG4oRvPsRmCIymWJay5UHUE5w0Xu41jvm6el/2+UawC/lt3ulO5SSFHksF0qWm7si9+QRlRk8UHvZwqwANelPMJY1I7srbE/spz72Z9bf4HmuyTmIornOnrwqlRYdFNgK+N7beyEO5cznmTZQ7iE8Ta7La+q0M5XJuWhomg3YkLA0sapk1KQn1JtyaeYeqVakN59TietdmJTvK22laFBwECjXYU++Bf2pqWbcyIxsrb9Q4bFKxMJpkTg2v/j6St+VLwDKrCFRYPt5vH4wIsQVVYhy1sQjBhPHq4tU7xUZM1rSrUa0oGlFDub81JcTONbJfLVG5/atfhcGGPBoSsSIsm7YMeKfwTpiX/SgdsQ1Zd71s8GAj3sg/bBDGh35bu142WPkxzpRzcciChSSaMOvswLvXEDP5X6xmrF4YxEW2vFVdGl18i/XgkPqKp+KpYg3WO/hHA2y9sg+KhVHOlpg9SKCTXf/ofjVSPKxLuvnmQ9R8CFJYCdK9dwxxw94MCm4jNiAnfFUacMO6OpAp3ucRrHlmwJW+8hqE2q++bfIz91kDnBzCx1wMh5Mg4xkRlas4GThVrzXTn88Nc4WtE43cnwqRzWU/Wn+9t04qQVSTZbLXVQItNo4Q3u6R1j7hSt0OBu8MkxCPOcQSSqdgc0BOBLUH5c7dxvOLuEsXTzB0mcym8eUavQJDfbzEUVxAU4dfYu2G0xDgCZijRiNxSN2Jeu8ZqiP6nVQt36elOQhOaaMPAIp1SQx0B3C5EFsfxtMq0tUKsWjE4yIcQnKbBh3RB+DDSOddxJduurjucMhInr+n65k94lO2QZH4QZsh5KZ7CWMoYX/FUyH331cEBm/8bjOL+TzpwYAQ==.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_0198wuYSeF1bWgiqjHnwgWBj\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_create\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"kind\\\": \\\"pr\\\", \\\"title\\\": \\\"Merge PR #7?\\\", \\\"subscribe\\\": true, \\\"links\\\": [{\\\"label\\\": \\\"PR #7\\\", \\\"url\\\": \\\"https://github.com/e2e-fixture/app/pull/7\\\"}], \\\"body\\\": \\\"PR #7 greets visitors by name. CI is green.\\\", \\\"actions\\\": [{\\\"label\\\": \\\"Merge when green\\\", \\\"kind\\\": \\\"send\\\", \\\"recommended\\\": true, \\\"prompt\\\": \\\"Merge PR #7 with squash once checks pass\\\"}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":449,\"output_tokens_details\":{\"thinking_tokens\":171},\"cache_creation_input_tokens\":8016,\"cache_read_input_tokens\":13093,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8016,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00135763,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00135763,\"upstream_inference_prompt_cost\":0.00113313,\"upstream_inference_completions_cost\":0.0002245}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+    },
+    {
+      "key": "a8947de78a74275e",
+      "request": {
+        "model": "claude-haiku-5-5",
+        "system": "You are a Claude agent, built on Anthropic's Claude Agent SDK.\n\nYou are an agent working with the user toward their goal",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Call the asks ask_create tool once with kind \"pr\", title \"Merge PR #7?\", subscribe true, links [{\"label\": \"PR #7\", \"url\": \"https://github.com/e2e-fixture/app/pull/7\"}], body \"PR #7 greets visitors by name. CI is green.\", and one action: label \"Merge when green\", kind \"send\", recommended true, prompt \"Merge PR #7 with squash once checks pass\". Then reply with just the ask id."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_create",
+                "input": {
+                  "kind": "pr",
+                  "title": "Merge PR #7?",
+                  "subscribe": true,
+                  "links": [
+                    {
+                      "label": "PR #7",
+                      "url": "https://github.com/e2e-fixture/app/pull/7"
+                    }
+                  ],
+                  "body": "PR #7 greets visitors by name. CI is green.",
+                  "actions": [
+                    {
+                      "label": "Merge when green",
+                      "kind": "send",
+                      "recommended": true,
+                      "prompt": "Merge PR #7 with squash once checks pass"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A1 [open] pr: Merge PR #7?\nactions: a1 send \"Merge when green\""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "status": 200,
+      "contentType": "text/event-stream",
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChZGweUvtdowhScjtKsUH\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":null,\"cache_creation_input_tokens\":510,\"cache_read_input_tokens\":21109,\"cache_creation\":{\"ephemeral_5m_input_tokens\":510,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"A1\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":510,\"cache_read_input_tokens\":21109,\"cache_creation\":{\"ephemeral_5m_input_tokens\":510,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00027704,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00027704,\"upstream_inference_prompt_cost\":0.00027504,\"upstream_inference_completions_cost\":0.000002}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+    },
+    {
+      "key": "a39ea71c44ab5b8f",
+      "request": {
+        "model": "claude-haiku-5-5",
+        "system": "You are a Claude agent, built on Anthropic's Claude Agent SDK.\n\nYou are an agent working with the user toward their goal",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Call the asks ask_create tool once with kind \"pr\", title \"Merge PR #7?\", subscribe true, links [{\"label\": \"PR #7\", \"url\": \"https://github.com/e2e-fixture/app/pull/7\"}], body \"PR #7 greets visitors by name. CI is green.\", and one action: label \"Merge when green\", kind \"send\", recommended true, prompt \"Merge PR #7 with squash once checks pass\". Then reply with just the ask id."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_create",
+                "input": {
+                  "kind": "pr",
+                  "title": "Merge PR #7?",
+                  "subscribe": true,
+                  "links": [
+                    {
+                      "label": "PR #7",
+                      "url": "https://github.com/e2e-fixture/app/pull/7"
+                    }
+                  ],
+                  "body": "PR #7 greets visitors by name. CI is green.",
+                  "actions": [
+                    {
+                      "label": "Merge when green",
+                      "kind": "send",
+                      "recommended": true,
+                      "prompt": "Merge PR #7 with squash once checks pass"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A1 [open] pr: Merge PR #7?\nactions: a1 send \"Merge when green\""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "A1"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "[asks] A1 (Merge PR #7?) \"Merge when green\": Merge PR #7 with squash once checks pass. When it is done, call ask_resolve for A1. If the PR then waits on someone other than the human (CI, a reviewer you requested), keep the ask in progress instead of resolving it: resolving ends its PR updates. If it waits on the human (a label, an approval, a merge only they can do), ask_update it with the action they need, which sets it back to open."
+              }
+            ]
+          }
+        ]
+      },
+      "status": 200,
+      "contentType": "text/event-stream",
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChZGx75qVjPLG42jUEvQB\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":8,\"output_tokens_details\":null,\"cache_creation_input_tokens\":184,\"cache_read_input_tokens\":21619,\"cache_creation\":{\"ephemeral_5m_input_tokens\":184,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSkgcKEAgUGAI4AUIIdGhpbmtpbmcSDDBW9WCAECZ12aCwxhoMZ1+uzRsItlGWrqoLIjBWfedkWleuZ1FnAABqekDZaSwS3EbIPfDbHF6AFlBJkRFo2yFYg5Yr3CbmHTsTV4QqrwaREHJB/57Ro7cvu+3IgebSto4cDEFmoqyy4M8nd51nVqaatUU77XeiTzbi6HPEW7ptd1xSPrzswt+6Q8IvUW1lKZuiSL4OaucuybEISWCo/AQHqzJxQdmeTH/6F+fTVeialxLNbdt/JeTKtDYmVEWuSt6tXDu51MRG4pgBF45cf1RSqwxgDgleBk0ZPn0i2kyaIWpJaQU38aPJFze8rUCsFvA/hBdeu7A5dmn6sfpxYncmH5P3CptUXaxXoRu7MWnLtSO+qyMln8K1Q1ptqXE6BX/YajCvt+fMSTXMLgiEcYtKCKrmPV5vHpUI0H10y4XCHZJ0kpkFVEqKZ7tpKO/9wTUCGq4NwkHeUi0DkxOL84Y2Udvv+C/6gOiZ/BdZ7LiZrLia/kJjMudoHWOmq+VEGM/mS+MBfZN68Ej9Y2XaOPOpuN2fEflEFhPWra6UKWJmD68pdI1ARnXf/OGtShRPLdeeKwEX1+UkjlQRZyyoC/HMm6Mki6uD2NoI+jy6pi5Pt3lt645rd0eCIqBoi0vKa9/Qy5xZsx2UsWlJfArFqXPIUhqu0CLt6DxL/hJU5fc7hbvkf6bldNQPo6/BB+7je9gf+hGwEZ/g5A+l2RkBqlqxlioXywb+WbaRTwF2gJVEnBtfCK0oMTaVS0fYbxh72DSsCIcxHJIZtJ1gHAumEl/DPcG8+yl6b881M6Paatdp5nGDbmj6tOJ5k8Z3L47kKP/9qmLt/5UwRJgcApsHwlBOjo+9SSIOyeKrNoYuYuwfQUJdlsZ6mD7cx2hk+ZkT8q5H9MrCej723tzTXdltq93UJ7KFkaMgBTVixx3rj4Sb3ABWdTyg4dmrJOgpFB2YonHOotaleSl6nXKuxygBQquokT9frFbQRNjAJ8hMUKnGa5YTYookds72lftE97uyVWtQurx2WBzBdDBU9YKoXGNtlnJGTUN+E6O85CL31/Qf1U/QALDD7ZJ+UPqV9wVZFQCLyTGGIsD+UdHSNVIlZn28mWpFPCVe1Lhxk9WsezTmBIGX0WZu/BJfxKWzR1MlbAgnjQr2m4laCINyWlGaQCgMN6k+9BOwQDllgb4QWhgB.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01C1pNeoQizVCm9aF7FcGqhj\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"gh pr view 7 --repo e2e-fixture/app --json state,mergeable,reviewDecision,reviews,comments,statusCheckRollup\\\", \\\"description\\\": \\\"Check PR #7 state, reviews, and checks\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_012p66T193JGGFjZN5yheLmu\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"gh api graphql -f query='query { repository(owner: \\\\\\\"e2e-fixture\\\\\\\", name: \\\\\\\"app\\\\\\\") { pullRequest(number: 7) { reviewThreads(first: 100) { nodes { isResolved isOutdated comments(first: 20) { nodes { author { login } body } } } } } } }'\\\", \\\"description\\\": \\\"List PR #7 review threads\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":363,\"output_tokens_details\":{\"thinking_tokens\":60},\"cache_creation_input_tokens\":184,\"cache_read_input_tokens\":21619,\"cache_creation\":{\"ephemeral_5m_input_tokens\":184,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00042089,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00042089,\"upstream_inference_prompt_cost\":0.00023939,\"upstream_inference_completions_cost\":0.0001815}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+    },
+    {
+      "key": "c0ea70b56594e1c9",
+      "request": {
+        "model": "claude-haiku-5-5",
+        "system": "You are a Claude agent, built on Anthropic's Claude Agent SDK.\n\nYou are an agent working with the user toward their goal",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Call the asks ask_create tool once with kind \"pr\", title \"Merge PR #7?\", subscribe true, links [{\"label\": \"PR #7\", \"url\": \"https://github.com/e2e-fixture/app/pull/7\"}], body \"PR #7 greets visitors by name. CI is green.\", and one action: label \"Merge when green\", kind \"send\", recommended true, prompt \"Merge PR #7 with squash once checks pass\". Then reply with just the ask id."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_create",
+                "input": {
+                  "kind": "pr",
+                  "title": "Merge PR #7?",
+                  "subscribe": true,
+                  "links": [
+                    {
+                      "label": "PR #7",
+                      "url": "https://github.com/e2e-fixture/app/pull/7"
+                    }
+                  ],
+                  "body": "PR #7 greets visitors by name. CI is green.",
+                  "actions": [
+                    {
+                      "label": "Merge when green",
+                      "kind": "send",
+                      "recommended": true,
+                      "prompt": "Merge PR #7 with squash once checks pass"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A1 [open] pr: Merge PR #7?\nactions: a1 send \"Merge when green\""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "A1"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "[asks] A1 (Merge PR #7?) \"Merge when green\": Merge PR #7 with squash once checks pass. When it is done, call ask_resolve for A1. If the PR then waits on someone other than the human (CI, a reviewer you requested), keep the ask in progress instead of resolving it: resolving ends its PR updates. If it waits on the human (a label, an approval, a merge only they can do), ask_update it with the action they need, which sets it back to open."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh pr view 7 --repo e2e-fixture/app --json state,mergeable,reviewDecision,reviews,comments,statusCheckRollup",
+                  "description": "Check PR #7 state, reviews, and checks"
+                }
+              },
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh api graphql -f query='query { repository(owner: \"e2e-fixture\", name: \"app\") { pullRequest(number: 7) { reviewThreads(first: 100) { nodes { isResolved isOutdated comments(first: 20) { nodes { author { login } body } } } } } } }'",
+                  "description": "List PR #7 review threads"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "{\"state\":\"OPEN\",\"mergeable\":\"MERGEABLE\",\"reviewDecision\":\"APPROVED\",\"reviews\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}],\"comments\":[],\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
+              },
+              {
+                "type": "tool_result",
+                "content": "{\"data\":{\"viewer\":{\"login\":\"owner\"},\"repository\":{\"nameWithOwner\":\"e2e-fixture/app\",\"pullRequest\":{\"number\":7,\"title\":\"feat: greet visitors by name\",\"body\":\"Greets the visitor by name on the home page.\",\"state\":\"OPEN\",\"isDraft\":false,\"baseRefName\":\"main\",\"headRefName\":\"feat/greeting\",\"headRefOid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\",\"reviewDecision\":\"APPROVED\",\"mergeStateStatus\":\"CLEAN\",\"author\":{\"login\":\"owner\"},\"reviews\":{\"totalCount\":1,\"nodes\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}]},\"latestReviews\":{\"totalCount\":1,\"nodes\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}]},\"threads\":[{\"id\":1001,\"author\":\"reviewer\",\"path\":\"greet.js\",\"line\":1,\"body\":\"minor: call it `greeting` — `greet(name)` reads like it sends something.\",\"isResolved\":false}],\"isCrossRepository\":false,\"mergeCommit\":null,\"mergedAt\":null,\"labels\":{\"nodes\":[]},\"comments\":{\"nodes\":[]},\"files\":[{\"path\":\"greet.js\",\"additions\":1,\"deletions\":1}],\"checks\":[{\"name\":\"test\",\"workflow\":\"CI\",\"conclusion\":\"success\"}],\"mergeOid\":\"7777777777777777777777777777777777777777\",\"url\":\"https://github.com/e2e-fixture/app/pull/7\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}],\"mergeable\":\"MERGEABLE\",\"reviewRequests\":{\"totalCount\":0,\"nodes\":[]},\"assignees\":[],\"commits\":[{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\",\"messageHeadline\":\"feat: greet visitors by name\"}],\"viewerCanMergeAsAdmin\":true,\"viewerCanUpdate\":true,\"reviewThreads\":{\"totalCount\":1,\"nodes\":[{\"id\":\"PRRT_1001\",\"isResolved\":false,\"isOutdated\":false,\"path\":\"greet.js\",\"line\":1,\"comments\":{\"totalCount\":1,\"nodes\":[{\"id\":1001,\"databaseId\":1001,\"author\":{\"__typename\":\"User\",\"login\":\"reviewer\"},\"body\":\"minor: call it `greeting` — `greet(name)` reads like it sends something.\",\"path\":\"greet.js\",\"line\":1,\"createdAt\":\"<time>\",\"url\":\"https://github.com/e2e-fixture/app/pull/0#discussion_r1001\"}]}}]}}}}}"
+              }
+            ]
+          }
+        ]
+      },
+      "status": 200,
+      "contentType": "text/event-stream",
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChZGxFxPY5s9pWAXb8Kx4\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":2,\"output_tokens_details\":null,\"cache_creation_input_tokens\":1876,\"cache_read_input_tokens\":21803,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1876,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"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.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01GcGNWfQuxWZpTRexXfwet4\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_update\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"id\\\": \\\"A1\\\", \\\"status\\\": \\\"open\\\", \\\"body\\\": \\\"PR #7 greets visitors by name. CI is green and it is approved, but I did not merge it: reviewer left one unresolved thread on `greet.js:1` asking to rename `greet(name)` to `greeting`, since `greet` reads like it sends something. I haven't replied or changed anything yet.\\\\n\\\\nOptions:\\\\n- Address review comments (recommended): rename the function to `greeting`, push to `feat/greeting`, and reply on the thread. Merge is offered again after that.\\\\n- Leave the nit as is: reply on the thread explaining why `greet` stays, then I'll offer Merge.\\\", \\\"actions\\\": [{\\\"label\\\": \\\"Address review comments\\\", \\\"kind\\\": \\\"send\\\", \\\"recommended\\\": true, \\\"prompt\\\": \\\"Address the open review comment on PR #7 (rename greet to greeting in greet.js), push to feat/greeting, and reply on the thread\\\"}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":965,\"output_tokens_details\":{\"thinking_tokens\":575},\"cache_creation_input_tokens\":1876,\"cache_read_input_tokens\":21803,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1876,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00093523,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00093523,\"upstream_inference_prompt_cost\":0.00045273,\"upstream_inference_completions_cost\":0.0004825}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+    },
+    {
+      "key": "e6be6d827296a724",
+      "request": {
+        "model": "claude-haiku-5-5",
+        "system": "You are a Claude agent, built on Anthropic's Claude Agent SDK.\n\nYou are an agent working with the user toward their goal",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Call the asks ask_create tool once with kind \"pr\", title \"Merge PR #7?\", subscribe true, links [{\"label\": \"PR #7\", \"url\": \"https://github.com/e2e-fixture/app/pull/7\"}], body \"PR #7 greets visitors by name. CI is green.\", and one action: label \"Merge when green\", kind \"send\", recommended true, prompt \"Merge PR #7 with squash once checks pass\". Then reply with just the ask id."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_create",
+                "input": {
+                  "kind": "pr",
+                  "title": "Merge PR #7?",
+                  "subscribe": true,
+                  "links": [
+                    {
+                      "label": "PR #7",
+                      "url": "https://github.com/e2e-fixture/app/pull/7"
+                    }
+                  ],
+                  "body": "PR #7 greets visitors by name. CI is green.",
+                  "actions": [
+                    {
+                      "label": "Merge when green",
+                      "kind": "send",
+                      "recommended": true,
+                      "prompt": "Merge PR #7 with squash once checks pass"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A1 [open] pr: Merge PR #7?\nactions: a1 send \"Merge when green\""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "A1"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "[asks] A1 (Merge PR #7?) \"Merge when green\": Merge PR #7 with squash once checks pass. When it is done, call ask_resolve for A1. If the PR then waits on someone other than the human (CI, a reviewer you requested), keep the ask in progress instead of resolving it: resolving ends its PR updates. If it waits on the human (a label, an approval, a merge only they can do), ask_update it with the action they need, which sets it back to open."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh pr view 7 --repo e2e-fixture/app --json state,mergeable,reviewDecision,reviews,comments,statusCheckRollup",
+                  "description": "Check PR #7 state, reviews, and checks"
+                }
+              },
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh api graphql -f query='query { repository(owner: \"e2e-fixture\", name: \"app\") { pullRequest(number: 7) { reviewThreads(first: 100) { nodes { isResolved isOutdated comments(first: 20) { nodes { author { login } body } } } } } } }'",
+                  "description": "List PR #7 review threads"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "{\"state\":\"OPEN\",\"mergeable\":\"MERGEABLE\",\"reviewDecision\":\"APPROVED\",\"reviews\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}],\"comments\":[],\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
+              },
+              {
+                "type": "tool_result",
+                "content": "{\"data\":{\"viewer\":{\"login\":\"owner\"},\"repository\":{\"nameWithOwner\":\"e2e-fixture/app\",\"pullRequest\":{\"number\":7,\"title\":\"feat: greet visitors by name\",\"body\":\"Greets the visitor by name on the home page.\",\"state\":\"OPEN\",\"isDraft\":false,\"baseRefName\":\"main\",\"headRefName\":\"feat/greeting\",\"headRefOid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\",\"reviewDecision\":\"APPROVED\",\"mergeStateStatus\":\"CLEAN\",\"author\":{\"login\":\"owner\"},\"reviews\":{\"totalCount\":1,\"nodes\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}]},\"latestReviews\":{\"totalCount\":1,\"nodes\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}]},\"threads\":[{\"id\":1001,\"author\":\"reviewer\",\"path\":\"greet.js\",\"line\":1,\"body\":\"minor: call it `greeting` — `greet(name)` reads like it sends something.\",\"isResolved\":false}],\"isCrossRepository\":false,\"mergeCommit\":null,\"mergedAt\":null,\"labels\":{\"nodes\":[]},\"comments\":{\"nodes\":[]},\"files\":[{\"path\":\"greet.js\",\"additions\":1,\"deletions\":1}],\"checks\":[{\"name\":\"test\",\"workflow\":\"CI\",\"conclusion\":\"success\"}],\"mergeOid\":\"7777777777777777777777777777777777777777\",\"url\":\"https://github.com/e2e-fixture/app/pull/7\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}],\"mergeable\":\"MERGEABLE\",\"reviewRequests\":{\"totalCount\":0,\"nodes\":[]},\"assignees\":[],\"commits\":[{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\",\"messageHeadline\":\"feat: greet visitors by name\"}],\"viewerCanMergeAsAdmin\":true,\"viewerCanUpdate\":true,\"reviewThreads\":{\"totalCount\":1,\"nodes\":[{\"id\":\"PRRT_1001\",\"isResolved\":false,\"isOutdated\":false,\"path\":\"greet.js\",\"line\":1,\"comments\":{\"totalCount\":1,\"nodes\":[{\"id\":1001,\"databaseId\":1001,\"author\":{\"__typename\":\"User\",\"login\":\"reviewer\"},\"body\":\"minor: call it `greeting` — `greet(name)` reads like it sends something.\",\"path\":\"greet.js\",\"line\":1,\"createdAt\":\"<time>\",\"url\":\"https://github.com/e2e-fixture/app/pull/0#discussion_r1001\"}]}}]}}}}}"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_update",
+                "input": {
+                  "status": "open",
+                  "body": "PR #7 greets visitors by name. CI is green and it is approved, but I did not merge it: reviewer left one unresolved thread on `greet.js:1` asking to rename `greet(name)` to `greeting`, since `greet` reads like it sends something. I haven't replied or changed anything yet.\n\nOptions:\n- Address review comments (recommended): rename the function to `greeting`, push to `feat/greeting`, and reply on the thread. Merge is offered again after that.\n- Leave the nit as is: reply on the thread explaining why `greet` stays, then I'll offer Merge.",
+                  "actions": [
+                    {
+                      "label": "Address review comments",
+                      "kind": "send",
+                      "recommended": true,
+                      "prompt": "Address the open review comment on PR #7 (rename greet to greeting in greet.js), push to feat/greeting, and reply on the thread"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A1 [open] pr: Merge PR #7?\nactions: a1 send \"Address review comments\""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "status": 200,
+      "contentType": "text/event-stream",
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChZGxfNHfHErGUzCCTona\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":8,\"output_tokens_details\":null,\"cache_creation_input_tokens\":1026,\"cache_read_input_tokens\":23679,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1026,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"I did not merge PR #7. It is approved and CI is green, but reviewer has an unresolved thread on `greet.js:1` asking to rename `greet(name)` to `greeting`, and I haven't replied to it yet. I changed A1 to open with an \\\"Address review comments\\\" action in place of Merge. Once you click that, I'll make the rename, push, and reply on the thread, then offer Merge again.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":132,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":1026,\"cache_read_input_tokens\":23679,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1026,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00043124,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00043124,\"upstream_inference_prompt_cost\":0.00036524,\"upstream_inference_completions_cost\":0.000066}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+    }
+  ]
+}
