@@ -1,6 +1,12 @@
-/** Sent once when a turn leaves something for the human that no ask records. Worded so "no ask" is not the easy way out. */
-export const NUDGE =
-  '[asks] A check found that your last reply leaves something for the human (a question, decision, approval, review, manual step, or a follow-up you recommended or deferred), and no ask records it, so it is easy to miss. Call ask_create now, one per item, then reply with just the ids. Reply "no ask" only if your reply truly leaves nothing for the human to do or decide.';
+/**
+ * Ends every reminder sent after a turn the human didn't start. Its reply becomes the last message, the only one a
+ * collapsed turn shows, so a short reply ("no ask", "A3") would hide the answer the human is waiting for.
+ */
+const RESEND =
+  "Then send your last reply to the human again, in full, naming each ask by id where it comes up: the human sees only your last message, so a short reply here would hide your answer.";
+
+/** Sent once when a turn leaves something for the human that no ask records. */
+export const NUDGE = `[asks] A check found that your last reply leaves something for the human (a question, decision, approval, review, manual step, or a follow-up you recommended or deferred), and no ask records it, so it is easy to miss. Call ask_create now, one per item. ${RESEND} If the reply truly leaves nothing for the human to do or decide, create nothing and still send it again.`;
 
 /** Sent when the human presses Refresh on an agent's asks. */
 export const REFRESH =
@@ -8,7 +14,7 @@ export const REFRESH =
 
 const STUCK_HEAD = "[asks] Your turn ended with ";
 const STUCK_TAIL =
-  " For each: if you are still working on it, or it waits on CI or a reviewer other than the human, leave it. If the next move is the human's (a label, an approval, a merge, an answer), ask_update it with the action they need; that sets it back to open. If it is finished, ask_resolve it. Then reply in one line.";
+  ` For each: if you are still working on it, or it waits on CI or a reviewer other than the human, leave it. If the next move is the human's (a label, an approval, a merge, an answer), ask_update it with the action they need; that sets it back to open. If it is finished, ask_resolve it. ${RESEND}`;
 
 /** Sent when the agent's turn ends holding asks in progress, which hides their buttons from the human. */
 export function stuckReminder(asks: readonly { id: string; title: string }[]): string {

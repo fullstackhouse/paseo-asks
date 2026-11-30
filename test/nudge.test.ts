@@ -109,8 +109,16 @@ describe("shouldNudge", () => {
     ).toBe(true);
   });
 
-  it("never nudges the answer to a nudge", async () => {
+  it("never nudges the answer to a nudge or a stuck reminder", async () => {
     expect(await shouldNudge([user(NUDGE), reply("Which one?")], none, yes)).toBe(false);
+    expect(await shouldNudge([user(stuckReminder([{ id: "A3", title: "Merge PR #30" }])), reply("Which one?")], none, yes)).toBe(false);
+  });
+
+  it("has every turn-end reminder ask for the full reply again, not a short one", () => {
+    for (const text of [NUDGE, stuckReminder([{ id: "A3", title: "Merge PR #30" }])]) {
+      expect(text).toMatch(/send your last reply to the human again, in full/);
+      expect(text).not.toMatch(/just the ids|reply in one line|"no ask"/i);
+    }
   });
 
   it("joins streamed reply chunks", async () => {

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PaseoAgentConfig, PaseoApi } from "@getpaseo/client";
 import type { AgentTimelineItem } from "@getpaseo/protocol/agent-types";
 
-import { NUDGE } from "../shared/prompts";
+import { NUDGE, parseStuckReminder } from "../shared/prompts";
 import { askCardFor, type ToolCallLike } from "../shared/timeline";
 
 export { NUDGE, REFRESH } from "../shared/prompts";
@@ -21,7 +21,7 @@ export type Classify = (reply: string, human: readonly string[]) => Promise<bool
 
 /**
  * The final reply of a finished turn that left no ask open, or null when there is nothing to check.
- * Turns that answer the nudge itself are never checked. The reply is recorded when the turn created or updated an ask
+ * Turns that answer the nudge or a stuck reminder are never checked: their reply re-sends one that was checked already. The reply is recorded when the turn created or updated an ask
  * that is still open, or when it points to one of its workspace's open asks. Resolving or listing asks records nothing:
  * a turn that closes the last ask often still lists what waits on the human. Ids of asks elsewhere (another
  * workspace's, or closed ones) don't count either.
@@ -31,7 +31,7 @@ export function unrecordedReply(timeline: readonly AgentTimelineItem[], isOpenAs
   for (let index = timeline.length - 1; index >= 0; index--) {
     const item = timeline[index]!;
     if (item.type === "user_message") {
-      if (item.text.includes(NUDGE)) return null;
+      if (item.text.includes(NUDGE) || parseStuckReminder(item.text)) return null;
       break;
     }
     if (item.type === "tool_call" && leftOpen(item as unknown as ToolCallLike, isOpenAsk)) return null;
