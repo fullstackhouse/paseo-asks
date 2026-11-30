@@ -12,7 +12,7 @@ export type NewAsk = Pick<Ask, "workspaceId" | "ownerAgentId" | "kind" | "title"
 };
 
 export type AskPatch = Partial<
-  Pick<Ask, "title" | "body" | "links" | "status" | "outcome" | "orphaned" | "ownerAgentId" | "subscribe" | "pr" | "discussionAgentId" | "discussionWorkspaceId" | "remindedAt" | "lastCall" | "waitingOn" | "undo" | "snoozedUntil">
+  Pick<Ask, "title" | "body" | "links" | "status" | "outcome" | "orphaned" | "ownerAgentId" | "subscribe" | "pr" | "discussionAgentId" | "discussionWorkspaceId" | "remindedAt" | "lastCall" | "waitingOn" | "undo">
 > & {
   actions?: Omit<Action, "id">[];
 };
@@ -81,8 +81,6 @@ export class AskStore {
         updatedAt: touch ? this.now().toISOString() : current.updatedAt,
       };
       if (touch && !patch.undo) delete next.undo;
-      // News wakes a snoozed ask: anything that counts as the ask changing.
-      if (touch && !("snoozedUntil" in patch)) delete next.snoozedUntil;
       if (next.status !== "in_progress") {
         delete next.waitingOn;
         delete next.takenAt;

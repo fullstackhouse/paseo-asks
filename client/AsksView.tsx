@@ -11,7 +11,6 @@ import type { OpenAgent } from "./navigation";
 import {
   actOnAsk,
   awaitsYou,
-  isSnoozed,
   discussAsk,
   discussionTitle,
   listAsks,
@@ -37,7 +36,6 @@ import { askQueue, nextWaitingAsk, type QueueFilter } from "./queue";
 import { askKey } from "./deck";
 import { useSnoozedWorkspaceIds } from "./snoozed";
 import { useUndoToast } from "./undo";
-import { useSnooze, wakeTime } from "./snooze";
 
 export const POLL_MS = 4000;
 
@@ -90,12 +88,6 @@ const FILTERS: { id: QueueFilter; label: string; description: string; empty: str
     label: "In progress",
     description: "Work agents are already handling.",
     empty: "No asks in progress.",
-  },
-  {
-    id: "snoozed",
-    label: "Snoozed",
-    description: "Asks you put off. Each comes back the next morning, or sooner when its agent changes it.",
-    empty: "Nothing snoozed.",
   },
   {
     id: "other",
@@ -232,7 +224,6 @@ function QueueRow(props: {
             <Text style={styles.age}>{age(ask.updatedAt)}</Text>
             {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
             {snoozed && <Text style={styles.age}>Snoozed</Text>}
-            {isSnoozed(ask) && <Text style={styles.age}>till {wakeTime(ask.snoozedUntil!)}</Text>}
             {ask.orphaned && <Text style={styles.orphaned}>Agent archived</Text>}
           </View>
         </View>
@@ -303,21 +294,11 @@ function WorkspaceAsks({ theme, compact, workspaceId, openAgent }: ViewProps) {
   );
 }
 
-const SECTIONS = ["open", "in_progress", "snoozed"] as const;
-const SECTION_TITLES: Record<(typeof SECTIONS)[number], string> = {
-  open: "NEEDS YOU",
-  in_progress: "IN PROGRESS",
-  snoozed: "SNOOZED",
-};
-
-function sectionOf(ask: Ask): (typeof SECTIONS)[number] | undefined {
-  if (ask.status === "open") return isSnoozed(ask) ? "snoozed" : "open";
-  return ask.status === "in_progress" ? "in_progress" : undefined;
-}
+const SECTIONS = ["open", "in_progress"] as const;
 
 /** Asks in the order `StatusSections` draws them. */
 function statusOrder(asks: readonly Ask[]): Ask[] {
-  return SECTIONS.flatMap((section) => asks.filter((ask) => sectionOf(ask) === section));
+  return SECTIONS.flatMap((status) => asks.filter((ask) => ask.status === status));
 }
 
 /**
@@ -361,12 +342,14 @@ function StatusSections({
 }) {
   return (
     <>
-      {SECTIONS.map((section) => {
-        const rows = asks.filter((ask) => sectionOf(ask) === section);
+      {SECTIONS.map((status) => {
+        const rows = asks.filter((ask) => ask.status === status);
         if (rows.length === 0) return null;
         return (
-          <View key={section} style={styles.section}>
-            <Text style={styles.sectionTitle}>{SECTION_TITLES[section]}</Text>
+          <View key={status} style={styles.section}>
+            <Text style={styles.sectionTitle}>
+              {status === "open" ? "NEEDS YOU" : "IN PROGRESS"}
+            </Text>
             {rows.map(renderRow)}
           </View>
         );
@@ -912,7 +895,6 @@ export function AskDetailBody({ ask, styles, theme, openAgent, viewingAgentId, f
   const queryClient = useQueryClient();
   const toast = useToast();
   const { note, setNote, mutation } = answer;
-  const snooze = useSnooze();
   const [bodyOpened, setBodyOpened] = useState(false);
   const bodyShown = !foldBody || bodyOpened;
   // One line when empty, then the field follows its text up to about six lines and scrolls.
@@ -955,16 +937,10 @@ export function AskDetailBody({ ask, styles, theme, openAgent, viewingAgentId, f
   };
 
   const closed = ask.status === "done" || ask.status === "dropped";
-  const snoozed = isSnoozed(ask);
   const menuItems: MenuEntry[] = [
     ...(closed
       ? []
       : [{ id: "done", label: "Mark done", icon: "CircleCheck", onSelect: () => mutation.mutate({ verb: "done" }) }]),
-    ...(snoozed
-      ? [{ id: "wake", label: "Wake up", icon: "AlarmClockOff", onSelect: () => void snooze(ask, false).catch(() => undefined) }]
-      : ask.status === "open"
-        ? [{ id: "snooze", label: "Snooze till morning", icon: "AlarmClock", onSelect: () => void snooze(ask, true).catch(() => undefined) }]
-        : []),
     // An ask you already answered has nothing left to settle: only its live discussion reopens.
     ...(ask.orphaned || !(ask.status === "open" || ask.discussionAgentId)
       ? []

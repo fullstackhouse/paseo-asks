@@ -7,7 +7,7 @@ import { asksChanged } from "./changes";
 import { writeDraft } from "./drafts";
 
 /** A toast button; FSH hosts from fullstackhouse/paseo#311 draw it, older ones show the message alone. Typed locally until the npm SDK has it. */
-export type ToastWithAction = {
+type ToastWithAction = {
   show(
     message: string,
     options?: { variant?: "default" | "warning"; durationMs?: number; action?: { label: string; onPress(): void } },
