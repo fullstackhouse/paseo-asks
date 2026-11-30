@@ -1,0 +1,358 @@
+import type { PluginTheme } from "@getpaseo/plugin";
+import { Icon, ScrollView, TextInput } from "@getpaseo/plugin/client/react-native";
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { Platform, Pressable, Text, View } from "react-native";
+import type { Ask } from "../shared/asks";
+import {
+  AskDetailBody,
+  Button,
+  FILTERS,
+  KIND_ICONS,
+  Message,
+  PrBadge,
+  QueueFilters,
+  age,
+  makeStyles,
+  useAnswer,
+  useAsks,
+  type Answer,
+  type Styles,
+} from "./AsksView";
+import { askKey, deckOrder, laterKeys, putOff } from "./deck";
+import type { OpenAgent } from "./navigation";
+import { openLink } from "./open-link";
+import { askQueue, type QueueFilter } from "./queue";
+import { useRevealInScroll } from "./reveal";
+import { shortcutFor, shortcutHint, type Shortcuts } from "./shortcuts";
+import { useSnoozedWorkspaceIds } from "./snoozed";
+
+/**
+ * The Asks screen on a wide window: the queue on the left, the selected ask in full on the right. Answering an ask
+ * selects the next one, like the phone's card deck, and the keyboard moves through the queue and answers.
+ */
+export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) {
+  const { theme, openAgent } = props;
+  const styles = useMemo(() => makeStyles(theme, false), [theme]);
+  const split = useMemo(() => makeSplitStyles(theme), [theme]);
+  const asks = useAsks();
+  const snoozed = useSnoozedWorkspaceIds();
+  const [filter, setFilter] = useState<QueueFilter>("needs_you");
+  // Answered asks leave the queue at once; the next read moves them out for good (or Undo brings them back).
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => setHidden(new Set()), [asks.dataUpdatedAt]);
+  // Bumped when an ask is put off, which reorders Needs you.
+  const [, setPutOffCount] = useState(0);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // Where the selection was, so it stays in place when its ask leaves the queue.
+  const lastIndex = useRef(0);
+  // Set by the keyboard, so the list scrolls the selected row into view; a click needs no scroll.
+  const [revealPass, setRevealPass] = useState(0);
+  const root = useRef<View>(null);
+
+  const queue = askQueue(asks.data?.asks ?? [], snoozed);
+  // Needs you is the deck's order: put-off asks at the back, as on the phone.
+  const rows = filter === "needs_you" ? deckOrder(queue.needs_you, laterKeys(), hidden) : queue[filter];
+  const found = rows.findIndex((ask) => askKey(ask) === selectedKey);
+  const index = found === -1 ? Math.min(lastIndex.current, rows.length - 1) : found;
+  const selected = index >= 0 ? rows[index] : undefined;
+  lastIndex.current = Math.max(0, index);
+
+  if (asks.isPending) return <Message styles={styles} text="Loading asks…" />;
+  if (asks.isError) return <Message styles={styles} text={`Could not load asks: ${asks.error.message}`} danger />;
+
+  const select = (ask: Ask | undefined, fromKeyboard = false) => {
+    if (!ask) return;
+    setSelectedKey(askKey(ask));
+    if (fromKeyboard) setRevealPass((pass) => pass + 1);
+  };
+  // The row after `ask`, else the one before it: where the selection goes once `ask` leaves the list.
+  const neighbour = (ask: Ask) => {
+    const at = rows.findIndex((row) => askKey(row) === askKey(ask));
+    return rows[at + 1] ?? rows[at - 1];
+  };
+  const later =
+    filter === "needs_you" && rows.length > 1
+      ? (ask: Ask) => {
+          const next = neighbour(ask);
+          putOff(ask);
+          setPutOffCount((count) => count + 1);
+          select(next, true);
+        }
+      : undefined;
+  const description = FILTERS.find((item) => item.id === filter)!;
+
+  return (
+    <View ref={root} style={[styles.screen, split.screen]}>
+      <View style={split.queue}>
+        <View style={split.queueHead}>
+          <QueueFilters
+            styles={styles}
+            queue={queue}
+            filter={filter}
+            onSelect={(next) => {
+              setFilter(next);
+              setSelectedKey(null);
+              lastIndex.current = 0;
+            }}
+          />
+        </View>
+        <ScrollView style={split.list}>
+          {rows.length === 0 ? (
+            <Text style={[styles.queueEmptyText, split.listEmpty]}>{description.empty}</Text>
+          ) : (
+            rows.map((ask) => (
+              <SplitRow
+                key={askKey(ask)}
+                ask={ask}
+                workspaceName={asks.data.workspaceNames?.[ask.workspaceId] ?? ask.workspaceId}
+                snoozed={snoozed.has(ask.workspaceId)}
+                selected={ask === selected}
+                revealPass={ask === selected ? revealPass : 0}
+                styles={styles}
+                split={split}
+                theme={theme}
+                onPress={() => select(ask)}
+              />
+            ))
+          )}
+        </ScrollView>
+      </View>
+      <View style={split.detailPane}>
+        {selected ? (
+          <SplitDetail
+            key={askKey(selected)}
+            ask={selected}
+            workspaceName={asks.data.workspaceNames?.[selected.workspaceId] ?? selected.workspaceId}
+            styles={styles}
+            split={split}
+            theme={theme}
+            openAgent={openAgent}
+            root={root}
+            onMove={(step) => select(rows[index + step], true)}
+            onLater={later && (() => later(selected))}
+            onAnswered={() => {
+              // Only Needs you loses the ask on an answer; the other views keep it where it is.
+              if (filter !== "needs_you") return;
+              setHidden((keys) => new Set([...keys, askKey(selected)]));
+              select(neighbour(selected));
+            }}
+          />
+        ) : (
+          <View style={split.empty}>
+            <Icon name="Check" size={28} color={theme.colors.statusSuccess} />
+            <Text style={split.emptyText}>{filter === "needs_you" ? "Nothing waiting on you." : description.empty}</Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+type SplitStyles = ReturnType<typeof makeSplitStyles>;
+
+function SplitRow(props: {
+  ask: Ask;
+  workspaceName: string;
+  snoozed: boolean;
+  selected: boolean;
+  revealPass: number;
+  styles: Styles;
+  split: SplitStyles;
+  theme: PluginTheme;
+  onPress(): void;
+}) {
+  const { ask, workspaceName, snoozed, selected, styles, split, theme } = props;
+  const [hovered, setHovered] = useState(false);
+  const ref = useRef<View>(null);
+  const reveal = useRevealInScroll();
+  useEffect(() => {
+    if (props.revealPass) reveal(ref.current);
+  }, [props.revealPass, reveal]);
+  return (
+    <Pressable
+      ref={ref}
+      accessibilityRole="button"
+      accessibilityLabel={`${ask.title}, ${workspaceName}`}
+      accessibilityState={{ selected }}
+      onPress={props.onPress}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      style={[split.row, hovered && styles.queuePressed, selected && split.rowSelected]}
+    >
+      <View style={styles.queueIcon}>
+        <Icon name={KIND_ICONS[ask.kind]} size={16} color={selected ? theme.colors.foreground : theme.colors.foregroundMuted} />
+      </View>
+      <View style={styles.queueText}>
+        <Text style={styles.queueTitle} numberOfLines={2}>
+          {ask.title}
+        </Text>
+        <View style={styles.queueMeta}>
+          <Text style={styles.queueWorkspace} numberOfLines={1}>
+            {workspaceName}
+          </Text>
+          <Text style={styles.id}>{ask.id}</Text>
+          <Text style={styles.age}>{age(ask.updatedAt)}</Text>
+          {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
+          {snoozed && <Text style={styles.age}>Snoozed</Text>}
+          {ask.orphaned && <Text style={styles.orphaned}>Agent archived</Text>}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+function SplitDetail(props: {
+  ask: Ask;
+  workspaceName: string;
+  styles: Styles;
+  split: SplitStyles;
+  theme: PluginTheme;
+  openAgent?: OpenAgent;
+  /** The whole split view: the keys work only while it is on screen. */
+  root: RefObject<View | null>;
+  onMove(step: 1 | -1): void;
+  onLater?(): void;
+  onAnswered(): void;
+}) {
+  const { ask, workspaceName, styles, split, theme, openAgent } = props;
+  const answer = useAnswer(ask, props.onAnswered);
+  const replyRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const actions = ask.status === "open" ? ask.actions : [];
+  useShortcuts(props.root, {
+    move: props.onMove,
+    later: props.onLater,
+    reply: () => replyRef.current?.focus(),
+    press: (index) => pressAction(ask, actions[index], answer),
+  });
+
+  return (
+    <ScrollView style={split.detailScroll} contentContainerStyle={split.detailContent}>
+      <View style={split.detailWidth}>
+        <View style={split.head}>
+          <View style={split.meta}>
+            <Icon name={KIND_ICONS[ask.kind]} size={14} color={theme.colors.foregroundMuted} />
+            <Text style={split.metaText} numberOfLines={1}>
+              {workspaceName}
+            </Text>
+            <Text style={styles.id}>{ask.id}</Text>
+            <Text style={styles.age}>{age(ask.updatedAt)}</Text>
+            {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
+            {props.onLater && (
+              <View style={split.later}>
+                <Button styles={styles} label="Later" disabled={answer.mutation.isPending} onPress={props.onLater} />
+              </View>
+            )}
+          </View>
+          <Text style={split.title}>{ask.title}</Text>
+        </View>
+        <AskDetailBody ask={ask} styles={styles} theme={theme} openAgent={openAgent} answer={answer} replyRef={replyRef} />
+        {Platform.OS === "web" && <Text style={split.keys}>{shortcutHint(actions.length, Boolean(props.onLater))}</Text>}
+      </View>
+    </ScrollView>
+  );
+}
+
+/** What a number key does: the same as pressing the button, so a link button opens its link. */
+function pressAction(ask: Ask, action: Ask["actions"][number] | undefined, answer: Answer) {
+  if (!action || answer.mutation.isPending) return;
+  if (action.kind === "open" && action.url) return openLink(action.url);
+  answer.mutation.mutate({ verb: "action", actionId: action.id });
+}
+
+/** The bits of the DOM the shortcuts use; the client builds without the DOM types, since it also runs on native. */
+interface KeyEvent {
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+  defaultPrevented: boolean;
+  target: KeyElement | null;
+  preventDefault(): void;
+}
+interface KeyElement {
+  isContentEditable?: boolean;
+  tagName?: string;
+  blur?(): void;
+}
+interface ScreenElement {
+  contains(element: unknown): boolean;
+  checkVisibility?(): boolean;
+  offsetParent: unknown;
+}
+interface KeyTarget {
+  activeElement: unknown;
+  body: unknown;
+  addEventListener(type: "keydown", listener: (event: KeyEvent) => void, capture: boolean): void;
+  removeEventListener(type: "keydown", listener: (event: KeyEvent) => void, capture: boolean): void;
+}
+
+/**
+ * Desktop keys for the split view. Escape leaves the reply field so the keys work again. The SDK doesn't tell a
+ * screen whether it is showing, and a screen opened as a tab stays mounted behind other tabs, so a key counts only
+ * while the view is visible and focus is in it or nowhere (not in a pane next to it): a number key must never
+ * press a button you can't see.
+ */
+function useShortcuts(root: RefObject<View | null>, shortcuts: Shortcuts) {
+  const latest = useRef(shortcuts);
+  latest.current = shortcuts;
+  useEffect(() => {
+    const document = Platform.OS === "web" ? (globalThis as { document?: KeyTarget }).document : undefined;
+    if (!document) return;
+    const onKeyDown = (event: KeyEvent) => {
+      const { target } = event;
+      const editing = Boolean(
+        target && (target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA"),
+      );
+      // On web a host View's ref is its DOM element.
+      const screen = root.current as unknown as ScreenElement | null;
+      if (!screen || !(screen.checkVisibility?.() ?? screen.offsetParent !== null)) return;
+      const focus = document.activeElement;
+      if (focus && focus !== document.body && !screen.contains(focus)) return;
+      if (editing && event.key === "Escape") return target?.blur?.();
+      // A DOM event's fields are getters on its prototype, which a spread would drop.
+      const { key, metaKey, ctrlKey, altKey } = event;
+      const shortcut = shortcutFor({ key, metaKey, ctrlKey, altKey, editing });
+      if (!shortcut || event.defaultPrevented) return;
+      event.preventDefault();
+      shortcut(latest.current);
+    };
+    // Capture: react-native-web's TextInput stops its key events from bubbling, so Escape would never arrive.
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, []);
+}
+
+function makeSplitStyles(theme: PluginTheme) {
+  const { colors } = theme;
+  return {
+    screen: { flexDirection: "row" as const },
+    queue: { width: 380, borderRightWidth: 1, borderRightColor: colors.border },
+    queueHead: { padding: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
+    list: { flex: 1 },
+    listEmpty: { padding: 16 },
+    row: {
+      flexDirection: "row" as const,
+      alignItems: "flex-start" as const,
+      gap: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      borderLeftWidth: 2,
+      borderLeftColor: "transparent",
+    },
+    rowSelected: { backgroundColor: colors.surface2, borderLeftColor: colors.accent },
+    detailPane: { flex: 1, minWidth: 0 },
+    detailScroll: { flex: 1 },
+    detailContent: { paddingHorizontal: 32, paddingVertical: 24 },
+    detailWidth: { width: "100%" as const, maxWidth: 760, alignSelf: "center" as const, gap: 4 },
+    head: { gap: 10, paddingHorizontal: 12, paddingBottom: 8 },
+    meta: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, flexWrap: "wrap" as const, minHeight: 32 },
+    metaText: { color: colors.foregroundMuted, fontSize: 12, flexShrink: 1 },
+    later: { marginLeft: "auto" as const },
+    title: { color: colors.foreground, fontSize: 20, lineHeight: 28, fontWeight: "600" as const },
+    keys: { color: colors.foregroundMuted, fontSize: 12, paddingHorizontal: 12, paddingTop: 12 },
+    empty: { flex: 1, alignItems: "center" as const, justifyContent: "center" as const, gap: 12 },
+    emptyText: { color: colors.foreground, fontSize: 16 },
+  };
+}

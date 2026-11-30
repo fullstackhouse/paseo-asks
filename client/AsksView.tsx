@@ -2,7 +2,16 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { useAgent, useRpc, useSettings } from "@getpaseo/plugin/client";
 import { Icon, ScrollView, TextInput, useToast } from "@getpaseo/plugin/client/react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { asksChanged, onAsksChanged } from "./changes";
 import { useDraft } from "./drafts";
@@ -76,7 +85,7 @@ export function AsksView(props: ViewProps) {
   return props.workspaceId ? <WorkspaceAsks {...props} /> : <MainAsks {...props} />;
 }
 
-const FILTERS: { id: QueueFilter; label: string; description: string; empty: string }[] = [
+export const FILTERS: { id: QueueFilter; label: string; description: string; empty: string }[] = [
   {
     id: "needs_you",
     label: "Needs you",
@@ -113,31 +122,15 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.queueContent}>
       <View style={styles.queueWidth}>
-        <View style={styles.filters}>
-          {FILTERS.map((item) => (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.label}, ${queue[item.id].length} asks`}
-              accessibilityState={{ selected: filter === item.id }}
-              onPress={() => {
-                setFilter(item.id);
-                open.close();
-              }}
-              style={({ pressed }) => [
-                styles.filter,
-                filter === item.id && styles.filterSelected,
-                pressed && styles.queuePressed,
-              ]}
-            >
-              <Text style={[styles.filterText, filter === item.id && styles.filterTextSelected]}>
-                {item.label}
-              </Text>
-              <Text style={[styles.filterCount, filter === item.id && styles.filterTextSelected]}>
-                {queue[item.id].length}
-              </Text>
-            </Pressable>
-          ))}
+        <QueueFilters
+          styles={styles}
+          queue={queue}
+          filter={filter}
+          onSelect={(next) => {
+            setFilter(next);
+            open.close();
+          }}
+        >
           {onShowCards && filter === "needs_you" && queue.needs_you.length > 0 && (
             <Pressable
               accessibilityRole="button"
@@ -149,7 +142,7 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
               <Text style={styles.filterText}>Cards</Text>
             </Pressable>
           )}
-        </View>
+        </QueueFilters>
         <Text style={styles.queueDescription}>{selected.description}</Text>
         {queue[filter].length === 0 ? (
           <View style={styles.queueEmpty}>
@@ -178,6 +171,35 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
         )}
       </View>
     </ScrollView>
+  );
+}
+
+/** The Needs you / In progress / Other switch with each view's count; `children` sit at its end. */
+export function QueueFilters(props: {
+  styles: Styles;
+  queue: Record<QueueFilter, readonly Ask[]>;
+  filter: QueueFilter;
+  onSelect(filter: QueueFilter): void;
+  children?: ReactNode;
+}) {
+  const { styles, queue, filter, onSelect } = props;
+  return (
+    <View style={styles.filters}>
+      {FILTERS.map((item) => (
+        <Pressable
+          key={item.id}
+          accessibilityRole="button"
+          accessibilityLabel={`${item.label}, ${queue[item.id].length} asks`}
+          accessibilityState={{ selected: filter === item.id }}
+          onPress={() => onSelect(item.id)}
+          style={({ pressed }) => [styles.filter, filter === item.id && styles.filterSelected, pressed && styles.queuePressed]}
+        >
+          <Text style={[styles.filterText, filter === item.id && styles.filterTextSelected]}>{item.label}</Text>
+          <Text style={[styles.filterCount, filter === item.id && styles.filterTextSelected]}>{queue[item.id].length}</Text>
+        </Pressable>
+      ))}
+      {props.children}
+    </View>
   );
 }
 
@@ -887,10 +909,21 @@ interface AskDetailProps {
   /** Keep the body behind a "Details" link. */
   foldBody?: boolean;
   answer: Answer;
+  /** Lets a keyboard shortcut put the cursor in the reply field. */
+  replyRef?: Ref<ComponentRef<typeof TextInput>>;
 }
 
 /** An ask's body, links, PR state, buttons, menu and reply field, answering through `answer`. */
-export function AskDetailBody({ ask, styles, theme, openAgent, viewingAgentId, foldBody = false, answer }: AskDetailProps) {
+export function AskDetailBody({
+  ask,
+  styles,
+  theme,
+  openAgent,
+  viewingAgentId,
+  foldBody = false,
+  answer,
+  replyRef,
+}: AskDetailProps) {
   const openPr = useContext(OpenPrContext);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -1042,6 +1075,7 @@ export function AskDetailBody({ ask, styles, theme, openAgent, viewingAgentId, f
             {`${note}\u200b`}
           </Text>
           <TextInput
+            ref={replyRef}
             value={note}
             onChangeText={setNote}
             placeholder="Reply to the agent…"
