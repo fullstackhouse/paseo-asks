@@ -12,6 +12,7 @@ import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useEffect, useState } from "react";
 import { Text } from "react-native";
 import { AskDeck } from "./client/AskDeck";
+import { AsksSplit } from "./client/AsksSplit";
 import { AsksMessage } from "./client/AsksMessage";
 import { asksChanged, onAsksChanged, type SubscribingClient, watchAskChanges } from "./client/changes";
 import { agentOpenerFor, type OpenAgent } from "./client/navigation";
@@ -74,7 +75,10 @@ function agentOpener(props: object): OpenAgent | undefined {
   return navigation ? agentOpenerFor(navigation) : openAgentViaScreen;
 }
 
-/** Whether the Asks screen shows the card deck (the default) or the list; it opens the way you last left it. */
+/**
+ * On a phone, whether the Asks screen shows the card deck (the default) or the list; it opens the way you last left
+ * it. A wide window always shows the split view, which goes through asks one at a time too.
+ */
 let showCards = true;
 
 function GlobalScreen(props: PluginScreenProps) {
@@ -95,7 +99,9 @@ function GlobalScreen(props: PluginScreenProps) {
   const openAgent = navigation ? agentOpenerFor(navigation) : undefined;
   return (
     <OpenPrContext.Provider value={inboxReview(props)}>
-      {cards ? (
+      {!layout.compact ? (
+        <AsksSplit theme={theme} openAgent={openAgent} />
+      ) : cards ? (
         <AskDeck theme={theme} compact={layout.compact} openAgent={openAgent} onShowList={() => show(false)} />
       ) : (
         <AsksView theme={theme} compact={layout.compact} openAgent={openAgent} onShowCards={() => show(true)} />

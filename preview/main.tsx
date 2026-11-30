@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot } from "react-dom/client";
 import { Text, View } from "react-native";
 import { AskDeck } from "../client/AskDeck";
+import { AsksSplit } from "../client/AsksSplit";
 import { AskCard, AsksView, WorkspaceAskEntry } from "../client/AsksView";
 import { OpenPrContext } from "../client/inbox";
 
@@ -60,8 +61,8 @@ createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={new QueryClient()}>
     {/* PR links open the Inbox, as on an FSH host with paseo-inbox installed. */}
     <OpenPrContext.Provider value={(pr) => console.log("open in Inbox", pr)}>
-    <Frame id="main" title="Asks" width={1120} height={760}>
-      <AsksView theme={theme} compact={false} openAgent={() => {}} />
+    <Frame id="main" title="Asks" width={1280} height={760}>
+      <AsksSplit theme={theme} openAgent={() => {}} />
     </Frame>
     <Frame id="panel" title="Asks · shop-api" width={620} height={620}>
       <AsksView theme={theme} compact={false} workspaceId="api" openAgent={() => {}} />
