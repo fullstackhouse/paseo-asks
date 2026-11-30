@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACTION_KINDS, ASK_KINDS, ASK_STATUSES, OPEN_STATUSES, prUrlOf, UNDO_ACCEPT_MS, type ActVerb, type Ask, type PrState } from "../shared/asks";
+import { ACTION_KINDS, ASK_KINDS, ASK_STATUSES, OPEN_STATUSES, prUrlOf, UNDO_ACCEPT_MS, type ActVerb, type Ask, type PrState, nextMorning } from "../shared/asks";
 import { REFRESH } from "./nudge";
 import { stuckReminder } from "../shared/prompts";
 import { isStale, needsReminder } from "./stuck";
@@ -181,6 +181,17 @@ export class AsksService {
   }
 
   /** A human disposes of an ask from the UI. Returns whether the owning agent will be told. */
+  /**
+   * Snoozes an ask till the next morning, or wakes it. Bookkeeping, not a change to the ask: its age, its undo and
+   * its agent are left alone.
+   */
+  async snooze(input: { workspaceId: string; id: string; snoozed: boolean }, now = new Date()): Promise<{ ask: Ask }> {
+    const ask = this.require(input.workspaceId, input.id);
+    if (input.snoozed && ask.status !== "open") throw new Error(`${ask.id} isn't waiting on you, so there is nothing to snooze`);
+    const snoozedUntil = input.snoozed ? nextMorning(now).toISOString() : undefined;
+    return { ask: await this.store.update(ask.workspaceId, ask.id, { snoozedUntil }, { touch: false }) };
+  }
+
   async act(input: {
     workspaceId: string;
     id: string;

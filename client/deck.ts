@@ -4,37 +4,9 @@ export function askKey(ask: Pick<Ask, "workspaceId" | "id">): string {
   return `${ask.workspaceId}/${ask.id}`;
 }
 
-/**
- * Asks swiped away as "later", oldest swipe first. Kept for the plugin's lifetime like reply drafts, so leaving the
- * deck and coming back keeps them at the back; nothing is stored on the server, the ask still waits on you.
- */
-let later: string[] = [];
-
-export function laterKeys(): readonly string[] {
-  return later;
-}
-
-/** Sends the ask to the back of the deck, behind every ask already put off. */
-export function putOff(ask: Pick<Ask, "workspaceId" | "id">): void {
-  const key = askKey(ask);
-  later = [...later.filter((item) => item !== key), key];
-}
-
-/** For tests. */
-export function resetLater(): void {
-  later = [];
-}
-
-/**
- * The deck: `queue` (asks waiting on you, oldest first) with the put-off ones moved to the back in the order they
- * were put off, and `hidden` (answered, waiting for the refetch to move them out) left out.
- */
-export function deckOrder(queue: readonly Ask[], putOffKeys: readonly string[], hidden: ReadonlySet<string> = new Set()): Ask[] {
-  const shown = queue.filter((ask) => !hidden.has(askKey(ask)));
-  const rank = new Map(putOffKeys.map((key, index) => [key, index]));
-  const fresh = shown.filter((ask) => !rank.has(askKey(ask)));
-  const deferred = shown.filter((ask) => rank.has(askKey(ask))).sort((a, b) => rank.get(askKey(a))! - rank.get(askKey(b))!);
-  return [...fresh, ...deferred];
+/** The deck: `queue` (asks waiting on you, oldest first) without `hidden` ones (answered or snoozed, until the refetch moves them out). */
+export function deckOrder(queue: readonly Ask[], hidden: ReadonlySet<string> = new Set()): Ask[] {
+  return queue.filter((ask) => !hidden.has(askKey(ask)));
 }
 
 /** What swiping right presses: the ask's recommended button, unless that only opens a link. */

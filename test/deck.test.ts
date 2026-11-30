@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { askKey, deckOrder, laterKeys, putOff, readKey, releasedSwipe, resetLater, swipeAction, withHeld } from "../client/deck";
+import { describe, expect, it } from "vitest";
+import { askKey, deckOrder, readKey, releasedSwipe, swipeAction, withHeld } from "../client/deck";
 import type { Action, Ask } from "../shared/asks";
 
 const ask = (id: string, fields: Partial<Ask> = {}): Ask => ({
@@ -19,38 +19,12 @@ const ask = (id: string, fields: Partial<Ask> = {}): Ask => ({
 const action = (id: string, fields: Partial<Action> = {}): Action => ({ id, label: id, kind: "resolve", ...fields });
 
 describe("ask deck", () => {
-  beforeEach(() => resetLater());
-
   const queue = [ask("A1"), ask("A2"), ask("A3")];
   const ids = (asks: Ask[]) => asks.map((item) => item.id);
 
-  it("keeps the queue's order until something is put off", () => {
-    expect(ids(deckOrder(queue, laterKeys()))).toEqual(["A1", "A2", "A3"]);
-  });
-
-  it("moves put-off asks to the back, in the order they were put off", () => {
-    putOff(queue[0]);
-    putOff(queue[1]);
-    expect(ids(deckOrder(queue, laterKeys()))).toEqual(["A3", "A1", "A2"]);
-    // Putting off the front card again, once every card was put off, cycles the deck like flashcards.
-    putOff(queue[2]);
-    putOff(queue[0]);
-    expect(ids(deckOrder(queue, laterKeys()))).toEqual(["A2", "A3", "A1"]);
-  });
-
-  it("brings a new ask in front of put-off ones", () => {
-    putOff(queue[0]);
-    expect(ids(deckOrder([...queue, ask("A4")], laterKeys()))).toEqual(["A2", "A3", "A4", "A1"]);
-  });
-
-  it("leaves out answered asks until the refetch moves them out", () => {
-    expect(ids(deckOrder(queue, laterKeys(), new Set([askKey(queue[1])])))).toEqual(["A1", "A3"]);
-  });
-
-  it("tells same-numbered asks in different workspaces apart", () => {
-    const other = ask("A1", { workspaceId: "other" });
-    putOff(other);
-    expect(deckOrder([other, queue[0]], laterKeys()).map(askKey)).toEqual(["workspace/A1", "other/A1"]);
+  it("leaves out answered or snoozed asks until the refetch moves them out", () => {
+    expect(ids(deckOrder(queue))).toEqual(["A1", "A2", "A3"]);
+    expect(ids(deckOrder(queue, new Set([askKey(queue[1])])))).toEqual(["A1", "A3"]);
   });
 
   it("swipes right to the recommended button, never to a link or a closed ask", () => {
