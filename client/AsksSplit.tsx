@@ -1,7 +1,7 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon, ScrollView, TextInput } from "@getpaseo/plugin/client/react-native";
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { PanResponder, Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import type { Ask } from "../shared/asks";
 import {
   AskDetailBody,
@@ -22,6 +22,7 @@ import { askKey, deckOrder, laterKeys, putOff } from "./deck";
 import type { OpenAgent } from "./navigation";
 import { openLink } from "./open-link";
 import { askQueue, type QueueFilter } from "./queue";
+import { clampQueueWidth, rememberQueueWidth, rememberedQueueWidth } from "./queue-width";
 import { useRevealInScroll } from "./reveal";
 import { shortcutFor, shortcutHint, type Shortcuts } from "./shortcuts";
 import { useSnoozedWorkspaceIds } from "./snoozed";
@@ -48,6 +49,12 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
   // Set by the keyboard, so the list scrolls the selected row into view; a click needs no scroll.
   const [revealPass, setRevealPass] = useState(0);
   const root = useRef<View>(null);
+  const [screenWidth, setScreenWidth] = useState(0);
+  const [queueWidth, setQueueWidth] = useState(rememberedQueueWidth);
+  // While the column is dragged, a mouse drag would otherwise select the text it passes over.
+  const [resizing, setResizing] = useState(false);
+  // Until the screen is measured the column keeps its width; after that a narrow window pulls it in.
+  const shownQueueWidth = screenWidth ? clampQueueWidth(queueWidth, screenWidth) : queueWidth;
 
   const queue = askQueue(asks.data?.asks ?? [], snoozed);
   // Needs you is the deck's order: put-off asks at the back, as on the phone.
@@ -82,8 +89,12 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
   const description = FILTERS.find((item) => item.id === filter)!;
 
   return (
-    <View ref={root} style={[styles.screen, split.screen]}>
-      <View style={split.queue}>
+    <View
+      ref={root}
+      onLayout={(event) => setScreenWidth(event.nativeEvent.layout.width)}
+      style={[styles.screen, split.screen, resizing && split.resizing]}
+    >
+      <View style={[split.queue, { width: shownQueueWidth }]}>
         <View style={split.queueHead}>
           <QueueFilters
             styles={styles}
@@ -117,6 +128,13 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
           )}
         </ScrollView>
       </View>
+      <ResizeHandle
+        width={shownQueueWidth}
+        split={split}
+        onDragging={setResizing}
+        onResize={(width) => setQueueWidth(clampQueueWidth(width, screenWidth))}
+        onResized={(width) => rememberQueueWidth(clampQueueWidth(width, screenWidth))}
+      />
       <View style={split.detailPane}>
         {selected ? (
           <SplitDetail
@@ -149,6 +167,65 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
 }
 
 type SplitStyles = ReturnType<typeof makeSplitStyles>;
+
+/** The queue column's right edge: drag it to resize the column. Screen readers adjust it in steps. */
+function ResizeHandle(props: {
+  width: number;
+  split: SplitStyles;
+  onDragging(dragging: boolean): void;
+  onResize(width: number): void;
+  onResized(width: number): void;
+}) {
+  const { split } = props;
+  const [dragging, setDraggingState] = useState(false);
+  const setDragging = (next: boolean) => {
+    setDraggingState(next);
+    latest.current.onDragging(next);
+  };
+  const latest = useRef(props);
+  latest.current = props;
+  const start = useRef(0);
+  const responder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        start.current = latest.current.width;
+        // The press that starts the drag may already have begun a selection.
+        (globalThis as { getSelection?(): { removeAllRanges(): void } | null }).getSelection?.()?.removeAllRanges();
+        setDragging(true);
+      },
+      onPanResponderMove: (_, gesture) => latest.current.onResize(start.current + gesture.dx),
+      onPanResponderRelease: (_, gesture) => {
+        setDragging(false);
+        latest.current.onResized(start.current + gesture.dx);
+      },
+      onPanResponderTerminate: () => {
+        setDragging(false);
+        latest.current.onResized(latest.current.width);
+      },
+    }),
+  ).current;
+  const step = (delta: number) => {
+    props.onResize(props.width + delta);
+    props.onResized(props.width + delta);
+  };
+  return (
+    <View
+      {...responder.panHandlers}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel="Queue width"
+      accessibilityValue={{ text: `${props.width} pixels` }}
+      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+      onAccessibilityAction={(event) => step(event.nativeEvent.actionName === "increment" ? 40 : -40)}
+      style={split.handle}
+    >
+      <View style={[split.handleLine, dragging && split.handleLineActive]} />
+    </View>
+  );
+}
 
 function SplitRow(props: {
   ask: Ask;
@@ -326,7 +403,21 @@ function makeSplitStyles(theme: PluginTheme) {
   const { colors } = theme;
   return {
     screen: { flexDirection: "row" as const },
-    queue: { width: 380, borderRightWidth: 1, borderRightColor: colors.border },
+    // Not in React Native's view types; react-native-web passes it to CSS, where the text inside inherits it.
+    resizing: { userSelect: "none" } as ViewStyle,
+    queue: { borderRightWidth: 1, borderRightColor: colors.border },
+    // Centred on the queue's border, wider than it so it is easy to grab; adds no width to the row.
+    handle: {
+      width: 9,
+      marginLeft: -5,
+      marginRight: -4,
+      zIndex: 1,
+      alignItems: "center" as const,
+      // React Native's types allow only auto and pointer; react-native-web passes any CSS cursor through.
+      cursor: "col-resize" as "pointer",
+    },
+    handleLine: { width: 2, flex: 1 },
+    handleLineActive: { backgroundColor: colors.accent },
     queueHead: { padding: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
     list: { flex: 1 },
     listEmpty: { padding: 16 },
