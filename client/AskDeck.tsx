@@ -19,8 +19,7 @@ import {
   useAsks,
   type Styles,
 } from "./AsksView";
-import { askKey, deckOrder, readKey, releasedSwipe, swipeAction, withHeld } from "./deck";
-import { useSnooze } from "./snooze";
+import { askKey, deckOrder, laterKeys, putOff, readKey, releasedSwipe, swipeAction, withHeld } from "./deck";
 import type { OpenAgent } from "./navigation";
 import { askQueue } from "./queue";
 import { useSnoozedWorkspaceIds } from "./snoozed";
@@ -31,8 +30,8 @@ import { readAloud, useBlockPanelSwipes, useDictation } from "./voice";
 let readingAloud = false;
 
 /**
- * The asks waiting on you as a deck of cards, one at a time, for a phone: swipe left to snooze the ask till the next
- * morning, swipe right to press its recommended button, or answer it on the card with its buttons or a
+ * The asks waiting on you as a deck of cards, one at a time, for a phone: swipe left to put the ask off (it goes to
+ * the back of the deck), swipe right to press its recommended button, or answer it on the card with its buttons or a
  * reply. The next card comes up once an answer lands; Undo in the toast brings the ask back.
  */
 export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent?: OpenAgent; onShowList(): void }) {
@@ -43,14 +42,15 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   const snoozed = useSnoozedWorkspaceIds();
   // A card swipe would otherwise open the app's sidebar or side panel on a phone.
   useBlockPanelSwipes?.(true);
-  const snooze = useSnooze();
+  // Bumped when an ask is put off, which reorders the deck.
+  const [, setPutOffCount] = useState(0);
   // Answered asks stay hidden until the next read moves them out of the queue (or Undo brings them back).
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => setHidden(new Set()), [asks.dataUpdatedAt]);
   // The ask you replied to by voice stays up while its agent answers.
   const [held, setHeld] = useState<string | null>(null);
   const queue = askQueue(asks.data?.asks ?? [], snoozed).needs_you;
-  const deck = withHeld(deckOrder(queue, hidden), asks.data?.asks ?? [], held);
+  const deck = withHeld(deckOrder(queue, laterKeys(), hidden), asks.data?.asks ?? [], held);
   const [reading, setReading] = useState(readingAloud);
   useReadAloud(reading ? deck[0] : undefined, () => {
     readingAloud = false;
@@ -90,17 +90,16 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
             key={askKey(top)}
             ask={top}
             workspaceName={asks.data.workspaceNames?.[top.workspaceId] ?? top.workspaceId}
+            single={deck.length === 1}
             waiting={askKey(top) === held && top.status !== "open"}
             styles={styles}
             deckStyles={deckStyles}
             theme={theme}
             openAgent={openAgent}
-            onPutOff={async () => {
-              const key = askKey(top);
-              // An ask you replied to is the agent's move now: Later just moves on from it.
-              if (top.status === "open") await snooze(top, true);
-              if (key === held) setHeld(null);
-              setHidden((keys) => new Set([...keys, key]));
+            onPutOff={() => {
+              if (askKey(top) === held) setHeld(null);
+              putOff(top);
+              setPutOffCount((count) => count + 1);
             }}
             onAnswered={() => {
               if (askKey(top) === held) setHeld(null);
@@ -132,18 +131,19 @@ const stampProps = {
 function DeckCard(props: {
   ask: Ask;
   workspaceName: string;
+  /** The last card: putting it off brings it straight back, so the hint says so. */
+  single: boolean;
   /** You replied by voice and the agent hasn't answered yet. */
   waiting: boolean;
   styles: Styles;
   deckStyles: DeckStyles;
   theme: PluginTheme;
   openAgent?: OpenAgent;
-  /** Later: snoozes the ask till the next morning. Rejects when that fails, and the card stays. */
-  onPutOff(): Promise<void>;
+  onPutOff(): void;
   onAnswered(): void;
   onSpokenReply(): void;
 }) {
-  const { ask, workspaceName, waiting, styles, deckStyles, theme, openAgent } = props;
+  const { ask, workspaceName, single, waiting, styles, deckStyles, theme, openAgent } = props;
   // What dictation is hearing, shown in the footer while you speak.
   const [heard, setHeard] = useState<string | null>(null);
   const answer = useAnswer(ask, props.onAnswered);
@@ -165,7 +165,12 @@ function DeckCard(props: {
     if (!action || current.mutation.isPending) return springBack();
     flyOut(1, () => current.mutation.mutate({ verb: "action", actionId: action.id }, { onError: springBack }));
   };
-  const later = () => flyOut(-1, () => void latest.current.onPutOff().catch(() => pan.setValue(0)));
+  // The last card comes straight back as the top card, so it slides back in.
+  const later = () =>
+    flyOut(-1, () => {
+      latest.current.onPutOff();
+      pan.setValue(0);
+    });
 
   // Horizontal drags only, so the card's body still scrolls vertically and its text can be selected. Claimed before
   // the card's contents see them, so a table or code block that scrolls sideways doesn't swallow the swipe.
@@ -235,7 +240,9 @@ function DeckCard(props: {
               ? "Waiting for the agent…"
               : swipe
                 ? `Swipe right: ${swipe.label}`
-                : "Swipe left to snooze")}
+                : single
+                  ? "Last one"
+                  : "Swipe left for later")}
         </Text>
         {useDictation && !ask.orphaned && (
           <MicButton
