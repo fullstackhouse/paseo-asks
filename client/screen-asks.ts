@@ -27,6 +27,8 @@ export interface ScreenAsks {
   notices: HostNotice[];
   /** Hosts whose asks aren't known now; while any are, no view may say nothing waits. */
   unknown: string[];
+  /** Every host: answered asks waiting for a fresh read of their host (the store's lock); they leave Needs you. */
+  awaiting?: ReadonlySet<string>;
 }
 
 function useOneHost(): ScreenAsks {
@@ -77,6 +79,7 @@ function useAllHosts(): ScreenAsks {
       },
       notices: only && only.asks === undefined ? [] : hostNotices(hosts),
       unknown: unknownHosts(hosts),
+      awaiting: snapshot.awaiting,
     };
   }, [snapshot]);
 }
@@ -87,6 +90,8 @@ export const useScreenAsks: () => ScreenAsks = EVERY_HOST ? useAllHosts : useOne
 /** Asks answered on this screen, hidden until their host is read again; `hide` adds one. */
 export function useAnswered(asks: ScreenAsks): [ReadonlySet<string>, (ask: Ask) => void] {
   const [answered, setAnswered] = useState<ReadonlyMap<string, number>>(new Map());
+  // Every host: the store's lock is the one source; an older read can't bring an answered ask back.
+  if (asks.awaiting) return [asks.awaiting, () => undefined];
   const hidden = stillHidden(answered, asks.asks, asks.readAtOf);
   const hide = (ask: Ask) => setAnswered((current) => new Map([...current, [askKey(ask), asks.readAtOf(ask)]]));
   return [hidden, hide];

@@ -6,6 +6,7 @@ import { actOnAsk, discussAsk, locateAsk, type Ask } from "../shared/asks";
 import { isCurrent, isLocking, sendFailure, type HostAsks, type SendFailure, type SendVerb, type UnknownOutcome } from "./all-hosts";
 import { HostAsksStore, type FocusSource, type HostClients, type HostRpc, type HostsSnapshot } from "./host-store";
 import { askKey, hostOf, sendFor } from "./hosted";
+import { sendChange } from "./send-change";
 import { getPaseoClient, getPluginRpc, useHosts } from "./hosts-api";
 import { followSnoozed } from "./snoozed";
 
@@ -24,6 +25,8 @@ function appFocus(): FocusSource {
   const native = Platform.OS !== "web";
   const appActive = () => !native || (AppState.currentState !== "background" && AppState.currentState !== "inactive");
   return {
+    // The OS can suspend a native app and its socket in the background, so pushes may have been missed there.
+    suspendsInBackground: native,
     isFocused: () => focusManager.isFocused() && appActive(),
     subscribe: (listener) => {
       const stopQuery = focusManager.subscribe(() => listener());
@@ -56,7 +59,7 @@ export function disposeHostStore(): void {
   store = undefined;
 }
 
-const EMPTY: HostsSnapshot = { hosts: [], unknown: new Map() };
+const EMPTY: HostsSnapshot = { hosts: [], unknown: new Map(), awaiting: new Set() };
 const noSubscribe = () => () => undefined;
 
 /** Every configured host's asks, kept live while the caller is mounted. */
@@ -102,18 +105,21 @@ export interface AskHostState {
   stale: boolean;
   label?: string;
   unknown?: UnknownOutcome;
-  /** Buttons and reply are off: out of date, or an answer's outcome is still unknown. */
+  /** Answered from here; waiting for a read of its host that started afterwards before it can be answered again. */
+  confirming: boolean;
+  /** Buttons and reply are off: out of date, an answer's outcome is still unknown, or one is being confirmed. */
   locked: boolean;
 }
 
 export function useAskHostState(ask: Ask): AskHostState {
   const host = hostOf(ask);
   const snapshot = useSnapshot(host !== undefined);
-  if (!host) return { stale: false, locked: false };
+  if (!host) return { stale: false, confirming: false, locked: false };
   const entry = hostEntry(snapshot, host.serverId);
   const stale = !entry || !isCurrent(entry);
   const unknown = snapshot.unknown.get(askKey(ask));
-  return { stale, label: entry?.label ?? host.serverId, unknown, locked: stale || isLocking(unknown) };
+  const confirming = snapshot.awaiting.has(askKey(ask));
+  return { stale, label: entry?.label ?? host.serverId, unknown, confirming, locked: stale || confirming || isLocking(unknown) };
 }
 
 /** Set by the every-host screen: an ask on it without a host is refused rather than sent to the selected host. */
@@ -130,41 +136,6 @@ function callHost<Input>(
 }
 
 /**
- * Sends a change to an ask (an act, an undo, Discuss), guarded: the store's one check runs at the moment of sending,
- * against its state now, and refuses with `send_refused` (nothing sent). On failure it records an unknown outcome
- * where the error doesn't prove nothing was sent; the caller only says so. Asks without a host go straight through,
- * as before.
- */
-function sendChange<T>(
-  ask: Ask,
-  answer: { verb: SendVerb; actionId?: string; note?: string },
-  send: () => Promise<T>,
-): Promise<T> {
-  const host = hostOf(ask);
-  if (!host) return send();
-  const hosts = hostStore();
-  let release: () => void;
-  try {
-    release = hosts.guardSend(ask, answer.verb);
-  } catch (error) {
-    return Promise.reject(error);
-  }
-  return send().then(
-    (result) => {
-      release();
-      hosts.sent(ask);
-      return result;
-    },
-    (error: unknown) => {
-      release();
-      const failure = sendFailure(error, hostLabel(host.serverId));
-      if (failure.unknown) hosts.markUnknown(ask, { ...answer, reason: failure.reason! });
-      throw error;
-    },
-  );
-}
-
-/**
  * The calls an ask's card makes, each sent to the ask's own host: the every-host list's asks to the host they were
  * read from, everything else through the installation's own RPC as before. Changes go through `sendChange`.
  */
@@ -176,13 +147,13 @@ export function useAskCalls() {
   return useMemo(
     () => ({
       act: (ask: Ask, input: Omit<Parameters<typeof act>[0], "workspaceId" | "id">) =>
-        sendChange(
+        guarded(
           ask,
           input,
           () => callHost(ask, everyHost, actOnAsk, act, { ...input, workspaceId: ask.workspaceId, id: ask.id }) as ReturnType<typeof act>,
         ),
       discuss: (ask: Ask, note?: string) =>
-        sendChange(
+        guarded(
           ask,
           { verb: "discuss", note },
           () => callHost(ask, everyHost, discussAsk, discuss, { workspaceId: ask.workspaceId, id: ask.id, note }) as ReturnType<typeof discuss>,
@@ -192,6 +163,12 @@ export function useAskCalls() {
     }),
     [act, discuss, locate, everyHost],
   );
+}
+
+/** `sendChange` for an ask from another host; asks without a host go straight through and never create the store. */
+function guarded<T>(ask: Ask, answer: { verb: SendVerb; actionId?: string; note?: string }, send: () => Promise<T>): Promise<T> {
+  const host = hostOf(ask);
+  return host ? sendChange(hostStore(), hostLabel(host.serverId), ask, answer, send) : send();
 }
 
 /** How a failed call reads; for an ask from another host it names that host and says whether the outcome is unknown. */

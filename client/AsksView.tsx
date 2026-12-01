@@ -1037,6 +1037,11 @@ export function AskDetailBody({
       {host.stale && note.trim() ? (
         <Text style={styles.muted}>Your text, kept until {host.label} is back: “{note.trim()}”</Text>
       ) : null}
+      {host.confirming && !host.unknown && (
+        <Text accessibilityLiveRegion="polite" style={styles.muted}>
+          Sent to {host.label}. It can be answered again once {host.label} confirms it.
+        </Text>
+      )}
       {host.unknown && host.unknown.phase !== "watching" && (
         <View style={styles.unknownRow}>
           <Text accessibilityLiveRegion="polite" style={[styles.orphaned, styles.unknownText]}>

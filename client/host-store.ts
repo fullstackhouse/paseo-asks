@@ -64,6 +64,12 @@ export interface HostRpc {
  * visibility on web and desktop), plus React Native's `AppState` on native, where `focusManager` always says focused.
  */
 export interface FocusSource {
+  /**
+   * The OS may suspend the app (and its socket) in the background: native. After a long pause even a subscribed host
+   * may have missed pushes there. On web and desktop the page keeps its socket while hidden; a dropped one changes the
+   * host's connection status, which restarts it.
+   */
+  readonly suspendsInBackground?: boolean;
   isFocused(): boolean;
   subscribe(listener: () => void): () => void;
 }
@@ -79,6 +85,11 @@ export interface HostsSnapshot {
   readonly hosts: readonly HostAsks[];
   /** Answers whose outcome is unknown, by `askKey`. */
   readonly unknown: ReadonlyMap<string, UnknownOutcome>;
+  /**
+   * Asks answered from here, by `askKey`, still waiting for a read of their host that started after the answer: the
+   * store's copy may predate it, so they can't be answered again (only undone) and leave Needs you meanwhile.
+   */
+  readonly awaiting: ReadonlySet<string>;
 }
 
 /** Thrown by `guardSend`; `sendFailure` reads `send_refused` as "nothing was sent". */
@@ -109,6 +120,8 @@ interface Entry {
   connecting?: ReturnType<typeof setTimeout>;
   /** The change subscription is live: polls drop to the backstop. */
   subscribed: boolean;
+  /** Set when the host must be read afresh before it counts as current: only a read numbered above it clears that. */
+  freshAfter?: number;
   /** When the last read started (epoch ms). */
   lastReadAt: number;
 }
@@ -133,12 +146,17 @@ export class HostAsksStore {
   private order: string[] = [];
   private readonly listeners = new Set<() => void>();
   private readonly settledListeners = new Set<(event: SettledEvent) => void>();
-  private readonly unknown = new Map<string, UnknownOutcome & { askId: string; workspaceId: string; settleAfter: number }>();
+  private readonly unknown = new Map<
+    string,
+    UnknownOutcome & { askId: string; workspaceId: string; settleAfter: number; afterRead: number }
+  >();
+  /** `askKey` → host and the read sequence number when the answer succeeded. */
+  private readonly awaiting = new Map<string, { serverId: string; afterRead: number }>();
   /** `askKey`s with a send on its way. */
   private readonly sending = new Set<string>();
   private stopFocus?: () => void;
   private hiddenSince?: number;
-  private snapshot: HostsSnapshot = { hosts: [], unknown: new Map() };
+  private snapshot: HostsSnapshot = { hosts: [], unknown: new Map(), awaiting: new Set() };
   private consumers = 0;
   private reads = 0;
   private disposed = false;
@@ -188,6 +206,7 @@ export class HostAsksStore {
       if (entry.connecting) clearTimeout(entry.connecting);
       this.entries.delete(serverId);
       for (const [key, pending] of this.unknown) if (pending.serverId === serverId) this.unknown.delete(key);
+      for (const [key, pending] of this.awaiting) if (pending.serverId === serverId) this.awaiting.delete(key);
       changed = true;
     }
     for (const summary of summaries) {
@@ -259,6 +278,7 @@ export class HostAsksStore {
       askId: ask.id,
       workspaceId: ask.workspaceId,
       settleAfter: Date.now() + UNKNOWN_GRACE_MS,
+      afterRead: this.reads,
     });
     this.emit();
     // If the host is still there, read it once the grace has passed; otherwise when it's back.
@@ -290,6 +310,9 @@ export class HostAsksStore {
       throw new SendRefused(`Not sent: an earlier answer to ${ask.id} may have reached ${label}. Check the ask first.`);
     if (verb !== "undo" && (!entry || !isCurrent(entry.state)))
       throw new SendRefused(`Not sent: ${label} can't be read now, so ${ask.id} may be out of date.`);
+    // Only Undo answers an ask that was just answered; Discuss doesn't answer it.
+    if (verb !== "undo" && verb !== "discuss" && this.awaiting.has(key))
+      throw new SendRefused(`Not sent: your last answer to ${ask.id} is still being confirmed by ${label}.`);
     this.sending.add(key);
     let released = false;
     return () => {
@@ -299,10 +322,18 @@ export class HostAsksStore {
     };
   }
 
-  /** A new answer went through: an earlier one the human already checked is no longer watched. */
-  sent(ask: object & { workspaceId: string; id: string }): void {
+  /**
+   * An answer (or an undo) went through: until a read of the host that starts after now has been applied, the ask
+   * can't be answered again. An earlier answer the human already checked is no longer watched. Discuss doesn't
+   * answer the ask, so it records nothing.
+   */
+  sent(ask: object & { workspaceId: string; id: string }, verb: SendVerb): void {
+    const host = hostOf(ask);
+    if (!host) return;
     const key = askKey(ask);
-    if (this.unknown.get(key)?.phase === "watching" && this.unknown.delete(key)) this.emit();
+    if (this.unknown.get(key)?.phase === "watching") this.unknown.delete(key);
+    if (verb !== "discuss") this.awaiting.set(key, { serverId: host.serverId, afterRead: this.reads });
+    this.emit();
   }
 
   dispose(): void {
@@ -325,6 +356,7 @@ export class HostAsksStore {
         return entry ? [entry.state] : [];
       }),
       unknown: new Map(this.unknown),
+      awaiting: new Set(this.awaiting.keys()),
     };
     for (const listener of this.listeners) listener();
   }
@@ -380,11 +412,16 @@ export class HostAsksStore {
     const hiddenFor = this.hiddenSince === undefined ? 0 : Date.now() - this.hiddenSince;
     this.hiddenSince = undefined;
     let changed = false;
+    const suspends = this.options.focus?.suspendsInBackground === true;
     for (const entry of this.entries.values()) {
       if (!entry.running) continue;
-      if (!entry.subscribed && hiddenFor >= STALE_AFTER_MS && entry.state.problem === undefined) {
-        entry.state = { ...entry.state, problem: { kind: "loading" } };
-        changed = true;
+      // Pushes can't be trusted after a long pause where the OS suspends the app, nor for a host that has none.
+      if (hiddenFor >= STALE_AFTER_MS && (suspends || !entry.subscribed)) {
+        entry.freshAfter = this.reads;
+        if (entry.state.problem === undefined) {
+          entry.state = { ...entry.state, problem: { kind: "loading" } };
+          changed = true;
+        }
       }
       this.load(entry, entry.run);
     }
@@ -406,7 +443,8 @@ export class HostAsksStore {
       });
       entry.subscription = subscription;
       // An Asks version or host without the subscription refuses it: then the 4 s poll stays.
-      (subscription.ready ?? Promise.resolve()).then(
+      // A handle without `ready` isn't confirmed: the 4 s poll stays.
+      subscription.ready?.then(
         () => {
           if (entry.run === run && entry.subscription === subscription) entry.subscribed = true;
         },
@@ -480,7 +518,7 @@ export class HostAsksStore {
           // getPluginRpc parses with the contract too; this keeps another host's answer data either way.
           const parsed = listAsks.output.safeParse(output);
           if (!parsed.success) return this.failed(entry, Object.assign(new Error("invalid"), { code: "invalid_response" }));
-          this.loaded(entry, parsed.data, startedAt);
+          this.loaded(entry, parsed.data, startedAt, id);
         }),
       (error: unknown) =>
         settled(() => {
@@ -494,20 +532,29 @@ export class HostAsksStore {
     entry: Entry,
     output: { asks: Parameters<typeof withHost>[0][]; workspaceNames?: Record<string, string> },
     startedAt: number,
+    readId: number,
   ): void {
     const { serverId } = entry.summary;
     const asks = output.asks.map((ask) => withHost(ask, serverId));
+    // A read that started before the host had to be read afresh updates the list but doesn't make it current.
+    const fresh = entry.freshAfter === undefined || readId > entry.freshAfter;
+    if (fresh) entry.freshAfter = undefined;
     entry.state = {
       ...entry.state,
       asks,
       readAt: Date.now(),
       workspaceNames: output.workspaceNames ?? {},
-      problem: undefined,
+      problem: fresh ? undefined : entry.state.problem,
     };
+    // Answers this read started after are in it now.
+    for (const [key, pending] of this.awaiting) {
+      if (pending.serverId === serverId && readId > pending.afterRead) this.awaiting.delete(key);
+    }
     const byKey = new Map(asks.map((ask) => [askKey(ask), ask]));
     const events: SettledEvent[] = [];
     for (const [key, pending] of this.unknown) {
-      if (pending.serverId !== serverId || startedAt < pending.settleAfter) continue;
+      // Only a read that started after the failure, and after the grace, may settle it.
+      if (pending.serverId !== serverId || readId <= pending.afterRead || startedAt < pending.settleAfter) continue;
       const settlement = settle(pending, byKey.get(key));
       if (settlement === "no_sign" || settlement === "changed") {
         // Neither proves anything; a confirmed one stays watched, an unconfirmed one says why it is still locked.

@@ -315,7 +315,7 @@ describe("an unknown outcome on the store", () => {
     t.store.confirmChecked(askKey(shown));
     const done = t.store.guardSend(shown, "drop");
     done();
-    t.store.sent(shown);
+    t.store.sent(shown, "drop");
     expect(t.pending(shown)).toBeUndefined();
   });
 });
