@@ -1,0 +1,30 @@
+2026-12-01T19:57:24.907Z work-box asks: [{"id":"A3","workspaceId":"wks_65938a0616be0e24","ownerAgentId":"agent-demo","kind":"decision","title":"Keep carts in Redis or Postgres?","body":"Carts need a home before the checkout rework.","actions":[{"id":"a1","label":"Postgres","kind":"resolve","recommended":true},{"id":"a2","label":"Redis","kind":"resolve"}],"links":[],"status":"open","createdAt":"2026-12-01T19:07:02.324Z","updatedAt":"2026-12-01T19:07:02.324Z"},{"id":"A1","workspaceId":"wks_73ae56c560e6a3e3","ownerAgentId":"agent-demo","kind":"followup","title":"Rotate the staging TLS certificate
+2026-12-01T19:57:24.942Z laptop asks: [{"id":"A3","workspaceId":"wks_0736dede3b393160","ownerAgentId":"agent-demo","kind":"decision","title":"Ship the coupon banner on Friday or Monday?","body":"Marketing asked for Friday; QA prefers Monday.","actions":[{"id":"a1","label":"Friday","kind":"resolve"},{"id":"a2","label":"Monday","kind":"resolve","recommended":true}],"links":[],"status":"open","createdAt":"2026-12-01T19:17:02.324Z","updatedAt":"2026-12-01T19:17:02.324Z"},{"id":"A1","workspaceId":"wks_d756a3596e66e72b","ownerAgentId":"agent-demo","kind":"followup","title":"Publish the onboarding gu
+2026-12-01T19:57:24.948Z work-box plugins: [{"id":"paseo-asks","path":"/tmp/asks-hosts/plugin-a","enabled":true,"status":"running","name":"Asks","description":"Collects what your agents need from you — decisions, PR reviews, approvals — into one list with answer buttons.","media":["docs/panel.png","docs/phone.png"],"installation":{"identity":{"kind":"directory","path":"/tmp/asks-hosts/plugin-a"}}}]
+2026-12-01T19:57:39.932Z relay: page opened a socket to laptop (ws://localhost:41519/ws)
+2026-12-01T19:57:48.040Z sidebar badge: 4 waiting on you
+2026-12-01T19:57:53.264Z url after opening Asks: http://localhost:43533/h/asks-laptop/plugin/paseo-asks/surface/asks
+2026-12-01T19:57:53.730Z after Monday: laptop A3 {"id":"A3","workspaceId":"wks_0736dede3b393160","ownerAgentId":"agent-demo","kind":"decision","title":"Ship the coupon banner on Friday or Monday?","body":"Marketing asked for Friday; QA prefers Monday.","actions":[{"id":"a1","label":"Friday","kind":"resolve"},{"id":"a2","label":"Monday","kind":"resolve","recommended":true}],"links":[],"status":"done","createdAt":"2026-12-01T19:17:02.324Z","updatedAt":"2026-12-01T19:57:53.696Z","outcome":{"actionId":"a2","label":"Monday","by":"human","at":"2026-12-01T19:57:53.695Z"},"undo":{"at":"2026-12-01T19:5
+2026-12-01T19:57:53.735Z after Monday: work-box A3 {"id":"A3","workspaceId":"wks_65938a0616be0e24","ownerAgentId":"agent-demo","kind":"decision","title":"Keep carts in Redis or Postgres?","body":"Carts need a home before the checkout rework.","actions":[{"id":"a1","label":"Postgres","kind":"resolve","recommended":true},{"id":"a2","label":"Redis","kind":"resolve"}],"links":[],"status":"open","createdAt":"2026-12-01T19:07:02.324Z","updatedAt":"2026-12-01T19:07:02.324Z"}
+2026-12-01T19:57:54.158Z relay: passed asks.act to laptop, then cut the socket
+2026-12-01T19:57:54.465Z relay: page side closed 4000
+2026-12-01T19:57:54.581Z relay: laptop side closed 4000
+2026-12-01T19:57:55.967Z relay: page side closed 1000
+2026-12-01T19:57:55.968Z relay: refused a reconnect to laptop
+2026-12-01T19:57:57.456Z unknown outcome shown; laptop A1 now {"id":"A1","workspaceId":"wks_d756a3596e66e72b","ownerAgentId":"agent-demo","kind":"followup","title":"Publish the onboarding guide draft","actions":[{"id":"a1","label":"Publish","kind":"send","prompt":"Do it","recommended":true}],"links":[],"status":"in_progress","orphaned":true,"createdAt":"2026-12-01T19:27:02.324Z","updatedAt":"2026-12-01T19:57:54.175Z","outcome":{"note":"Publish after the copy edit","by":"human","at":"2026-12-01T19:57:54.175Z"},"takenAt":"2026-12-01T19:57:54.175Z","undo":{"at":"2026-12-01T19:57:54.175Z","what":"
+2026-12-01T19:57:59.004Z relay: refused a reconnect to laptop
+2026-12-01T19:58:05.072Z relay: page opened a socket to laptop (ws://localhost:41519/ws)
+2026-12-01T19:58:06.425Z relay: laptop side closed 1005
+2026-12-01T19:58:06.610Z laptop daemon stopped
+2026-12-01T19:58:55.133Z relay: page side closed 1000
+2026-12-01T19:58:56.637Z relay: page opened a socket to laptop (ws://localhost:41519/ws)
+2026-12-01T19:58:56.681Z relay: laptop side closed 1006
+2026-12-01T19:58:59.933Z relay: page side closed 1000
+2026-12-01T19:58:59.934Z relay: page opened a socket to laptop (ws://localhost:41519/ws)
+2026-12-01T19:58:59.978Z relay: laptop side closed 1006
+2026-12-01T19:59:03.143Z laptop daemon restarted
+2026-12-01T19:59:06.228Z relay: page side closed 1000
+2026-12-01T19:59:06.229Z relay: page opened a socket to laptop (ws://localhost:41519/ws)
+2026-12-01T19:59:06.287Z relay: laptop side closed 1006
+2026-12-01T19:59:18.539Z relay: page side closed 1000
+2026-12-01T19:59:18.540Z relay: page opened a socket to laptop (ws://localhost:41519/ws)
