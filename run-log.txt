@@ -1,0 +1,19 @@
+daemon port 57672, home <tmp>/paseo-e2e-worker-0-NSTgQN
+2026-12-01T22:17:15.520Z asks: ["A1 open","A2 open"]
+2026-12-01T22:18:22.277Z asks.list calls from the app in 60 s, idle: 40
+2026-12-01T22:18:22.281Z rows for /^A1: Publish the onboarding/: 2
+2026-12-01T22:18:22.327Z "Publish" buttons on screen (chat card + panel): 2
+2026-12-01T22:18:22.365Z app sent asks.act: A1 action a1
+2026-12-01T22:18:22.365Z relay: holding it
+2026-12-01T22:19:22.465Z "Publish": 2 on screen, all disabled
+2026-12-01T22:19:22.492Z "Hold it": 2 on screen, all disabled
+2026-12-01T22:19:37.143Z workspace panel (a tab): locked, text shown
+2026-12-01T22:19:44.518Z relay: passed the held asks.act to the daemon
+2026-12-01T22:19:44.628Z A1 after the late answer: {"workspaceId":"wks_a0e746534c0e3367","ownerAgentId":"agent-demo","kind":"followup","links":[],"status":"in_progress","orphaned":true,"id":"A1","title":"Publish the onboarding guide draft?","body":"The guide is ready for readers.","actions":[{"id":"a1","label":"Publish","kind":"send","prompt":"Publish it","recommended":true},{"id":"a2","label":"Hold it","kind":"resolve"}],"createdAt":"2026-12-01T21:47:11.137Z","updatedAt":"2026-12-01T22:19:44.522Z","outcome":{"actionId":"a1","label":"Publish","note":"After the copy edit","by":"human","at":"2026-12-01T22:19:44.521Z"},"takenAt":"2026-12-01T22:19:44.522Z","undo":{"at":"2026-12-01T22:19:44.521Z","what":"chose \"Publish\"","deliveryIds":[],"prev":{"status":"open","updatedAt":"2026-12-01T21:47:11.137Z"}}}
+2026-12-01T22:19:47.777Z rows for /^A2: Rename the staging/: 1
+2026-12-01T22:19:47.801Z answering A2 from the workspace panel
+2026-12-01T22:19:47.814Z app sent asks.act: A2 action a1
+2026-12-01T22:19:56.892Z after the answer, "Rename": 1 on screen, all disabled
+2026-12-01T22:19:56.903Z after the answer, "Keep the name": 1 on screen, all disabled
+2026-12-01T22:20:13.114Z A2 at the end: {"workspaceId":"wks_a0e746534c0e3367","ownerAgentId":"agent-demo","kind":"followup","links":[],"status":"in_progress","orphaned":true,"id":"A2","title":"Rename the staging bucket to shop-staging?","body":"Its name still says shop-test.","actions":[{"id":"a1","label":"Rename","kind":"send","prompt":"Rename it","recommended":true},{"id":"a2","label":"Keep the name","kind":"resolve"}],"createdAt":"2026-12-01T21:57:11.137Z","updatedAt":"2026-12-01T22:19:47.815Z","outcome":{"actionId":"a1","label":"Rename","by":"human","at":"2026-12-01T22:19:47.815Z"},"takenAt":"2026-12-01T22:19:47.815Z","undo":{"at":"2026-12-01T22:19:47.815Z","what":"chose \"Rename\"","deliveryIds":[],"prev":{"status":"open","updatedAt":"2026-12-01T21:57:11.137Z"}}}
+2026-12-01T22:20:13.114Z every asks.act the app sent: ["A1 action a1","A2 action a1"]

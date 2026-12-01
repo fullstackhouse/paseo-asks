@@ -1,0 +1,42 @@
+ ✓ test/surfaces.test.ts > panel: an answer that timed out > can't be sent a second time, and the text stays
+ ✓ test/surfaces.test.ts > pill: an answer that timed out > can't be sent a second time, and the text stays
+ ✓ test/surfaces.test.ts > chat: an answer that timed out > can't be sent a second time, and the text stays
+ ✓ test/surfaces.test.ts > overview: an answer that timed out > can't be sent a second time, and the text stays
+ ✓ test/surfaces.test.ts > split: an answer that timed out > can't be sent a second time, and the text stays
+ ✓ test/surfaces.test.ts > list: an answer that timed out > can't be sent a second time, and the text stays
+ ✓ test/surfaces.test.ts > deck: an answer that timed out > can't be sent a second time, and the text stays
+ ✓ test/surfaces.test.ts > panel: right after an answer > can't be answered again until a read that started after the answer
+ ✓ test/surfaces.test.ts > pill: right after an answer > can't be answered again until a read that started after the answer
+ ✓ test/surfaces.test.ts > chat: right after an answer > can't be answered again until a read that started after the answer
+ ✓ test/surfaces.test.ts > overview: right after an answer > can't be answered again until a read that started after the answer
+ ✓ test/surfaces.test.ts > split: right after an answer > can't be answered again until a read that started after the answer
+ ✓ test/surfaces.test.ts > list: right after an answer > can't be answered again until a read that started after the answer
+ ✓ test/surfaces.test.ts > deck: right after an answer > can't be answered again until a read that started after the answer
+ ✓ test/surfaces.test.ts > a surface whose copy is older than the answer > cached data: reopening a panel doesn't offer an ask answered in the chat meanwhile
+ ✓ test/surfaces.test.ts > a surface whose copy is older than the answer > first read: one that started before the answer and lands after it doesn't offer the ask
+ ✓ test/surfaces.test.ts > a surface whose copy is older than the answer > refetch: an older read that lands after a newer one is dropped by React Query
+ ✓ test/surfaces.test.ts > split on an older app > doesn't offer the ask when its first read is still the one React Query keeps from before the answer
+ ✓ test/surfaces.test.ts > deck on an older app > doesn't offer the ask when its first read is still the one React Query keeps from before the answer
+ ✓ test/surfaces.test.ts > list on an older app > doesn't offer the ask when its first read is still the one React Query keeps from before the answer
+ ✓ test/surfaces.test.ts > every way of changing an ask > two taps on handlers already rendered send once
+ ✓ test/surfaces.test.ts > every way of changing an ask > two surfaces, one after the other: the second can't send while the first is on its way
+ ✓ test/surfaces.test.ts > every way of changing an ask > Mark done can't follow an answer that timed out
+ ✓ test/surfaces.test.ts > every way of changing an ask > Drop ask can't follow an answer that timed out
+ ✓ test/surfaces.test.ts > every way of changing an ask > Discuss can't follow an answer that timed out
+ ✓ test/surfaces.test.ts > every way of changing an ask > Discuss that timed out locks answering
+ ✓ test/surfaces.test.ts > every way of changing an ask > Overview, in progress: Remind agent that timed out can't be sent again
+ ✓ test/surfaces.test.ts > every way of changing an ask > Overview, in progress: Take over that timed out can't be sent again
+ ✓ test/surfaces.test.ts > every way of changing an ask > voice: a dictated reply that timed out is kept as text and locks the ask
+ ✓ test/surfaces.test.ts > every way of changing an ask > Undo works straight after an answer, then the ask waits for a fresh read again
+ ✓ test/surfaces.test.ts > every way of changing an ask > an Undo that timed out locks the ask
+ ✓ test/surfaces.test.ts > the person's text > typed on another surface while an answer is on its way stays, and Undo puts the sent text next to it
+ ✓ test/surfaces.test.ts > the person's text > a second press on Undo sends nothing, so the server's refusal can't lock the ask
+ ✓ test/surfaces.test.ts > settling an unknown outcome > says there's no sign, stays locked until checked, never resends, then sends only on a new press
+ ✓ test/surfaces.test.ts > settling an unknown outcome > shows an answer that did arrive, and clears its text in the box still on screen
+ ✓ test/surfaces.test.ts > settling an unknown outcome > I've checked waits until this surface's own copy is as new as the read it is about
+ ✓ test/surfaces.test.ts > one lock per host and ask, across the plugin's copies in one app > a timed-out answer on laptop's panel locks laptop's A1 on the every-host screen, not work-box's A1
+ ✓ test/surfaces.test.ts > one lock per host and ask, across the plugin's copies in one app > an answer on the every-host screen locks the panel's older copy, and the sidebar count leaves it out at once
+ ✓ test/surfaces.test.ts > one lock per host and ask, across the plugin's copies in one app > an answer on a panel takes the ask off the every-host screen with one extra read, though its poll is far off
+ ✓ test/surfaces.test.ts > one lock per host and ask, across the plugin's copies in one app > stays locked, with its text, when Paseo replaces the host's copy of the plugin with its connection
+ ✓ test/surfaces.test.ts > one lock per host and ask, across the plugin's copies in one app > keeps two hosts apart when their labels, workspaces and ask ids are the same
+      Tests  41 passed (41)

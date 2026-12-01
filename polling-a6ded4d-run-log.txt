@@ -1,0 +1,3 @@
+daemon port 55455, home <tmp>/paseo-e2e-worker-0-09KiW6
+2026-12-01T22:08:35.412Z asks: ["A1 open","A2 open"]
+2026-12-01T22:09:42.156Z asks.list calls from the app in 60 s, idle: 40

@@ -1,0 +1,16 @@
+
+ RUN  v4.1.7 <tmp>/asks-safe/paseo/packages/client
+
+ ✓ src/daemon-client-errors.evidence.test.ts > no response within 60 s on a live connection: DAEMON_REQUEST_TIMEOUT, read as unknown 9ms
+ ✓ src/daemon-client-errors.evidence.test.ts > connection lost after the request went out: outcome unknown 1ms
+ ✓ src/daemon-client-errors.evidence.test.ts > not connected: DAEMON_CONNECTION_LOST without outcome, nothing sent 1ms
+ ✓ src/daemon-client-errors.evidence.test.ts > the client is closed (connection replaced) while the request waits: no code, read as unknown 0ms
+ ✓ src/daemon-client-errors.evidence.test.ts > the daemon answers rpc_error handler_error: read as unknown 1ms
+ ✓ src/daemon-client-errors.evidence.test.ts > the host answered something that isn't the contract's output: useRpc's own ZodError, read as unknown 1ms
+ ✓ src/daemon-client-errors.evidence.test.ts > the session isn't authorized (access_denied): not proof by its code alone, read as unknown 0ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  23:04:37
+   Duration  2.36s (transform 1.92s, setup 0ms, import 2.28s, tests 14ms, environment 0ms)
+

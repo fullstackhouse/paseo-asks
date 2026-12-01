@@ -1,0 +1,7 @@
+[e2e] Metro warmed on port 57621
+Running 1 test using 1 worker
+[e2e] Worker 0 daemon started on port 57672, home: <tmp>/paseo-e2e-worker-0-NSTgQN
+  ✓  1 [browser] › e2e/browser/asks-surfaces.spec.ts:35:5 › answers from panels, pills and chat cards (3.0m)
+[e2e] Worker 0 daemon stopped
+[e2e] Metro stopped
+  1 passed (3.2m)
