@@ -64,8 +64,16 @@ function seedAsks(host: "work-box" | "laptop", checkout: string, otherWorkspace:
     createdAt: at(20),
     updatedAt: at(20),
   };
-  const others = host === "laptop" ? [other, slow] : [other];
-  return { [checkout]: { nextId: 4, asks: [shared] }, [otherWorkspace]: { nextId: 3, asks: others } };
+  const twice = {
+    ...other,
+    id: "A4",
+    title: "Publish the release notes for 2.4",
+    actions: [{ id: "a1", label: "Publish", kind: "send", prompt: "Publish them", recommended: true }],
+    createdAt: at(15),
+    updatedAt: at(15),
+  };
+  const others = host === "laptop" ? [other, slow, twice] : [other];
+  return { [checkout]: { nextId: 4, asks: [shared] }, [otherWorkspace]: { nextId: 5, asks: others } };
 }
 
 type WorkspaceClient = { createWorkspace(input: unknown): Promise<unknown>; removeProject(projectId: string): Promise<unknown> };
@@ -137,6 +145,12 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     // the answer only after the app's 60 s request limit ran out.
     let hold = false;
     let releaseHeld = () => undefined as void;
+    // When `holdLists` is set, laptop's answers to the store's asks.list reads (input {}) are held back: a read that
+    // started before an answer can then land after it, and the follow-up read stays slow.
+    let holdLists = false;
+    const listRequests = new Set<string>();
+    const heldLists: (() => void)[] = [];
+    let actsToLaptop = 0;
     await page.routeWebSocket(new RegExp(`:${secondary.port}(/|$)`), (ws) => {
       if (Date.now() < refuseUntil) {
         note("relay: refused a reconnect to laptop");
@@ -154,6 +168,15 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
       server.onClose((code) => note(`relay: laptop side closed ${code}`));
       ws.onMessage((message) => {
         const text = typeof message === "string" ? message : message.toString("utf8");
+        try {
+          const frame = JSON.parse(text) as { message?: { type?: string; method?: string; requestId?: string; input?: Record<string, unknown> } };
+          const request = frame.message;
+          if (request?.type === "plugin.rpc.invoke.request" && request.method === "asks.list" && request.input && !("includeClosed" in request.input))
+            listRequests.add(request.requestId!);
+          if (request?.type === "plugin.rpc.invoke.request" && request.method === "asks.act") actsToLaptop++;
+        } catch {
+          // Not JSON (a binary frame): pass it on.
+        }
         if (hold && text.includes("asks.act")) {
           hold = false;
           note("relay: holding an asks.act to laptop");
@@ -182,7 +205,17 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
         server.send(message);
       });
       server.onMessage((message) => {
-        if (!swallow) ws.send(message);
+        if (swallow) return;
+        if (holdLists) {
+          const text = typeof message === "string" ? message : message.toString("utf8");
+          const requestId = /"requestId":"([^"]+)"/.exec(text)?.[1];
+          if (requestId && listRequests.has(requestId) && text.includes("plugin.rpc.invoke.response")) {
+            note(`relay: holding laptop's answer to an asks.list read (${heldLists.length + 1} held)`);
+            heldLists.push(() => ws.send(message));
+            return;
+          }
+        }
+        ws.send(message);
       });
     });
 
@@ -204,7 +237,7 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     await expect(page.getByText("A3 · work-box", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("A3 · laptop", { exact: true }).first()).toBeVisible();
     await expect(page.getByTestId("plugin-host-filter-trigger").filter({ visible: true })).toHaveCount(0);
-    await expect(page.getByLabel("5 waiting on you", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("6 waiting on you", { exact: true })).toBeVisible();
     await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/1-desktop-both-hosts.png` });
 
@@ -216,9 +249,58 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     note(`after Monday: laptop A3 ${JSON.stringify((await asksOn(remote)).find((ask) => ask.id === "A3"))}`);
     note(`after Monday: work-box A3 ${JSON.stringify((await asksOn(primary)).find((ask) => ask.id === "A3"))}`);
     await expect(laptopA3).toHaveCount(0, { timeout: 30_000 });
-    await expect(page.getByLabel("4 waiting on you", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("5 waiting on you", { exact: true })).toBeVisible();
     await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/2-desktop-answered-on-laptop-only.png` });
+
+    // 2b. An older read lands after an answer: the ask must not become answerable again.
+    const laptopA4 = page.getByRole("button", { name: /Publish the release notes for 2\.4, [^,]+, on laptop/ });
+    await laptopA4.click();
+    holdLists = true;
+    // Wait for the store's next read of laptop (the 30 s backstop): it is held, so it started before the answer.
+    await expect.poll(() => heldLists.length, { timeout: 45_000 }).toBeGreaterThanOrEqual(1);
+    const actsBefore = actsToLaptop;
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect.poll(async () => (await asksOn(remote)).find((ask) => ask.id === "A4")?.status, { timeout: 30_000 }).toBe("in_progress");
+    // The older read lands now, carrying A4 as it was (open); the follow-up read is held too (slow).
+    heldLists.shift()!();
+    await page.waitForTimeout(1500);
+    note(`older read released; ${heldLists.length} read(s) still held`);
+    // Not back in Needs you, and nothing to press.
+    await expect(laptopA4).toHaveCount(0);
+    await page.mouse.move(1000, 700);
+    await page.screenshot({ path: `${OUT}/2b-desktop-older-read-not-answerable.png` });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Show as list" }).click();
+    // The held follow-up read passes its 10 s limit at some point: then laptop's asks are under Other, out of date.
+    const a4Row = page.getByRole("button", { name: /Publish the release notes for 2\.4, [^,]+, on laptop/ });
+    if ((await a4Row.count()) === 0) await page.getByRole("button", { name: /^Other, / }).click();
+    await a4Row.click();
+    await expect(page.getByText(/Sent to laptop\. It can be answered again once laptop confirms it\./)).toBeVisible();
+    // Nothing to press: the button is disabled, or gone while laptop's asks are out of date.
+    const publish = page.getByRole("button", { name: "Publish", exact: true });
+    if ((await publish.count()) > 0) {
+      await expect(publish).toBeDisabled();
+      await publish.click({ force: true }).catch(() => undefined);
+    }
+    await page.waitForTimeout(500);
+    await page.mouse.move(1000, 700);
+    await page.screenshot({ path: `${OUT}/2c-phone-older-read-locked.png` });
+    expect(actsToLaptop - actsBefore).toBe(1);
+    // The fresh read comes back: A4 shows in progress, and laptop's record holds exactly one answer.
+    holdLists = false;
+    for (const send of heldLists.splice(0)) send();
+    await expect(page.getByText(/Sent to laptop\. It can be answered again/)).toHaveCount(0, { timeout: 30_000 });
+    const a4 = (await asksOn(remote)).find((ask) => ask.id === "A4") as AskState & { undo?: { what: string; prev: { status: string } } };
+    note(`older read: laptop A4 ${JSON.stringify(a4)}`);
+    expect(a4.status).toBe("in_progress");
+    expect(a4.undo?.what).toBe('chose "Publish"');
+    expect(a4.undo?.prev.status).toBe("open");
+    expect(actsToLaptop - actsBefore).toBe(1);
+    await page.getByRole("button", { name: /^Needs you, / }).click();
+    await page.getByRole("button", { name: "Go through them one card at a time" }).click().catch(() => undefined);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(800);
 
     // 3. The connection to laptop drops right after an answer went out: the outcome is unknown.
     const laptopA1 = page.getByRole("button", { name: /Publish the onboarding guide draft, [^,]+, on laptop/ });

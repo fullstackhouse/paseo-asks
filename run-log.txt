@@ -1,34 +1,39 @@
-2026-12-01T20:30:17.164Z work-box asks: [{"id":"A3","workspaceId":"wks_93059c5166d2ae72","ownerAgentId":"agent-demo","kind":"decision","title":"Keep carts in Redis or Postgres?","body":"Carts need a home before the checkout rework.","actions":[{"id":"a1","label":"Postgres","kind":"resolve","recommended":true},{"id":"a2","label":"Redis","kind":"resolve"}],"links":[],"status":"open","createdAt":"2026-12-01T19:39:53.573Z","updatedAt":"2026-12-01T19:39:53.573Z"},{"id":"A1","workspaceId":"wks_1600f25b82d9f040","ownerAgentId":"agent-demo","kind":"followup","title":"Rotate the staging TLS certificate","actions":[{"id":"a1","label":"Rotate now","kind":"send","prompt":"Do it","recommended":true}],"li
-2026-12-01T20:30:17.185Z laptop asks: [{"id":"A3","workspaceId":"wks_1dcd9649eea92d7d","ownerAgentId":"agent-demo","kind":"decision","title":"Ship the coupon banner on Friday or Monday?","body":"Marketing asked for Friday; QA prefers Monday.","actions":[{"id":"a1","label":"Friday","kind":"resolve"},{"id":"a2","label":"Monday","kind":"resolve","recommended":true}],"links":[],"status":"open","createdAt":"2026-12-01T19:49:53.573Z","updatedAt":"2026-12-01T19:49:53.573Z"},{"id":"A1","workspaceId":"wks_2ead20c199666599","ownerAgentId":"agent-demo","kind":"followup","title":"Publish the onboarding guide draft","actions":[{"id":"a1","label":"Publish","kind":"send","prompt":"Do it","recommended":true
-2026-12-01T20:30:17.188Z work-box plugins: [{"id":"paseo-asks","path":"/tmp/asks-hosts/plugin-a","enabled":true,"status":"running","name":"Asks","description":"Collects what your agents need from you — decisions, PR reviews, approvals — into one list with answer buttons.","media":["docs/panel.png","docs/phone.png"],"installation":{"identity":{"kind":"directory","path":"/tmp/asks-hosts/plugin-a"}}}]
-2026-12-01T20:30:30.946Z relay: page opened a socket to laptop (ws://localhost:37465/ws)
-2026-12-01T20:30:39.063Z sidebar badge: 5 waiting on you
-2026-12-01T20:30:44.315Z url after opening Asks: http://localhost:40955/h/asks-laptop/plugin/paseo-asks/surface/asks
-2026-12-01T20:30:44.788Z after Monday: laptop A3 {"id":"A3","workspaceId":"wks_1dcd9649eea92d7d","ownerAgentId":"agent-demo","kind":"decision","title":"Ship the coupon banner on Friday or Monday?","body":"Marketing asked for Friday; QA prefers Monday.","actions":[{"id":"a1","label":"Friday","kind":"resolve"},{"id":"a2","label":"Monday","kind":"resolve","recommended":true}],"links":[],"status":"done","createdAt":"2026-12-01T19:49:53.573Z","updatedAt":"2026-12-01T20:30:44.766Z","outcome":{"actionId":"a2","label":"Monday","by":"human","at":"2026-12-01T20:30:44.765Z"},"undo":{"at":"2026-12-01T20:30:44.765Z","what":"chose \"Monday\"","deliveryIds":["mx55j1nj-0"],"prev":{"status":"open","updatedAt
-2026-12-01T20:30:44.793Z after Monday: work-box A3 {"id":"A3","workspaceId":"wks_93059c5166d2ae72","ownerAgentId":"agent-demo","kind":"decision","title":"Keep carts in Redis or Postgres?","body":"Carts need a home before the checkout rework.","actions":[{"id":"a1","label":"Postgres","kind":"resolve","recommended":true},{"id":"a2","label":"Redis","kind":"resolve"}],"links":[],"status":"open","createdAt":"2026-12-01T19:39:53.573Z","updatedAt":"2026-12-01T19:39:53.573Z"}
-2026-12-01T20:30:45.229Z relay: passed asks.act to laptop, then cut the socket
-2026-12-01T20:30:45.539Z relay: page side closed 4000
-2026-12-01T20:30:45.651Z relay: laptop side closed 4000
-2026-12-01T20:30:47.041Z relay: page side closed 1000
-2026-12-01T20:30:47.041Z relay: refused a reconnect to laptop
-2026-12-01T20:30:48.479Z unknown outcome shown; laptop A1 now {"id":"A1","workspaceId":"wks_2ead20c199666599","ownerAgentId":"agent-demo","kind":"followup","title":"Publish the onboarding guide draft","actions":[{"id":"a1","label":"Publish","kind":"send","prompt":"Do it","recommended":true}],"links":[],"status":"in_progress","orphaned":true,"createdAt":"2026-12-01T19:59:53.573Z","updatedAt":"2026-12-01T20:30:45.250Z","outcome":{"note":"Publish after the copy edit","by":"human","at":"2026-12-01T20:30:45.250Z"},"takenAt":"2026-12-01T20:30:45.250Z","undo":{"at":"2026-12-01T20:30:45.250Z","what":"replied \"Publish after the copy edit\"","deliveryIds":[],"prev":{"status":"open","updatedAt":"2026-
-2026-12-01T20:30:50.081Z relay: refused a reconnect to laptop
-2026-12-01T20:30:56.136Z relay: page opened a socket to laptop (ws://localhost:37465/ws)
-2026-12-01T20:30:56.889Z relay: holding an asks.act to laptop
-2026-12-01T20:32:02.695Z relay: passed the held asks.act to laptop
-2026-12-01T20:32:02.860Z slow host: laptop A2 after release {"id":"A2","workspaceId":"wks_2ead20c199666599","ownerAgentId":"agent-demo","kind":"followup","title":"Rename the staging bucket to shop-staging","actions":[{"id":"a1","label":"Rename","kind":"send","prompt":"Rename it","recommended":true}],"links":[],"status":"in_progress","orphaned":true,"createdAt":"2026-12-01T20:09:53.573Z","updatedAt":"2026-12-01T20:32:02.703Z","outcome":{"actionId":"a1","label":"Rename","by":"human","at":"2026-12-01T20:32:02.703Z"},"takenAt":"2026-12-01T20:32:02.703Z","undo":{"at":"2026-12-01T20:32:02.703Z","what":"chose \"Rename\"","deliveryIds":[],"prev":{"status":"open","updatedAt":"2026-12-01T20:09:53.573Z
-2026-12-01T20:32:03.647Z relay: laptop side closed 1005
-2026-12-01T20:32:03.853Z laptop daemon stopped
-2026-12-01T20:32:46.278Z relay: page side closed 1000
-2026-12-01T20:32:47.784Z relay: page opened a socket to laptop (ws://localhost:37465/ws)
-2026-12-01T20:32:47.821Z relay: laptop side closed 1006
-2026-12-01T20:32:51.073Z relay: page side closed 1000
-2026-12-01T20:32:51.074Z relay: page opened a socket to laptop (ws://localhost:37465/ws)
-2026-12-01T20:32:51.117Z relay: laptop side closed 1006
-2026-12-01T20:32:54.116Z laptop daemon restarted
-2026-12-01T20:32:57.367Z relay: page side closed 1000
-2026-12-01T20:32:57.368Z relay: page opened a socket to laptop (ws://localhost:37465/ws)
-2026-12-01T20:32:57.408Z relay: laptop side closed 1006
-2026-12-01T20:33:09.660Z relay: page side closed 1000
-2026-12-01T20:33:09.662Z relay: page opened a socket to laptop (ws://localhost:37465/ws)
-2026-12-01T20:33:11.981Z console error: Subscription failed {"serverId":"asks-laptop","err":{"name":"DaemonRpcError","requestId":"e8e238cd-4ac1-46b4-9bf6-2c6216efd836","requestType":"plugin.rpc.subscribe.request","code":"handler_error","serverId":"asks-laptop","userMessage":"Request failed: Plugin is not available: paseo-asks","message":"Request failed: Plugin is not available: paseo-asks requestType=plugin.rpc.subscribe.request code=handler_error","stack":"DaemonRpcError: Request failed: Plugin is not available: paseo-asks requestType=plugin.rpc.subscribe.request code=handler_error\n    at Object.waitForWithCancel [as predicate] (h
+2026-12-01T21:09:51.273Z work-box asks: [{"id":"A3","workspaceId":"wks_d289561ae6f120dd","ownerAgentId":"agent-demo","kind":"decision","title":"Keep carts in Redis or Postgres?","body":"Carts need a home before the checkout rework.","actions":[{"id":"a1","label":"Postgres","kind":"resolve","recommended":true},{"id":"a2","label":"Redis","kind":"resolve"}],"links":[],"status":"open","createdAt":"2026-12-01T20:19:27.374Z","updatedAt":"2026-12-01T20:19:27.374Z"},{"id":"A1","workspaceId":"wks_68509dd6592b661c","ownerAgentId":"agent-demo","kind":"followup","title":"Rotate the staging TLS certificate","actions":[{"id":"a1","label":"Rotate now","kind":"send","prompt":"Do it","recommended":true}],"li
+2026-12-01T21:09:51.301Z laptop asks: [{"id":"A3","workspaceId":"wks_94b8c1bce192e1d9","ownerAgentId":"agent-demo","kind":"decision","title":"Ship the coupon banner on Friday or Monday?","body":"Marketing asked for Friday; QA prefers Monday.","actions":[{"id":"a1","label":"Friday","kind":"resolve"},{"id":"a2","label":"Monday","kind":"resolve","recommended":true}],"links":[],"status":"open","createdAt":"2026-12-01T20:29:27.374Z","updatedAt":"2026-12-01T20:29:27.374Z"},{"id":"A1","workspaceId":"wks_413cb94a26a85ed2","ownerAgentId":"agent-demo","kind":"followup","title":"Publish the onboarding guide draft","actions":[{"id":"a1","label":"Publish","kind":"send","prompt":"Do it","recommended":true
+2026-12-01T21:09:51.306Z work-box plugins: [{"id":"paseo-asks","path":"/tmp/asks-hosts/plugin-a","enabled":true,"status":"running","name":"Asks","description":"Collects what your agents need from you — decisions, PR reviews, approvals — into one list with answer buttons.","media":["docs/panel.png","docs/phone.png"],"installation":{"identity":{"kind":"directory","path":"/tmp/asks-hosts/plugin-a"}}}]
+2026-12-01T21:10:05.761Z relay: page opened a socket to laptop (ws://localhost:37209/ws)
+2026-12-01T21:10:13.866Z sidebar badge: 6 waiting on you
+2026-12-01T21:10:19.107Z url after opening Asks: http://localhost:37579/h/asks-laptop/plugin/paseo-asks/surface/asks
+2026-12-01T21:10:19.624Z after Monday: laptop A3 {"id":"A3","workspaceId":"wks_94b8c1bce192e1d9","ownerAgentId":"agent-demo","kind":"decision","title":"Ship the coupon banner on Friday or Monday?","body":"Marketing asked for Friday; QA prefers Monday.","actions":[{"id":"a1","label":"Friday","kind":"resolve"},{"id":"a2","label":"Monday","kind":"resolve","recommended":true}],"links":[],"status":"done","createdAt":"2026-12-01T20:29:27.374Z","updatedAt":"2026-12-01T21:10:19.593Z","outcome":{"actionId":"a2","label":"Monday","by":"human","at":"2026-12-01T21:10:19.593Z"},"undo":{"at":"2026-12-01T21:10:19.593Z","what":"chose \"Monday\"","deliveryIds":["mx56xy2y-0"],"prev":{"status":"open","updatedAt
+2026-12-01T21:10:19.629Z after Monday: work-box A3 {"id":"A3","workspaceId":"wks_d289561ae6f120dd","ownerAgentId":"agent-demo","kind":"decision","title":"Keep carts in Redis or Postgres?","body":"Carts need a home before the checkout rework.","actions":[{"id":"a1","label":"Postgres","kind":"resolve","recommended":true},{"id":"a2","label":"Redis","kind":"resolve"}],"links":[],"status":"open","createdAt":"2026-12-01T20:19:27.374Z","updatedAt":"2026-12-01T20:19:27.374Z"}
+2026-12-01T21:10:50.328Z relay: holding laptop's answer to an asks.list read (1 held)
+2026-12-01T21:10:51.038Z relay: holding laptop's answer to an asks.list read (1 held)
+2026-12-01T21:10:52.531Z older read released; 1 read(s) still held
+2026-12-01T21:10:53.143Z relay: holding laptop's answer to an asks.list read (2 held)
+2026-12-01T21:10:58.080Z older read: laptop A4 {"id":"A4","workspaceId":"wks_413cb94a26a85ed2","ownerAgentId":"agent-demo","kind":"followup","title":"Publish the release notes for 2.4","actions":[{"id":"a1","label":"Publish","kind":"send","prompt":"Publish them","recommended":true}],"links":[],"status":"in_progress","orphaned":true,"createdAt":"2026-12-01T20:54:27.374Z","updatedAt":"2026-12-01T21:10:50.945Z","outcome":{"actionId":"a1","label":"Publish","by":"human","at":"2026-12-01T21:10:50.945Z"},"takenAt":"2026-12-01T21:10:50.945Z","undo":{"at":"2026-12-01T21:10:50.945Z","what":"chose \"Publish\"","deliveryIds":[],"prev":{"status":"open","updatedAt":"2026-12-01T20:54:27.374Z"}}}
+2026-12-01T21:10:59.228Z relay: passed asks.act to laptop, then cut the socket
+2026-12-01T21:10:59.538Z relay: page side closed 4000
+2026-12-01T21:10:59.662Z relay: laptop side closed 4000
+2026-12-01T21:11:01.039Z relay: page side closed 1000
+2026-12-01T21:11:01.039Z relay: refused a reconnect to laptop
+2026-12-01T21:11:02.464Z unknown outcome shown; laptop A1 now {"id":"A1","workspaceId":"wks_413cb94a26a85ed2","ownerAgentId":"agent-demo","kind":"followup","title":"Publish the onboarding guide draft","actions":[{"id":"a1","label":"Publish","kind":"send","prompt":"Do it","recommended":true}],"links":[],"status":"in_progress","orphaned":true,"createdAt":"2026-12-01T20:39:27.374Z","updatedAt":"2026-12-01T21:10:59.242Z","outcome":{"note":"Publish after the copy edit","by":"human","at":"2026-12-01T21:10:59.242Z"},"takenAt":"2026-12-01T21:10:59.242Z","undo":{"at":"2026-12-01T21:10:59.242Z","what":"replied \"Publish after the copy edit\"","deliveryIds":[],"prev":{"status":"open","updatedAt":"2026-
+2026-12-01T21:11:04.096Z relay: refused a reconnect to laptop
+2026-12-01T21:11:10.144Z relay: page opened a socket to laptop (ws://localhost:37209/ws)
+2026-12-01T21:11:10.877Z relay: holding an asks.act to laptop
+2026-12-01T21:12:16.556Z relay: passed the held asks.act to laptop
+2026-12-01T21:12:16.713Z slow host: laptop A2 after release {"id":"A2","workspaceId":"wks_413cb94a26a85ed2","ownerAgentId":"agent-demo","kind":"followup","title":"Rename the staging bucket to shop-staging","actions":[{"id":"a1","label":"Rename","kind":"send","prompt":"Rename it","recommended":true}],"links":[],"status":"in_progress","orphaned":true,"createdAt":"2026-12-01T20:49:27.374Z","updatedAt":"2026-12-01T21:12:16.562Z","outcome":{"actionId":"a1","label":"Rename","by":"human","at":"2026-12-01T21:12:16.562Z"},"takenAt":"2026-12-01T21:12:16.562Z","undo":{"at":"2026-12-01T21:12:16.562Z","what":"chose \"Rename\"","deliveryIds":[],"prev":{"status":"open","updatedAt":"2026-12-01T20:49:27.374Z
+2026-12-01T21:12:17.539Z relay: laptop side closed 1005
+2026-12-01T21:12:17.735Z laptop daemon stopped
+2026-12-01T21:13:00.272Z relay: page side closed 1000
+2026-12-01T21:13:01.776Z relay: page opened a socket to laptop (ws://localhost:37209/ws)
+2026-12-01T21:13:01.814Z relay: laptop side closed 1006
+2026-12-01T21:13:05.068Z relay: page side closed 1000
+2026-12-01T21:13:05.069Z relay: page opened a socket to laptop (ws://localhost:37209/ws)
+2026-12-01T21:13:05.095Z relay: laptop side closed 1006
+2026-12-01T21:13:08.506Z laptop daemon restarted
+2026-12-01T21:13:11.347Z relay: page side closed 1000
+2026-12-01T21:13:11.349Z relay: page opened a socket to laptop (ws://localhost:37209/ws)
+2026-12-01T21:13:11.401Z relay: laptop side closed 1006
+2026-12-01T21:13:23.653Z relay: page side closed 1000
+2026-12-01T21:13:23.655Z relay: page opened a socket to laptop (ws://localhost:37209/ws)
+2026-12-01T21:13:25.606Z console error: Subscription failed {"serverId":"asks-laptop","err":{"name":"DaemonRpcError","requestId":"81e726f3-c57d-4246-abcf-acf7bb9b5aa5","requestType":"plugin.rpc.subscribe.request","code":"handler_error","serverId":"asks-laptop","userMessage":"Request failed: Plugin is not available: paseo-asks","message":"Request failed: Plugin is not available: paseo-asks requestType=plugin.rpc.subscribe.request code=handler_error","stack":"DaemonRpcError: Request failed: Plugin is not available: paseo-asks requestType=plugin.rpc.subscribe.request code=handler_error\n    at Object.waitForWithCancel [as predicate] (h
