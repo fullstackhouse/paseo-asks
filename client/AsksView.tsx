@@ -13,10 +13,11 @@ import {
   type Ref,
 } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
-import { emptyText, settlementText } from "./all-hosts";
+import { emptyText, isLocking, settlementText } from "./all-hosts";
+import { answerKey, answers } from "./answers";
 import { useAsks } from "./asks-query";
 import { asksChanged } from "./changes";
-import { useDraft } from "./drafts";
+import { clearSentDraft, useDraft } from "./drafts";
 import { MoreMenu, type MenuEntry } from "./menu";
 import type { OpenAgent } from "./navigation";
 import {
@@ -41,7 +42,7 @@ import { openLink } from "./open-link";
 import { useRevealInScroll } from "./reveal";
 import { askQueue, nextWaitingAsk, type QueueFilter } from "./queue";
 import { askKey } from "./deck";
-import { askName, failureOf, hostStore, useAskCalls, useAskHostState } from "./every-host";
+import { useAskCalls, useAskHostState, useAskServerId, type AskHostState } from "./every-host";
 import { hostOf, snoozeKey } from "./hosted";
 import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
 import { afterAnswer, useScreenAsks } from "./screen-asks";
@@ -122,7 +123,7 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
   const asks = useScreenAsks();
   const snoozed = asks.snoozed;
   const [filter, setFilter] = useState<QueueFilter>("needs_you");
-  const queue = useMemo(() => askQueue(asks.asks, snoozed, asks.stale), [asks.asks, snoozed, asks.stale]);
+  const queue = useMemo(() => askQueue(asks.asks, snoozed, asks.stale, asks.awaiting), [asks.asks, snoozed, asks.stale, asks.awaiting]);
   const open = useOpenAsk(queue[filter]);
 
   if (asks.pending) return <Message styles={styles} text="Loading asks…" />;
@@ -729,6 +730,7 @@ function InProgressDetail({
   const [bodyOpened, setBodyOpened] = useState(false);
   const [bodyHeight, setBodyHeight] = useState(0);
   const undoToast = useUndoToast();
+  const host = useAskHostState(ask);
   const mutation = useMutation({
     mutationFn: (verb: "reopen" | "remind") => calls.act(ask, { verb }),
     // An answer is sent once: a retry could act twice.
@@ -736,10 +738,10 @@ function InProgressDetail({
     onSuccess: ({ notified, ask: after }, verb) => {
       if (verb === "reopen") onTakenBack();
       undoToast(ask, verb, { notified, after });
-      afterAnswer(ask, queryClient);
+      afterAnswer(queryClient);
     },
     // `useAskCalls` already locked the ask when the outcome is unknown; this only says so.
-    onError: (error) => showFailure(toast, failureOf(ask, error)),
+    onError: (error) => showFailure(toast, calls.failure(ask, error)),
   });
   // Reminded until the owner changes the ask: a remind does not touch `updatedAt`, the owner's next update does.
   const reminded = ask.remindedAt && ask.remindedAt >= ask.updatedAt ? ask.remindedAt : undefined;
@@ -753,8 +755,10 @@ function InProgressDetail({
   const factsLine = facts.join(" · ");
   const body = ask.body?.trim();
   const clipped = !bodyOpened && bodyHeight > BODY_PREVIEW_HEIGHT;
+  const busy = mutation.isPending || host.locked;
   return (
     <View style={styles.detail}>
+      <AnswerState ask={ask} host={host} styles={styles} />
       {body ? (
         <View>
           <View style={bodyOpened ? undefined : { maxHeight: BODY_PREVIEW_HEIGHT, overflow: "hidden" }}>
@@ -795,14 +799,14 @@ function InProgressDetail({
         </View>
       )}
       <View style={styles.buttons}>
-        <Button styles={styles} label="Take over" disabled={mutation.isPending} onPress={() => mutation.mutate("reopen")} />
+        <Button styles={styles} label="Take over" disabled={busy} onPress={() => mutation.mutate("reopen")} />
         {ask.orphaned ? null : reminded ? (
           <View style={styles.reminded}>
             <Icon name="Check" size={14} color={theme.colors.foregroundMuted} />
             <Text style={styles.muted}>Reminded {ago(reminded)}</Text>
           </View>
         ) : (
-          <Button styles={styles} label="Remind agent" disabled={mutation.isPending} onPress={() => mutation.mutate("remind")} />
+          <Button styles={styles} label="Remind agent" disabled={busy} onPress={() => mutation.mutate("remind")} />
         )}
         {openAgent && (
           <Button
@@ -892,23 +896,27 @@ export function useAnswer(ask: Ask, onAnswered?: () => void) {
   const calls = useAskCalls();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [note, setNote] = useDraft(ask.workspaceId, ask.id, hostOf(ask)?.serverId);
+  const serverId = useAskServerId(ask);
+  const [note, setNote] = useDraft(ask.workspaceId, ask.id, serverId);
   const undoToast = useUndoToast();
   const host = useAskHostState(ask);
   const mutation = useMutation({
-    mutationFn: (input: { verb: "action" | "done" | "drop" | "reply"; actionId?: string }) =>
-      calls.act(ask, { note, ...input }),
+    // With the text it was sent with: by the time it lands, the box may hold other text.
+    mutationFn: async (input: { verb: "action" | "done" | "drop" | "reply"; actionId?: string }) => ({
+      ...(await calls.act(ask, { note, ...input })),
+      sent: note,
+    }),
     // An answer is sent once: a retry could act twice.
     retry: false,
-    onSuccess: ({ notified, ask: after }, { verb, actionId }) => {
-      undoToast(ask, verb, { actionId, note, notified, after });
-      setNote("");
+    onSuccess: ({ notified, ask: after, sent }, { verb, actionId }) => {
+      undoToast(ask, verb, { actionId, note: sent, notified, after });
+      clearSentDraft(ask.workspaceId, ask.id, sent, serverId);
       onAnswered?.();
-      afterAnswer(ask, queryClient);
+      afterAnswer(queryClient);
     },
     // The text stays in the box either way. On an unknown outcome `useAskCalls` locked the ask until a read settles
     // it or the human confirms they checked.
-    onError: (error) => showFailure(toast, failureOf(ask, error)),
+    onError: (error) => showFailure(toast, calls.failure(ask, error)),
   });
   /** Out of date, or an earlier answer's outcome is still unknown: nothing may be sent. */
   const locked = host.locked;
@@ -965,15 +973,16 @@ export function AskDetailBody({
   const calls = useAskCalls();
   // Agent ids belong to a host: an ask from another host opens its agents there.
   const serverId = hostOf(ask)?.serverId;
+  const draftHost = useAskServerId(ask);
   const discussion = useMutation({
-    mutationFn: () => calls.discuss(ask, note),
+    mutationFn: async () => ({ ...(await calls.discuss(ask, note)), sent: note }),
     retry: false,
-    onSuccess: ({ agentId }) => {
-      setNote("");
-      afterAnswer(ask, queryClient);
+    onSuccess: ({ agentId, sent }) => {
+      clearSentDraft(ask.workspaceId, ask.id, sent, draftHost);
+      afterAnswer(queryClient);
       openAgent?.(agentId, undefined, serverId);
     },
-    onError: (error) => showFailure(toast, failureOf(ask, error)),
+    onError: (error) => showFailure(toast, calls.failure(ask, error)),
   });
   // The chat opens scrolled to where the agent raised the ask; at its end when that can't be found.
   const showInChat = (open: OpenAgent) =>
@@ -1031,28 +1040,14 @@ export function AskDetailBody({
     <View style={styles.detail}>
       {host.stale && (
         <Text style={styles.orphaned}>
-          Out of date: {host.label} can't be read now. Answer it once {host.label} is back.
+          Out of date: {host.label} can't be read now.
+          {host.confirming || isLocking(host.unknown) ? "" : ` Answer it once ${host.label} is back.`}
         </Text>
       )}
       {host.stale && note.trim() ? (
         <Text style={styles.muted}>Your text, kept until {host.label} is back: “{note.trim()}”</Text>
       ) : null}
-      {host.confirming && !host.unknown && (
-        <Text accessibilityLiveRegion="polite" style={styles.muted}>
-          Sent to {host.label}. It can be answered again once {host.label} confirms it.
-        </Text>
-      )}
-      {host.unknown && host.unknown.phase !== "watching" && (
-        <View style={styles.unknownRow}>
-          <Text accessibilityLiveRegion="polite" style={[styles.orphaned, styles.unknownText]}>
-            {settlementText(host.unknown.phase, host.label ?? "")}
-          </Text>
-          {/* Never a resend: this only unlocks the card after the human looked. Not offered before a read. */}
-          {host.unknown.phase !== "pending" && !host.stale && (
-            <Button styles={styles} label="I've checked" onPress={() => hostStore().confirmChecked(askKey(ask))} />
-          )}
-        </View>
-      )}
+      <AnswerState ask={ask} host={host} styles={styles} />
       {ask.status !== "open" && ask.outcome && <OutcomeLine ask={ask} styles={styles} />}
       {ask.orphaned && (
         <Text style={styles.orphaned}>
@@ -1147,7 +1142,7 @@ export function AskDetailBody({
               accessibilityLabel="Send reply"
               disabled={busy}
               onPress={reply}
-              style={[styles.send, { right: sendRight }]}
+              style={[styles.send, { right: sendRight }, busy && styles.buttonDisabled]}
             >
               <Icon name="SendHorizontal" size={16} color={theme.colors.accentForeground} />
             </Pressable>
@@ -1156,6 +1151,31 @@ export function AskDetailBody({
         {actions.length === 0 && menu}
       </View>}
     </View>
+  );
+}
+
+/** Why an ask that was answered in this app is locked: the answer is being confirmed, or its outcome is unknown. */
+function AnswerState({ ask, host, styles }: { ask: Ask; host: AskHostState; styles: Styles }) {
+  const key = answerKey(useAskServerId(ask), ask);
+  const { label, unknown, confirming, stale } = host;
+  if (unknown && isLocking(unknown))
+    return (
+      <View style={styles.unknownRow}>
+        <Text accessibilityLiveRegion="polite" style={[styles.orphaned, styles.unknownText]}>
+          {settlementText(unknown.phase, label)}
+        </Text>
+        {/* Never a resend: this only unlocks the card after the human looked. Not offered before this copy of the
+            ask is from a read that settled nothing. */}
+        {unknown.phase !== "pending" && !stale && !confirming && (
+          <Button styles={styles} label="I've checked" onPress={() => answers.confirmChecked(key)} />
+        )}
+      </View>
+    );
+  if (!confirming) return null;
+  return (
+    <Text accessibilityLiveRegion="polite" style={styles.muted}>
+      Sent to {label}. It can be answered again once {label} confirms it.
+    </Text>
   );
 }
 

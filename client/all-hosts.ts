@@ -1,5 +1,5 @@
 import { awaitsYou, type ActVerb, type Ask } from "../shared/asks";
-import type { HostedAsk } from "./hosted";
+import { askKey, type HostedAsk } from "./hosted";
 
 /**
  * The every-host Asks screen and sidebar count, as pure functions: what each host's read left, what the count says,
@@ -147,11 +147,12 @@ export interface CombinedCount {
   loading: string[];
 }
 
-export function combinedCount(hosts: readonly HostAsks[]): CombinedCount {
+/** `awaiting`: answered asks (`askKey`), still to be confirmed by their host; the list leaves them out too. */
+export function combinedCount(hosts: readonly HostAsks[], awaiting: ReadonlySet<string> = new Set()): CombinedCount {
   const result: CombinedCount = { count: 0, uncounted: [], loading: [] };
   for (const host of hosts) {
     if (isCurrent(host)) {
-      result.count += host.asks!.filter((ask) => awaitsYou(ask) && !host.snoozed.has(ask.workspaceId)).length;
+      result.count += host.asks!.filter((ask) => awaitsYou(ask) && !host.snoozed.has(ask.workspaceId) && !awaiting.has(askKey(ask))).length;
     } else if (host.problem?.kind === "loading") result.loading.push(host.label);
     else result.uncounted.push(host.label);
   }
@@ -336,16 +337,23 @@ export interface SendFailure {
  * Codes that prove nothing was sent: `getPluginRpc` throws them, or rejects with them before handing the request to
  * the connection (`host_unknown`, `host_disconnected`, `connection_changed`, `plugin_unavailable`, `plugin_stopped`),
  * the send guard refused (`send_refused`), or the request was never handed to the transport (`DAEMON_CONNECTION_LOST`
- * without `outcome`: the client sets `outcome: "unknown"` on every request it already submitted). Everything else is
- * an unknown outcome.
+ * without `outcome`: the client sets `outcome: "unknown"` on every request it already submitted). Clients before
+ * 0.13.0-beta.1 don't set it, so this relies on `requirements.paseo` in paseo-plugin.json, which apps check too.
+ * Everything else is an unknown outcome.
  */
-const NOT_SENT = new Set(["host_unknown", "host_disconnected", "connection_changed", "plugin_unavailable", "plugin_stopped", "send_refused"]);
+const NOT_SENT: Record<SendPath, ReadonlySet<string>> = {
+  getPluginRpc: new Set(["host_unknown", "host_disconnected", "connection_changed", "plugin_unavailable", "plugin_stopped", "send_refused"]),
+  // `useRpc` calls the connection directly: nothing there throws those before sending, so one could only be a reply.
+  useRpc: new Set(["send_refused"]),
+};
 
-/** `named`: several hosts are configured, so an error the host answered with says which host it was. */
-export function sendFailure(error: unknown, label: string, named = true): SendFailure {
+/** How a change was sent: to a named host, or through the surface's own installation. */
+export type SendPath = "getPluginRpc" | "useRpc";
+
+export function sendFailure(error: unknown, label: string, path: SendPath = "getPluginRpc"): SendFailure {
   const code = codeOf(error);
   const outcome = (error as CodedError | null)?.outcome;
-  const notSent = code !== undefined && (NOT_SENT.has(code) || (code === "DAEMON_CONNECTION_LOST" && outcome !== "unknown"));
+  const notSent = code !== undefined && (NOT_SENT[path].has(code) || (code === "DAEMON_CONNECTION_LOST" && outcome !== "unknown"));
   if (notSent) {
     const message = {
       host_unknown: `${label} is no longer configured; nothing was sent.`,
@@ -363,7 +371,7 @@ export function sendFailure(error: unknown, label: string, named = true): SendFa
       ? "connection_lost"
       : code === "DAEMON_REQUEST_TIMEOUT"
         ? "timeout"
-        : code === "invalid_response"
+        : code === "invalid_response" || (error as { name?: unknown } | null)?.name === "ZodError" // `useRpc` parses itself
           ? "unreadable_answer"
           : code === "handler_error"
             ? "host_error"

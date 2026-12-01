@@ -26,32 +26,13 @@ export function resetLater(): void {
 
 /**
  * The deck: `queue` (asks waiting on you, oldest first) with the put-off ones moved to the back in the order they
- * were put off, and `hidden` (answered, waiting for the refetch to move them out) left out.
+ * were put off.
  */
-export function deckOrder(queue: readonly Ask[], putOffKeys: readonly string[], hidden: ReadonlySet<string> = new Set()): Ask[] {
-  const shown = queue.filter((ask) => !hidden.has(askKey(ask)));
+export function deckOrder(queue: readonly Ask[], putOffKeys: readonly string[]): Ask[] {
   const rank = new Map(putOffKeys.map((key, index) => [key, index]));
-  const fresh = shown.filter((ask) => !rank.has(askKey(ask)));
-  const deferred = shown.filter((ask) => rank.has(askKey(ask))).sort((a, b) => rank.get(askKey(a))! - rank.get(askKey(b))!);
+  const fresh = queue.filter((ask) => !rank.has(askKey(ask)));
+  const deferred = queue.filter((ask) => rank.has(askKey(ask))).sort((a, b) => rank.get(askKey(a))! - rank.get(askKey(b))!);
   return [...fresh, ...deferred];
-}
-
-/**
- * Answered asks leave the queue at once and stay out until their own host is read again, which moves them out for good
- * (or Undo brings them back). `answered` maps `askKey` to that host's read time when the ask was answered; with several
- * hosts, another host's read must not bring it back.
- */
-export function stillHidden(
-  answered: ReadonlyMap<string, number>,
-  asks: readonly Ask[],
-  readAtOf: (ask: Ask) => number,
-): ReadonlySet<string> {
-  const hidden = new Set<string>();
-  for (const ask of asks) {
-    const key = askKey(ask);
-    if (answered.get(key) === readAtOf(ask)) hidden.add(key);
-  }
-  return hidden;
 }
 
 /** What swiping right presses: the ask's recommended button, unless that only opens a link. */

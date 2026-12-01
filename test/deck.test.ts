@@ -43,10 +43,6 @@ describe("ask deck", () => {
     expect(ids(deckOrder([...queue, ask("A4")], laterKeys()))).toEqual(["A2", "A3", "A4", "A1"]);
   });
 
-  it("leaves out answered asks until the refetch moves them out", () => {
-    expect(ids(deckOrder(queue, laterKeys(), new Set([askKey(queue[1])])))).toEqual(["A1", "A3"]);
-  });
-
   it("tells same-numbered asks in different workspaces apart", () => {
     const other = ask("A1", { workspaceId: "other" });
     putOff(other);

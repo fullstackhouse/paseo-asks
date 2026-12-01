@@ -20,7 +20,7 @@ import {
 import { askKey, deckOrder, laterKeys, putOff } from "./deck";
 import { snoozeKey } from "./hosted";
 import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
-import { useAnswered, useScreenAsks } from "./screen-asks";
+import { useScreenAsks } from "./screen-asks";
 import type { OpenAgent } from "./navigation";
 import { openLink } from "./open-link";
 import { askQueue, type QueueFilter } from "./queue";
@@ -39,8 +39,6 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
   const asks = useScreenAsks();
   const snoozed = asks.snoozed;
   const [filter, setFilter] = useState<QueueFilter>("needs_you");
-  // Answered asks leave the queue at once; their host's next read moves them out for good (or Undo brings them back).
-  const [hidden, hide] = useAnswered(asks);
   // Bumped when an ask is put off, which reorders Needs you.
   const [, setPutOffCount] = useState(0);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -56,9 +54,9 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
   // Until the screen is measured the column keeps its width; after that a narrow window pulls it in.
   const shownQueueWidth = screenWidth ? clampQueueWidth(queueWidth, screenWidth) : queueWidth;
 
-  const queue = askQueue(asks.asks, snoozed, asks.stale);
+  const queue = askQueue(asks.asks, snoozed, asks.stale, asks.awaiting);
   // Needs you is the deck's order: put-off asks at the back, as on the phone.
-  const rows = filter === "needs_you" ? deckOrder(queue.needs_you, laterKeys(), hidden) : queue[filter];
+  const rows = filter === "needs_you" ? deckOrder(queue.needs_you, laterKeys()) : queue[filter];
   const found = rows.findIndex((ask) => askKey(ask) === selectedKey);
   const index = found === -1 ? Math.min(lastIndex.current, rows.length - 1) : found;
   const selected = index >= 0 ? rows[index] : undefined;
@@ -153,7 +151,6 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
             onAnswered={() => {
               // Only Needs you loses the ask on an answer; the other views keep it where it is.
               if (filter !== "needs_you") return;
-              hide(selected);
               select(neighbour(selected));
             }}
           />

@@ -1,11 +1,11 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Outbox, type AgentState, type Courier } from "../server/outbox";
 import { AsksService } from "../server/service";
 import { AskStore } from "../server/store";
-import type { Ask } from "../shared/asks";
+import { actOnAsk, type Ask } from "../shared/asks";
 import { answerWhat, isLocking, sendFailure, seen, settle, trimmedNote, type SendVerb } from "../client/all-hosts";
 import { HostAsksStore, type HostClients, type HostRpc } from "../client/host-store";
 import { askKey, hostOf, withHost } from "../client/hosted";
@@ -43,6 +43,27 @@ describe("sendFailure: only errors that prove nothing was sent are definite", ()
       }
     });
   }
+
+  it("trusts fewer codes from useRpc, which calls the connection without getPluginRpc's checks", () => {
+    const expected: Record<string, boolean> = {
+      "DAEMON_CONNECTION_LOST before sending": false,
+      send_refused: false,
+    };
+    for (const [name, error] of cases) {
+      expect([name, sendFailure(error, "laptop", "useRpc").unknown]).toEqual([name, expected[name] ?? true]);
+    }
+  });
+
+  it("reads useRpc's own parse failure as an answer it can't read", async () => {
+    const error: unknown = await actOnAsk.output.parseAsync({ nope: true }).catch((failure: unknown) => failure);
+    expect(sendFailure(error, "laptop", "useRpc")).toMatchObject({ unknown: true, reason: "unreadable_answer" });
+  });
+
+  it("relies on the Paseo version that marks sent requests (`outcome`), which the manifest requires", () => {
+    const manifest = JSON.parse(readFileSync(join(import.meta.dirname, "../paseo-plugin.json"), "utf8"));
+    const [, major, minor] = /^>=(\d+)\.(\d+)\./.exec(manifest.requirements.paseo)!.map(Number);
+    expect(major! * 1000 + minor!).toBeGreaterThanOrEqual(13);
+  });
 
   it("names why: a timeout is not a connection loss", () => {
     expect(sendFailure(cases[0]![1], "laptop").reason).toBe("timeout");
@@ -313,7 +334,9 @@ describe("an unknown outcome on the store", () => {
     vi.advanceTimersByTime(3000);
     await flush();
     t.store.confirmChecked(askKey(shown));
-    const done = t.store.guardSend(shown, "drop");
+    // The copy from before the read that found no sign of it is too old to answer; the current one isn't.
+    expect(() => t.store.guardSend(shown, "drop")).toThrow(/still being confirmed/);
+    const done = t.store.guardSend(t.shown(), "drop");
     done();
     t.store.sent(shown, "drop");
     expect(t.pending(shown)).toBeUndefined();

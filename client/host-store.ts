@@ -3,22 +3,16 @@ import { askChanges } from "../shared/changes";
 import {
   HOST_READ_TIMEOUT_MS,
   HostTimeoutError,
-  answerWhat,
   isCurrent,
-  isLocking,
   readProblem,
-  seen,
-  settle,
-  trimmedNote,
   type HostAsks,
   type HostConnection,
   type HostProblem,
   type SendVerb,
-  type Settlement,
   type UnknownOutcome,
   type UnknownReason,
 } from "./all-hosts";
-import { readDraft, writeDraft } from "./drafts";
+import { Answers, SendRefused, UNKNOWN_GRACE_MS, type ReadStart, type SettledEvent } from "./answers";
 import { askKey, hostOf, withHost, type HostedAsk } from "./hosted";
 
 /** How often a host without a live change subscription is read again. Same as `POLL_MS`. */
@@ -32,12 +26,6 @@ export const HOST_BACKSTOP_MS = 30_000;
  * not shown as current until it has been read again. Subscribed hosts got their changes pushed while hidden.
  */
 export const STALE_AFTER_MS = 30_000;
-
-/**
- * Only a read that starts this long after an answer's connection dropped may settle it: the host may still be running
- * the answer it got just before, and a read that overtook it would say it never arrived.
- */
-export const UNKNOWN_GRACE_MS = 3000;
 
 /** A configured host as `useHosts()` lists it. */
 export interface HostSummary {
@@ -92,19 +80,6 @@ export interface HostsSnapshot {
   readonly awaiting: ReadonlySet<string>;
 }
 
-/** Thrown by `guardSend`; `sendFailure` reads `send_refused` as "nothing was sent". */
-export class SendRefused extends Error {
-  readonly code = "send_refused";
-}
-
-export interface SettledEvent {
-  key: string;
-  verb: SendVerb;
-  askId: string;
-  serverId: string;
-  settlement: Settlement;
-}
-
 interface Entry {
   summary: HostSummary;
   state: HostAsks;
@@ -145,26 +120,28 @@ export class HostAsksStore {
   private readonly entries = new Map<string, Entry>();
   private order: string[] = [];
   private readonly listeners = new Set<() => void>();
-  private readonly settledListeners = new Set<(event: SettledEvent) => void>();
-  private readonly unknown = new Map<
-    string,
-    UnknownOutcome & { askId: string; workspaceId: string; settleAfter: number; afterRead: number }
-  >();
-  /** `askKey` → host and the read sequence number when the answer succeeded. */
-  private readonly awaiting = new Map<string, { serverId: string; afterRead: number }>();
-  /** `askKey`s with a send on its way. */
-  private readonly sending = new Set<string>();
+  private readonly answers: Answers;
+  private readonly stopAnswers: (() => void)[];
   private stopFocus?: () => void;
   private hiddenSince?: number;
   private snapshot: HostsSnapshot = { hosts: [], unknown: new Map(), awaiting: new Set() };
   private consumers = 0;
-  private reads = 0;
   private disposed = false;
 
   constructor(
     private readonly clients: HostClients,
-    private readonly options: { pollMs?: number; backstopMs?: number; timeoutMs?: number; focus?: FocusSource } = {},
+    private readonly options: {
+      pollMs?: number;
+      backstopMs?: number;
+      timeoutMs?: number;
+      focus?: FocusSource;
+      /** The app's shared answers; one of its own when left out. */
+      answers?: Answers;
+    } = {},
   ) {
+    this.answers = options.answers ?? new Answers();
+    // Answers given on other surfaces lock the asks here too, and are read again here at once.
+    this.stopAnswers = [this.answers.subscribe(() => this.emit()), this.answers.onOutdated((serverId) => this.refresh(serverId))];
     const focus = options.focus;
     if (!focus) return;
     if (!focus.isFocused()) this.hiddenSince = Date.now();
@@ -179,8 +156,7 @@ export class HostAsksStore {
   };
 
   onSettled(listener: (event: SettledEvent) => void): () => void {
-    this.settledListeners.add(listener);
-    return () => this.settledListeners.delete(listener);
+    return this.answers.onSettled(listener);
   }
 
   /** Hosts are read only while something shows them; returns the release. */
@@ -205,8 +181,6 @@ export class HostAsksStore {
       this.stop(entry);
       if (entry.connecting) clearTimeout(entry.connecting);
       this.entries.delete(serverId);
-      for (const [key, pending] of this.unknown) if (pending.serverId === serverId) this.unknown.delete(key);
-      for (const [key, pending] of this.awaiting) if (pending.serverId === serverId) this.awaiting.delete(key);
       changed = true;
     }
     for (const summary of summaries) {
@@ -259,104 +233,60 @@ export class HostAsksStore {
     if (entry?.running) this.load(entry, entry.run);
   }
 
-  /**
-   * An answer to this ask may or may not have run on its host: lock the ask until a read settles it, or until the
-   * human confirms they checked (`confirmChecked`).
-   */
+  /** `Answers.markUnknown`, and a read of the host once it may settle it (if the host is still there). */
   markUnknown(ask: HostedAsk, answer: { verb: SendVerb; reason: UnknownReason; actionId?: string; note?: string }): void {
     const host = hostOf(ask);
     if (!host) return;
-    const note = trimmedNote(answer.note);
-    this.unknown.set(askKey(ask), {
-      serverId: host.serverId,
-      verb: answer.verb,
-      reason: answer.reason,
-      before: seen(ask),
-      what: answerWhat(ask, answer.verb, answer.actionId, note),
-      note,
-      phase: "pending",
-      askId: ask.id,
-      workspaceId: ask.workspaceId,
-      settleAfter: Date.now() + UNKNOWN_GRACE_MS,
-      afterRead: this.reads,
-    });
-    this.emit();
-    // If the host is still there, read it once the grace has passed; otherwise when it's back.
+    this.answers.markUnknown(host.serverId, ask, answer);
     setTimeout(() => this.refresh(host.serverId), UNKNOWN_GRACE_MS);
   }
 
-  /** The human checked the ask and chose to go on: unlock it, but keep watching for the answer arriving late. */
   confirmChecked(key: string): void {
-    const pending = this.unknown.get(key);
-    if (!pending || pending.phase === "watching") return;
-    this.unknown.set(key, { ...pending, phase: "watching" });
-    this.emit();
+    this.answers.confirmChecked(key);
   }
 
   /**
-   * The one check before anything is sent about an ask from another host, against the store's state now. Refuses
-   * when the ask's host isn't current, an earlier answer's outcome is still unknown, or a send for it is on its way.
-   * Undo is offered right after an answer, before the host is read again, so it skips the first check. Asks without
-   * a host pass untouched. Returns the release to call once the send settled.
+   * `Answers.guard`, which also refuses when the ask's host isn't current. Undo is offered right after an answer,
+   * before the host is read again, so it skips that. Asks without a host aren't this store's.
    */
   guardSend(ask: object & { workspaceId: string; id: string }, verb: SendVerb): () => void {
     const host = hostOf(ask);
     if (!host) return () => undefined;
-    const key = askKey(ask);
     const entry = this.entries.get(host.serverId);
     const label = entry?.state.label ?? host.serverId;
-    if (this.sending.has(key)) throw new SendRefused(`Not sent: an answer to ${ask.id} is already on its way to ${label}.`);
-    if (isLocking(this.unknown.get(key)))
-      throw new SendRefused(`Not sent: an earlier answer to ${ask.id} may have reached ${label}. Check the ask first.`);
     if (verb !== "undo" && (!entry || !isCurrent(entry.state)))
       throw new SendRefused(`Not sent: ${label} can't be read now, so ${ask.id} may be out of date.`);
-    // Only Undo answers an ask that was just answered; Discuss doesn't answer it.
-    if (verb !== "undo" && verb !== "discuss" && this.awaiting.has(key))
-      throw new SendRefused(`Not sent: your last answer to ${ask.id} is still being confirmed by ${label}.`);
-    this.sending.add(key);
-    let released = false;
-    return () => {
-      if (released) return;
-      released = true;
-      this.sending.delete(key);
-    };
+    return this.answers.guard(host.serverId, label, ask, verb);
   }
 
-  /**
-   * An answer (or an undo) went through: until a read of the host that starts after now has been applied, the ask
-   * can't be answered again. An earlier answer the human already checked is no longer watched. Discuss doesn't
-   * answer the ask, so it records nothing.
-   */
   sent(ask: object & { workspaceId: string; id: string }, verb: SendVerb): void {
     const host = hostOf(ask);
-    if (!host) return;
-    const key = askKey(ask);
-    if (this.unknown.get(key)?.phase === "watching") this.unknown.delete(key);
-    if (verb !== "discuss") this.awaiting.set(key, { serverId: host.serverId, afterRead: this.reads });
-    this.emit();
+    if (host) this.answers.sent(host.serverId, ask, verb);
   }
 
   dispose(): void {
     this.disposed = true;
+    for (const stop of this.stopAnswers) stop();
     this.stopFocus?.();
     for (const entry of this.entries.values()) {
       this.stop(entry);
       if (entry.connecting) clearTimeout(entry.connecting);
     }
     this.entries.clear();
-    this.unknown.clear();
     this.listeners.clear();
-    this.settledListeners.clear();
   }
 
   private emit(): void {
+    const hosts = this.order.flatMap((serverId) => {
+      const entry = this.entries.get(serverId);
+      return entry ? [entry.state] : [];
+    });
     this.snapshot = {
-      hosts: this.order.flatMap((serverId) => {
-        const entry = this.entries.get(serverId);
-        return entry ? [entry.state] : [];
-      }),
-      unknown: new Map(this.unknown),
-      awaiting: new Set(this.awaiting.keys()),
+      hosts,
+      unknown: this.answers.unknown(),
+      awaiting: new Set(
+        hosts.flatMap(({ serverId, asks = [] }) => asks.filter((ask) => this.answers.confirming(serverId, ask)).map(askKey)),
+      ),
     };
     for (const listener of this.listeners) listener();
   }
@@ -417,7 +347,7 @@ export class HostAsksStore {
       if (!entry.running) continue;
       // Pushes can't be trusted after a long pause where the OS suspends the app, nor for a host that has none.
       if (hiddenFor >= STALE_AFTER_MS && (suspends || !entry.subscribed)) {
-        entry.freshAfter = this.reads;
+        entry.freshAfter = this.answers.reads;
         if (entry.state.problem === undefined) {
           entry.state = { ...entry.state, problem: { kind: "loading" } };
           changed = true;
@@ -485,7 +415,8 @@ export class HostAsksStore {
       entry.again = true;
       return;
     }
-    const id = ++this.reads;
+    const start = this.answers.startRead();
+    const id = start.read;
     const { serverId } = entry.summary;
     const timer = setTimeout(() => {
       if (entry.inflight?.id !== id) return;
@@ -494,8 +425,7 @@ export class HostAsksStore {
       this.failed(entry, new HostTimeoutError(serverId));
     }, this.options.timeoutMs ?? HOST_READ_TIMEOUT_MS);
     entry.inflight = { id, timer };
-    const startedAt = Date.now();
-    entry.lastReadAt = startedAt;
+    entry.lastReadAt = start.startedAt;
     const settled = (apply: () => void) => {
       if (entry.run !== run || entry.inflight?.id !== id) return;
       clearTimeout(timer);
@@ -518,7 +448,7 @@ export class HostAsksStore {
           // getPluginRpc parses with the contract too; this keeps another host's answer data either way.
           const parsed = listAsks.output.safeParse(output);
           if (!parsed.success) return this.failed(entry, Object.assign(new Error("invalid"), { code: "invalid_response" }));
-          this.loaded(entry, parsed.data, startedAt, id);
+          this.loaded(entry, parsed.data, start);
         }),
       (error: unknown) =>
         settled(() => {
@@ -531,13 +461,12 @@ export class HostAsksStore {
   private loaded(
     entry: Entry,
     output: { asks: Parameters<typeof withHost>[0][]; workspaceNames?: Record<string, string> },
-    startedAt: number,
-    readId: number,
+    start: ReadStart,
   ): void {
     const { serverId } = entry.summary;
     const asks = output.asks.map((ask) => withHost(ask, serverId));
     // A read that started before the host had to be read afresh updates the list but doesn't make it current.
-    const fresh = entry.freshAfter === undefined || readId > entry.freshAfter;
+    const fresh = entry.freshAfter === undefined || start.read > entry.freshAfter;
     if (fresh) entry.freshAfter = undefined;
     entry.state = {
       ...entry.state,
@@ -546,32 +475,8 @@ export class HostAsksStore {
       workspaceNames: output.workspaceNames ?? {},
       problem: fresh ? undefined : entry.state.problem,
     };
-    // Answers this read started after are in it now.
-    for (const [key, pending] of this.awaiting) {
-      if (pending.serverId === serverId && readId > pending.afterRead) this.awaiting.delete(key);
-    }
-    const byKey = new Map(asks.map((ask) => [askKey(ask), ask]));
-    const events: SettledEvent[] = [];
-    for (const [key, pending] of this.unknown) {
-      // Only a read that started after the failure, and after the grace, may settle it.
-      if (pending.serverId !== serverId || readId <= pending.afterRead || startedAt < pending.settleAfter) continue;
-      const settlement = settle(pending, byKey.get(key));
-      if (settlement === "no_sign" || settlement === "changed") {
-        // Neither proves anything; a confirmed one stays watched, an unconfirmed one says why it is still locked.
-        if (pending.phase !== "watching" && pending.phase !== settlement) {
-          this.unknown.set(key, { ...pending, phase: pending.phase === "changed" ? "changed" : settlement });
-        }
-        continue;
-      }
-      this.unknown.delete(key);
-      // The text went out with an answer that landed: don't leave it to be sent twice. A draft that changed since
-      // (more typed, or a dictation added) stays.
-      if (settlement === "reached" && pending.note && readDraft(pending.workspaceId, pending.askId, serverId) === pending.note)
-        writeDraft(pending.workspaceId, pending.askId, "", serverId);
-      events.push({ key, verb: pending.verb, askId: pending.askId, serverId, settlement });
-    }
+    this.answers.applied({ serverId }, asks, start);
     this.emit();
-    for (const event of events) for (const listener of this.settledListeners) listener(event);
   }
 
   private failed(entry: Entry, error: unknown): void {

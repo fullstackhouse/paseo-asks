@@ -13,6 +13,19 @@ export interface HostRef {
 
 export type HostedAsk = Ask & { readonly [HOST]?: HostRef };
 
+/** The number of the read an ask's copy came from (`Answers.startRead`). React Query compares string keys only. */
+const READ = Symbol("asks.read");
+
+/** Marks the ask itself, so React Query can keep an unchanged object. */
+export function stampRead(ask: object, read: number): void {
+  (ask as { [READ]?: number })[READ] = read;
+}
+
+/** 0 on a copy no read stamped: older than any answer. */
+export function readOf(ask: object): number {
+  return (ask as { [READ]?: number })[READ] ?? 0;
+}
+
 export function withHost(ask: Ask, serverId: string): HostedAsk {
   return { ...ask, [HOST]: { serverId } };
 }
@@ -66,7 +79,7 @@ export function sendFor<Input>(
 ): Promise<unknown> {
   const route = routeFor(ask, everyHost);
   if (route.kind === "local") return local(input);
-  if (route.kind === "refuse" || !getRpc) return Promise.reject(new Error("This ask has no host, so nothing was sent."));
+  if (route.kind === "refuse" || !getRpc) return Promise.reject(Object.assign(new Error("This ask has no host, so nothing was sent."), { code: "send_refused" }));
   try {
     return getRpc(route.serverId).rpc(contract, input);
   } catch (error) {

@@ -543,7 +543,7 @@ describe("HostAsksStore", () => {
     expect(readDraft("w", "A3", "srv_a")).toBe("keep me");
   });
 
-  it("drops a removed host's unknown outcomes", async () => {
+  it("keeps a removed host's unknown outcomes: it may come back, and the answer may still arrive", async () => {
     const { fakes, store, summaries, host } = setup("srv_a", "srv_b");
     fakes.get("srv_b")!.asks = [ask("A3", "w")];
     store.setHosts(summaries());
@@ -552,23 +552,19 @@ describe("HostAsksStore", () => {
     fakes.get("srv_b")!.behaviour = "hang";
     store.markUnknown(host("srv_b").asks![0]!, { verb: "drop", reason: "timeout" });
     store.setHosts(summaries().filter((summary) => summary.serverId === "srv_a"));
-    expect(store.getSnapshot().unknown.size).toBe(0);
+    expect(store.getSnapshot().unknown.size).toBe(1);
   });
 });
 
 describe("answered asks on the every-host screen", () => {
-  it("stay hidden until their own host is read again, whatever other hosts do", async () => {
-    const { stillHidden } = await import("../client/deck");
+  it("leave Needs you and the sidebar count alike, only on their own host, and stay in the other views", () => {
     const onA = withHost(ask("A3", "w"), "srv_a");
     const onB = withHost(ask("A3", "w"), "srv_b");
-    const readAt = new Map([["srv_a", 1], ["srv_b", 1]]);
-    const readAtOf = (item: Ask) => readAt.get(hostOf(item)!.serverId)!;
-    const answered = new Map([[askKey(onA), 1]]);
-    expect([...stillHidden(answered, [onA, onB], readAtOf)]).toEqual([askKey(onA)]);
-    readAt.set("srv_b", 2);
-    expect([...stillHidden(answered, [onA, onB], readAtOf)]).toEqual([askKey(onA)]);
-    readAt.set("srv_a", 2);
-    expect([...stillHidden(answered, [onA, onB], readAtOf)]).toEqual([]);
+    const awaiting = new Set([askKey(onA)]);
+    const queue = askQueue([onA, onB], new Set(), () => false, awaiting);
+    expect(queue.needs_you).toEqual([onB]);
+    expect(combinedCount([host("srv_a", "a", [onA]), host("srv_b", "b", [onB])], awaiting).count).toBe(queue.needs_you.length);
+    expect(askQueue([onA], new Set(), () => true, awaiting).other).toEqual([onA]);
   });
 });
 

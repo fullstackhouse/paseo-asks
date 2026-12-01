@@ -5,6 +5,7 @@ import { afterEach, expect, it, describe, vi } from "vitest";
 import { Outbox } from "../server/outbox";
 import { AsksService } from "../server/service";
 import { AskStore } from "../server/store";
+import { Answers } from "../client/answers";
 import { HostAsksStore, type FocusSource } from "../client/host-store";
 import { askKey } from "../client/hosted";
 import { sendChange } from "../client/send-change";
@@ -32,6 +33,7 @@ async function setup(options: { focus?: FocusSource } = {}) {
   let gate: Promise<void> | undefined;
   let fail: Error | undefined;
   let online = true;
+  const answers = new Answers();
   const store = new HostAsksStore(
     {
       rpc: () => {
@@ -48,7 +50,7 @@ async function setup(options: { focus?: FocusSource } = {}) {
         };
       },
     } as never,
-    { timeoutMs: 200, ...options },
+    { timeoutMs: 200, answers, ...options },
   );
   const summary = () => [{ serverId: "srv", label: "laptop", status: online ? ("online" as const) : ("offline" as const) }];
   store.setHosts(summary());
@@ -80,6 +82,14 @@ async function setup(options: { focus?: FocusSource } = {}) {
       store.setHosts(summary());
     },
     remove: () => store.setHosts([]),
+    lockedOnHost: (id: string) => {
+      try {
+        answers.guard("srv", "laptop", db.get("w", id)!, "reply")();
+        return false;
+      } catch {
+        return true;
+      }
+    },
     awaiting: (id: string) => store.getSnapshot().awaiting.has(askKey(shownAsk(id))),
   };
 }
@@ -144,7 +154,7 @@ describe("after an answer succeeds", () => {
     await expect(t.tap("A1", { verb: "action", actionId: "a2" })).rejects.toMatchObject(refused);
   });
 
-  it("survives a reconnect, and goes with a removed host", async () => {
+  it("survives a reconnect, and a host that is removed and comes back", async () => {
     const t = await setup();
     t.setGate(never());
     await t.tap("A1", { verb: "action", actionId: "a1" });
@@ -157,9 +167,11 @@ describe("after an answer succeeds", () => {
     expect(t.awaiting("A1")).toBe(false);
     t.setGate(never());
     await t.tap("A1", { verb: "reply", note: "and tag it" });
-    const key = askKey(t.shownAsk("A1"));
     t.remove();
-    expect(t.store.getSnapshot().awaiting.has(key)).toBe(false);
+    t.reconnect();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // Nothing about it has been read since the answer.
+    expect(t.lockedOnHost("A1")).toBe(true);
   });
 
   it("lets Undo through right after the answer, then locks answering until a read after the Undo", async () => {
@@ -220,6 +232,32 @@ describe("after an answer succeeds", () => {
     vi.useRealTimers();
     await settleAll();
     expect(t.store.getSnapshot().unknown.get(askKey(ask))?.phase).toBe("pending");
+  });
+});
+
+describe("a listener that throws", () => {
+  it("neither fails an answer that landed nor leaves its ask stuck on its way", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const answers = new Answers();
+    answers.subscribe(() => {
+      throw new Error("boom");
+    });
+    answers.onOutdated(() => {
+      throw new Error("boom");
+    });
+    const ask = { id: "A1", workspaceId: "w", actions: [] } as unknown as Ask;
+    const guard = {
+      guardSend: (target: Ask, verb: "reply") => answers.guard("srv", "laptop", target, verb),
+      sent: (target: Ask, verb: "reply") => answers.sent("srv", target, verb),
+      markUnknown: (target: Ask, unknown: never) => answers.markUnknown("srv", target, unknown),
+    } as never;
+    await expect(sendChange(guard, "laptop", ask, { verb: "reply" }, async () => "landed")).resolves.toBe("landed");
+    expect(() => answers.guard("srv", "laptop", ask, "undo")()).not.toThrow();
+    await expect(
+      sendChange(guard, "laptop", ask, { verb: "undo" }, async () => Promise.reject(new Error("lost"))),
+    ).rejects.toThrow("lost");
+    expect(answers.unknownOf("srv", ask)?.phase).toBe("pending");
+    vi.restoreAllMocks();
   });
 });
 

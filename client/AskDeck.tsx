@@ -22,12 +22,11 @@ import {
 } from "./AsksView";
 import { askKey, deckOrder, laterKeys, putOff, readKey, releasedSwipe, swipeAction, withHeld } from "./deck";
 import { readDraft, mergeDraft } from "./drafts";
-import { failureOf, useAskCalls } from "./every-host";
-import { hostOf } from "./hosted";
+import { useAskCalls, useAskServerId } from "./every-host";
 import { AskIdText, HostNotices, hostSuffix } from "./host-label";
 import type { OpenAgent } from "./navigation";
 import { askQueue } from "./queue";
-import { afterAnswer, useAnswered, useScreenAsks } from "./screen-asks";
+import { afterAnswer, useScreenAsks } from "./screen-asks";
 import { useUndoToast } from "./undo";
 import { readAloud, useBlockPanelSwipes, useDictation } from "./voice";
 
@@ -48,14 +47,12 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   useBlockPanelSwipes?.(true);
   // Bumped when an ask is put off, which reorders the deck.
   const [, setPutOffCount] = useState(0);
-  // Answered asks stay hidden until their host's next read moves them out of the queue (or Undo brings them back).
-  const [hidden, hide] = useAnswered(asks);
   // The ask you replied to by voice stays up while its agent answers.
   const [held, setHeld] = useState<string | null>(null);
   // Needs you leaves out asks from hosts that can't be read now: a card you can't answer, or one read aloud out of date.
-  const queue = askQueue(asks.asks, asks.snoozed, asks.stale).needs_you;
+  const queue = askQueue(asks.asks, asks.snoozed, asks.stale, asks.awaiting).needs_you;
   const deck = withHeld(
-    deckOrder(queue, laterKeys(), hidden),
+    deckOrder(queue, laterKeys()),
     asks.asks.filter((ask) => !asks.stale(ask)),
     held,
   );
@@ -119,7 +116,6 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
             }}
             onAnswered={() => {
               if (askKey(top) === held) setHeld(null);
-              hide(top);
             }}
             onSpokenReply={() => setHeld(askKey(top))}
           />
@@ -332,6 +328,7 @@ function MicButton(props: {
   const { ask, theme, styles, deckStyles, onHeard } = props;
   const dictation = useDictation!();
   const calls = useAskCalls();
+  const serverId = useAskServerId(ask);
   const undoToast = useUndoToast();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -365,18 +362,16 @@ function MicButton(props: {
         // The send guard checks the ask now: one locked while you were speaking is refused, nothing sent.
         result = await calls.act(ask, { verb: "reply", note, spoken: true });
       } catch (error) {
-        // Asks without a host (older apps) keep today's behavior.
-        if (!hostOf(ask)) return void fail(error);
         // Refused, failed, or unknown: what you said goes into the reply box, next to anything already typed there.
         const { setNote } = props.answer;
-        setNote(mergeDraft(readDraft(ask.workspaceId, ask.id, hostOf(ask)?.serverId), note));
-        const failure = failureOf(ask, error);
+        setNote(mergeDraft(readDraft(ask.workspaceId, ask.id, serverId), note));
+        const failure = calls.failure(ask, error);
         showFailure(toast, { ...failure, message: `${failure.message} What you said is in the reply box.` });
         return;
       }
       undoToast(ask, "reply", { note, notified: result.notified, after: result.ask });
       props.onSent();
-      afterAnswer(ask, queryClient);
+      afterAnswer(queryClient);
     } catch (error) {
       fail(error);
     } finally {

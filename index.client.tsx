@@ -22,10 +22,11 @@ import { AgentAsks, AskCard, AsksView, POLL_MS, useAsks, WorkspaceAskEntry } fro
 import { SettingsScreen } from "./client/SettingsScreen";
 import { setPlayAudio } from "./client/voice";
 import { combinedCount, countBadge, settlementText } from "./client/all-hosts";
-import { disposeHostStore, EveryHostContext, hostLabel, hostStore, useEveryHost } from "./client/every-host";
+import { disposeHostStore, EveryHostContext, hostLabel, hostStore, useConfirming, useEveryHost } from "./client/every-host";
 import { EVERY_HOST } from "./client/hosts-api";
 import { observeSnoozedWorkspaces, onSnoozedChange, snoozedWorkspaceIds, useSnoozedWorkspaceIds } from "./client/snoozed";
 import { listAsks, waitingByWorkspace, waitingCount, workspaceAsks } from "./shared/asks";
+import { onHost } from "./client/surface-host";
 import { createWorkspaceSummaries, type SummaryEntryProps } from "./client/summary";
 import { ASKS_MESSAGE, AsksMessageSchema, parseAsksMessage, type AsksMessage as AsksMessageData } from "./shared/messages";
 import { ASK_CARD, AskCardSchema, askCardFor, type AskCard as AskCardData } from "./shared/timeline";
@@ -158,7 +159,7 @@ function SidebarItem(props: PluginSidebarItemProps) {
  */
 function EveryHostSidebarItem({ theme, currentScreen, openScreen }: PluginSidebarItemProps) {
   const snapshot = useEveryHost();
-  const badge = countBadge(combinedCount(snapshot.hosts));
+  const badge = countBadge(combinedCount(snapshot.hosts, snapshot.awaiting));
   const color = attentionColor(theme);
   const trailing =
     badge.text || badge.warning || badge.loading ? (
@@ -181,7 +182,8 @@ function EveryHostSidebarItem({ theme, currentScreen, openScreen }: PluginSideba
 function OneHostSidebarItem({ theme, currentScreen, openScreen }: PluginSidebarItemProps) {
   const asks = useAsks();
   const snoozed = useSnoozedWorkspaceIds();
-  const waiting = waitingCount(asks.data?.asks ?? [], snoozed);
+  const confirming = useConfirming();
+  const waiting = waitingCount((asks.data?.asks ?? []).filter((ask) => !confirming(ask)), snoozed);
   return (
     <SidebarRow
       icon="MessageCircleQuestionMark"
@@ -233,7 +235,7 @@ function PillPopover(props: PluginButtonContentProps) {
 const asksPopover: Extract<PluginButtonBehavior, { kind: "popover" }> & { presentation: "side-panel" } = {
   kind: "popover",
   presentation: "side-panel",
-  Content: PillPopover,
+  Content: onHost(PillPopover),
 };
 
 /** The pill's face: how many asks in its workspace wait on you, hidden while none do. */
@@ -244,7 +246,7 @@ function pillFace(count: number): { label: string; visible: boolean } {
 /** A composer pill per agent whose workspace has asks waiting on you; pressing it shows them and a Refresh. */
 function contributePills(client: PluginClientContext): () => void {
   const pills = new Map<string, { workspaceId: string; pill: PluginButtonRegistration }>();
-  const summaries = createWorkspaceSummaries(client, OverviewAskEntry);
+  const summaries = createWorkspaceSummaries(client, onHost(OverviewAskEntry));
   const lifetime = new AbortController();
 
   const register = (agent: { id: string; workspaceId?: string | null }) => {
@@ -321,13 +323,13 @@ export default function contribute(client: PluginClientContext) {
     icon: "MessageCircleQuestionMark",
     context: "workspace",
     locations: ["workspace", "explorer"],
-    Component: WorkspacePanel,
+    Component: onHost(WorkspacePanel),
   });
   // With `getPluginRpc` the screen lists every host itself, so it needs no host picker. Older apps ignore the field,
   // but they never get it: they keep the picker and the one-host screen.
-  client.addScreen({ id: "asks", title: "Asks", Component: GlobalScreen, ...(EVERY_HOST && { hostPicker: false }) });
+  client.addScreen({ id: "asks", title: "Asks", Component: onHost(GlobalScreen), ...(EVERY_HOST && { hostPicker: false }) });
   client.addSettingsScreen({ id: "asks", title: "Settings", icon: "Settings", Component: SettingsScreen });
-  client.addSidebarHeaderItem({ id: "asks", title: "Asks", Component: SidebarItem });
+  client.addSidebarHeaderItem({ id: "asks", title: "Asks", Component: onHost(SidebarItem) });
   client.addCommandCenterItem({
     id: "open-asks",
     title: "Open asks for this workspace",
@@ -361,7 +363,7 @@ export default function contribute(client: PluginClientContext) {
       return data && { items: [{ type: "plugin", ...ASK_CARD, data }] };
     },
   });
-  client.addTimelineRenderer({ ...ASK_CARD, schema: AskCardSchema, Component: TimelineCard });
+  client.addTimelineRenderer({ ...ASK_CARD, schema: AskCardSchema, Component: onHost(TimelineCard) });
   // An [asks] message reads as what the human did; the agent still gets the instructions in its text.
   client.addTimelineTransformer({
     id: "asks-messages",

@@ -1,14 +1,16 @@
 import { useRpc } from "@getpaseo/plugin/client";
 import { focusManager } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
 import { actOnAsk, discussAsk, locateAsk, type Ask } from "../shared/asks";
 import { isCurrent, isLocking, sendFailure, type HostAsks, type SendFailure, type SendVerb, type UnknownOutcome } from "./all-hosts";
+import { answers } from "./answers";
 import { HostAsksStore, type FocusSource, type HostClients, type HostRpc, type HostsSnapshot } from "./host-store";
 import { askKey, hostOf, sendFor } from "./hosted";
-import { sendChange } from "./send-change";
+import { sendChange, type SendGuard } from "./send-change";
 import { getPaseoClient, getPluginRpc, useHosts } from "./hosts-api";
 import { followSnoozed } from "./snoozed";
+import { SurfaceHostContext, type SurfaceHost } from "./surface-host";
 
 /**
  * The every-host Asks screen's link to the hosts: one store per installation (module), shared by the sidebar count
@@ -49,7 +51,7 @@ function clients(): HostClients {
 }
 
 export function hostStore(): HostAsksStore {
-  store ??= new HostAsksStore(clients(), { focus: appFocus() });
+  store ??= new HostAsksStore(clients(), { focus: appFocus(), answers });
   return store;
 }
 
@@ -101,25 +103,47 @@ export function askName(ask: Pick<Ask, "id">): string {
 
 /** What an ask's card shows about its host: whether it can be answered now, and any unknown outcome on it. */
 export interface AskHostState {
-  /** Its host can't be read now: the ask is out of date and offers no actions. */
+  /** Every-host list only: its host can't be read now, so the ask is out of date and offers no actions. */
   stale: boolean;
-  label?: string;
+  label: string;
   unknown?: UnknownOutcome;
-  /** Answered from here; waiting for a read of its host that started afterwards before it can be answered again. */
+  /** Answered in this app; this copy of it waiting for a read of its host that started afterwards before it can be answered again. */
   confirming: boolean;
   /** Buttons and reply are off: out of date, an answer's outcome is still unknown, or one is being confirmed. */
   locked: boolean;
 }
 
 export function useAskHostState(ask: Ask): AskHostState {
+  const surface = useContext(SurfaceHostContext);
   const host = hostOf(ask);
   const snapshot = useSnapshot(host !== undefined);
-  if (!host) return { stale: false, confirming: false, locked: false };
-  const entry = hostEntry(snapshot, host.serverId);
-  const stale = !entry || !isCurrent(entry);
-  const unknown = snapshot.unknown.get(askKey(ask));
-  const confirming = snapshot.awaiting.has(askKey(ask));
-  return { stale, label: entry?.label ?? host.serverId, unknown, confirming, locked: stale || confirming || isLocking(unknown) };
+  const confirmingOf = useConfirming();
+  const entry = host && hostEntry(snapshot, host.serverId);
+  const stale = host !== undefined && (!entry || !isCurrent(entry));
+  const serverId = host?.serverId ?? surface.id;
+  const unknown = answers.unknownOf(serverId, ask);
+  const confirming = confirmingOf(ask);
+  return {
+    stale,
+    label: host ? (entry?.label ?? serverId) : surface.label,
+    unknown,
+    confirming,
+    locked: stale || confirming || isLocking(unknown),
+  };
+}
+
+/** Whether an ask was answered in this app and this copy of it is from before (`Answers.confirming`); kept live. */
+export function useConfirming(): (ask: Ask) => boolean {
+  const { id } = useContext(SurfaceHostContext);
+  const version = useSyncExternalStore(answers.subscribe, answers.getVersion);
+  // A new function per version, so what is computed from it is too.
+  return useCallback((ask: Ask) => answers.confirming(hostOf(ask)?.serverId ?? id, ask), [id, version]);
+}
+
+/** The host an ask is on: the one it was read from, else the surface's own. Keys its draft. */
+export function useAskServerId(ask: Ask): string {
+  const { id } = useContext(SurfaceHostContext);
+  return hostOf(ask)?.serverId ?? id;
 }
 
 /** Set by the every-host screen: an ask on it without a host is refused rather than sent to the selected host. */
@@ -144,42 +168,51 @@ export function useAskCalls() {
   const discuss = useRpc(discussAsk);
   const locate = useRpc(locateAsk);
   const everyHost = useContext(EveryHostContext);
-  return useMemo(
-    () => ({
+  const { id, label } = useContext(SurfaceHostContext);
+  return useMemo(() => {
+    const surface = { id, label };
+    return {
       act: (ask: Ask, input: Omit<Parameters<typeof act>[0], "workspaceId" | "id">) =>
         guarded(
+          surface,
           ask,
           input,
           () => callHost(ask, everyHost, actOnAsk, act, { ...input, workspaceId: ask.workspaceId, id: ask.id }) as ReturnType<typeof act>,
         ),
       discuss: (ask: Ask, note?: string) =>
         guarded(
+          surface,
           ask,
           { verb: "discuss", note },
           () => callHost(ask, everyHost, discussAsk, discuss, { workspaceId: ask.workspaceId, id: ask.id, note }) as ReturnType<typeof discuss>,
         ),
       locate: (ask: Ask) =>
         callHost(ask, everyHost, locateAsk, locate, { workspaceId: ask.workspaceId, id: ask.id }) as ReturnType<typeof locate>,
-    }),
-    [act, discuss, locate, everyHost],
-  );
+      /** How a failed call reads: it names the ask's host and says whether the outcome is unknown. */
+      failure: (ask: Ask, error: unknown): SendFailure => {
+        const host = hostOf(ask);
+        return host ? sendFailure(error, hostLabel(host.serverId)) : sendFailure(error, label, "useRpc");
+      },
+    };
+  }, [act, discuss, locate, everyHost, id, label]);
 }
 
-/** `sendChange` for an ask from another host; asks without a host go straight through and never create the store. */
-function guarded<T>(ask: Ask, answer: { verb: SendVerb; actionId?: string; note?: string }, send: () => Promise<T>): Promise<T> {
+/**
+ * `sendChange` against the app's one set of answers: through the store for an ask it read from a named host, which
+ * also refuses while that host can't be read, else for the surface's own host, where `useRpc` sends it.
+ */
+function guarded<T>(
+  surface: SurfaceHost,
+  ask: Ask,
+  answer: { verb: SendVerb; actionId?: string; note?: string },
+  send: () => Promise<T>,
+): Promise<T> {
   const host = hostOf(ask);
-  return host ? sendChange(hostStore(), hostLabel(host.serverId), ask, answer, send) : send();
-}
-
-/** How a failed call reads; for an ask from another host it names that host and says whether the outcome is unknown. */
-export function failureOf(ask: Ask, error: unknown): SendFailure {
-  const host = hostOf(ask);
-  if (!host) return { unknown: false, message: error instanceof Error ? error.message : String(error) };
-  return sendFailure(error, hostLabel(host.serverId), shownHostLabel(ask) !== undefined);
-}
-
-/** After an answer lands on another host, read that host again now rather than on its next event or poll. */
-export function refreshHostOf(ask: Ask): void {
-  const host = hostOf(ask);
-  if (host) store?.refresh(host.serverId);
+  if (host) return sendChange(hostStore(), hostLabel(host.serverId), ask, answer, send);
+  const own: SendGuard = {
+    guardSend: (target, verb) => answers.guard(surface.id, surface.label, target, verb),
+    sent: (target, verb) => answers.sent(surface.id, target, verb),
+    markUnknown: (target, unknown) => answers.markUnknown(surface.id, target, unknown),
+  };
+  return sendChange(own, surface.label, ask, answer, send, "useRpc");
 }

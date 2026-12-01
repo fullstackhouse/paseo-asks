@@ -1,11 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { Ask } from "../shared/asks";
 import { hostNotices, isCurrent, noticeText, unknownHosts, type HostNotice } from "./all-hosts";
 import { asksChanged } from "./changes";
-import { hostStore, useEveryHost } from "./every-host";
+import { useConfirming, useEveryHost } from "./every-host";
 import { askKey, hostOf, workspaceKey } from "./hosted";
-import { stillHidden } from "./deck";
 import { EVERY_HOST } from "./hosts-api";
 import { useAsks } from "./asks-query";
 import { useSnoozedWorkspaceIds } from "./snoozed";
@@ -17,8 +16,6 @@ export interface ScreenAsks {
   /** Only when nothing can be shown: one host, and its read failed. */
   error?: string;
   asks: Ask[];
-  /** When the ask's host was last read; changes with every read of that host. */
-  readAtOf(ask: Ask): number;
   workspaceName(ask: Ask): string;
   /** `snoozeKey`s of snoozed workspaces. */
   snoozed: ReadonlySet<string>;
@@ -27,26 +24,27 @@ export interface ScreenAsks {
   notices: HostNotice[];
   /** Hosts whose asks aren't known now; while any are, no view may say nothing waits. */
   unknown: string[];
-  /** Every host: answered asks waiting for a fresh read of their host (the store's lock); they leave Needs you. */
-  awaiting?: ReadonlySet<string>;
+  /** Answered asks (`askKey`) waiting for a fresh read of their host; they leave Needs you. */
+  awaiting: ReadonlySet<string>;
 }
 
 function useOneHost(): ScreenAsks {
   const asks = useAsks();
   const snoozed = useSnoozedWorkspaceIds();
+  const confirming = useConfirming();
   return useMemo(
     () => ({
       pending: asks.isPending,
       error: asks.isError ? asks.error.message : undefined,
       asks: asks.data?.asks ?? [],
-      readAtOf: () => asks.dataUpdatedAt,
       workspaceName: (ask: Ask) => asks.data?.workspaceNames?.[ask.workspaceId] ?? ask.workspaceId,
       snoozed,
       stale: () => false,
       notices: [],
       unknown: [],
+      awaiting: new Set((asks.data?.asks ?? []).filter(confirming).map(askKey)),
     }),
-    [asks.isPending, asks.isError, asks.error, asks.data, asks.dataUpdatedAt, snoozed],
+    [asks.isPending, asks.isError, asks.error, asks.data, snoozed, confirming],
   );
 }
 
@@ -63,10 +61,6 @@ function useAllHosts(): ScreenAsks {
       pending: only !== undefined && only.asks === undefined && only.problem?.kind === "loading",
       error: only && only.asks === undefined && only.problem && only.problem.kind !== "loading" ? noticeText(only) : undefined,
       asks,
-      readAtOf: (ask: Ask) => {
-        const host = hostOf(ask);
-        return (host && byId.get(host.serverId)?.readAt) ?? 0;
-      },
       workspaceName: (ask: Ask) => {
         const host = hostOf(ask);
         return (host && byId.get(host.serverId)?.workspaceNames[ask.workspaceId]) ?? ask.workspaceId;
@@ -87,20 +81,8 @@ function useAllHosts(): ScreenAsks {
 /** The Asks screen's asks: every host where the app can reach them (`EVERY_HOST`), else the selected host. */
 export const useScreenAsks: () => ScreenAsks = EVERY_HOST ? useAllHosts : useOneHost;
 
-/** Asks answered on this screen, hidden until their host is read again; `hide` adds one. */
-export function useAnswered(asks: ScreenAsks): [ReadonlySet<string>, (ask: Ask) => void] {
-  const [answered, setAnswered] = useState<ReadonlyMap<string, number>>(new Map());
-  // Every host: the store's lock is the one source; an older read can't bring an answered ask back.
-  if (asks.awaiting) return [asks.awaiting, () => undefined];
-  const hidden = stillHidden(answered, asks.asks, asks.readAtOf);
-  const hide = (ask: Ask) => setAnswered((current) => new Map([...current, [askKey(ask), asks.readAtOf(ask)]]));
-  return [hidden, hide];
-}
-
-/** After an answer on the screen: re-read where it went, and tell this installation's other views. */
-export function afterAnswer(ask: Ask, queryClient: ReturnType<typeof useQueryClient>): void {
-  const host = hostOf(ask);
-  if (host) hostStore().refresh(host.serverId);
+/** After an answer: re-read this installation's views. The host store reads the ask's host itself (`onOutdated`). */
+export function afterAnswer(queryClient: ReturnType<typeof useQueryClient>): void {
   void queryClient.invalidateQueries({ queryKey: ["asks"] });
   asksChanged();
 }
