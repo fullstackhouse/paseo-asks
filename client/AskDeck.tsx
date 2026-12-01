@@ -1,12 +1,12 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { usePaseo, useRpc } from "@getpaseo/plugin/client";
+import { usePaseo } from "@getpaseo/plugin/client";
 import { Icon, ScrollView, useToast } from "@getpaseo/plugin/client/react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, Text, View } from "react-native";
-import { actOnAsk, type Ask } from "../shared/asks";
+import type { Ask } from "../shared/asks";
 import { spokenText } from "../shared/spoken";
-import { asksChanged } from "./changes";
+import { emptyText } from "./all-hosts";
 import {
   AskDetailBody,
   Button,
@@ -16,13 +16,14 @@ import {
   age,
   makeStyles,
   useAnswer,
-  useAsks,
   type Styles,
 } from "./AsksView";
 import { askKey, deckOrder, laterKeys, putOff, readKey, releasedSwipe, swipeAction, withHeld } from "./deck";
+import { failureOf, hostStore, useAskCalls } from "./every-host";
+import { AskIdText, HostNotices, hostSuffix } from "./host-label";
 import type { OpenAgent } from "./navigation";
 import { askQueue } from "./queue";
-import { useSnoozedWorkspaceIds } from "./snoozed";
+import { afterAnswer, useAnswered, useScreenAsks } from "./screen-asks";
 import { useUndoToast } from "./undo";
 import { readAloud, useBlockPanelSwipes, useDictation } from "./voice";
 
@@ -38,33 +39,39 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   const { theme, compact, openAgent, onShowList } = props;
   const styles = useMemo(() => makeStyles(theme, compact), [theme, compact]);
   const deckStyles = useMemo(() => makeDeckStyles(theme, compact), [theme, compact]);
-  const asks = useAsks();
-  const snoozed = useSnoozedWorkspaceIds();
+  const asks = useScreenAsks();
   // A card swipe would otherwise open the app's sidebar or side panel on a phone.
   useBlockPanelSwipes?.(true);
   // Bumped when an ask is put off, which reorders the deck.
   const [, setPutOffCount] = useState(0);
-  // Answered asks stay hidden until the next read moves them out of the queue (or Undo brings them back).
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => setHidden(new Set()), [asks.dataUpdatedAt]);
+  // Answered asks stay hidden until their host's next read moves them out of the queue (or Undo brings them back).
+  const [hidden, hide] = useAnswered(asks);
   // The ask you replied to by voice stays up while its agent answers.
   const [held, setHeld] = useState<string | null>(null);
-  const queue = askQueue(asks.data?.asks ?? [], snoozed).needs_you;
-  const deck = withHeld(deckOrder(queue, laterKeys(), hidden), asks.data?.asks ?? [], held);
+  // Needs you leaves out asks from hosts that can't be read now: a card you can't answer, or one read aloud out of date.
+  const queue = askQueue(asks.asks, asks.snoozed, asks.stale).needs_you;
+  const deck = withHeld(
+    deckOrder(queue, laterKeys(), hidden),
+    asks.asks.filter((ask) => !asks.stale(ask)),
+    held,
+  );
+  const unsure = asks.unknown.length > 0;
   const [reading, setReading] = useState(readingAloud);
   useReadAloud(reading ? deck[0] : undefined, () => {
     readingAloud = false;
     setReading(false);
   });
 
-  if (asks.isPending) return <Message styles={styles} text="Loading asks…" />;
-  if (asks.isError) return <Message styles={styles} text={`Could not load asks: ${asks.error.message}`} danger />;
+  if (asks.pending) return <Message styles={styles} text="Loading asks…" />;
+  if (asks.error) return <Message styles={styles} text={`Could not load asks: ${asks.error}`} danger />;
 
   const [top, next] = deck;
   return (
     <View style={[styles.screen, deckStyles.screen]}>
       <View style={deckStyles.header}>
-        <Text style={deckStyles.count}>{deck.length === 0 ? "Nothing waiting" : `${deck.length} waiting on you`}</Text>
+        <Text style={deckStyles.count}>
+          {deck.length > 0 ? `${deck.length} waiting on you` : unsure ? "Not all hosts answered" : "Nothing waiting"}
+        </Text>
         <Pressable
           accessibilityRole="switch"
           accessibilityLabel="Read cards aloud"
@@ -83,13 +90,18 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
           <Text style={styles.muted}>List</Text>
         </Pressable>
       </View>
+      {asks.notices.length > 0 && (
+        <View style={deckStyles.notices}>
+          <HostNotices notices={asks.notices} theme={theme} />
+        </View>
+      )}
       {top ? (
         <View style={deckStyles.stack}>
           {next && <View style={[deckStyles.card, deckStyles.behind]} />}
           <DeckCard
             key={askKey(top)}
             ask={top}
-            workspaceName={asks.data.workspaceNames?.[top.workspaceId] ?? top.workspaceId}
+            workspaceName={asks.workspaceName(top)}
             single={deck.length === 1}
             waiting={askKey(top) === held && top.status !== "open"}
             styles={styles}
@@ -103,15 +115,17 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
             }}
             onAnswered={() => {
               if (askKey(top) === held) setHeld(null);
-              setHidden((keys) => new Set([...keys, askKey(top)]));
+              hide(top);
             }}
             onSpokenReply={() => setHeld(askKey(top))}
           />
         </View>
       ) : (
         <View style={deckStyles.empty}>
-          <Icon name="Check" size={28} color={theme.colors.statusSuccess} />
-          <Text style={deckStyles.emptyText}>Nothing waiting on you.</Text>
+          {!unsure && <Icon name="Check" size={28} color={theme.colors.statusSuccess} />}
+          <Text style={[deckStyles.emptyText, unsure && deckStyles.emptyUnsure]}>
+            {emptyText("Nothing waiting on you.", "No asks for you from the hosts that answered.", asks.unknown)}
+          </Text>
           <Button styles={styles} label="Show all asks" onPress={onShowList} />
         </View>
       )}
@@ -162,7 +176,7 @@ function DeckCard(props: {
     );
   const pressSwipe = () => {
     const { swipe: action, answer: current } = latest.current;
-    if (!action || current.mutation.isPending) return springBack();
+    if (!action || current.mutation.isPending || current.locked) return springBack();
     flyOut(1, () => current.mutation.mutate({ verb: "action", actionId: action.id }, { onError: springBack }));
   };
   // The last card comes straight back as the top card, so it slides back in.
@@ -210,11 +224,13 @@ function DeckCard(props: {
             <Text style={deckStyles.metaText} numberOfLines={1}>
               {workspaceName}
             </Text>
-            <Text style={styles.id}>{ask.id}</Text>
+            <AskIdText ask={ask} style={styles.id} />
             <Text style={styles.age}>{age(ask.updatedAt)}</Text>
             {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
           </View>
-          <Text style={deckStyles.title}>{ask.title}</Text>
+          <Text accessibilityLabel={`${ask.title}${hostSuffix(ask)}`} style={deckStyles.title}>
+            {ask.title}
+          </Text>
         </View>
         <ScrollView style={deckStyles.body} contentContainerStyle={deckStyles.bodyContent}>
           {/* A wide table or code block keeps sideways drags for its own scrolling; a swipe elsewhere moves the card. */}
@@ -252,6 +268,7 @@ function DeckCard(props: {
             deckStyles={deckStyles}
             onHeard={setHeard}
             onSent={props.onSpokenReply}
+            locked={answer.locked}
           />
         )}
       </View>
@@ -302,17 +319,19 @@ function MicButton(props: {
   deckStyles: DeckStyles;
   onHeard(text: string | null): void;
   onSent(): void;
+  /** Out of date, or an earlier answer's outcome is unknown. */
+  locked: boolean;
 }) {
   const { ask, theme, styles, deckStyles, onHeard } = props;
   const dictation = useDictation!();
-  const act = useRpc(actOnAsk);
+  const calls = useAskCalls();
   const undoToast = useUndoToast();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [sending, setSending] = useState(false);
   const fail = (error: unknown) => toast.error(error instanceof Error ? error.message : String(error));
   const recording = dictation.status === "starting" || dictation.status === "recording";
-  const busy = sending || dictation.status === "transcribing";
+  const busy = sending || dictation.status === "transcribing" || (props.locked && !recording);
 
   useEffect(() => {
     onHeard(recording || dictation.status === "transcribing" ? dictation.partialText || "Listening…" : null);
@@ -334,11 +353,18 @@ function MicButton(props: {
       const note = (await dictation.stop())?.trim();
       if (!note) return void toast.show("Didn't catch that.");
       setSending(true);
-      const { notified } = await act({ workspaceId: ask.workspaceId, id: ask.id, verb: "reply", note, spoken: true });
-      undoToast(ask, "reply", { note, notified });
+      let result;
+      try {
+        result = await calls.act(ask, { verb: "reply", note, spoken: true });
+      } catch (error) {
+        const failure = failureOf(ask, error);
+        if (!failure.unknown) return void toast.error(failure.message);
+        hostStore().markUnknown(ask, "reply", note);
+        return void toast.show(`${failure.message} You said: “${note}”`, { variant: "warning" });
+      }
+      undoToast(ask, "reply", { note, notified: result.notified, after: result.ask });
       props.onSent();
-      void queryClient.invalidateQueries({ queryKey: ["asks"] });
-      asksChanged();
+      afterAnswer(ask, queryClient);
     } catch (error) {
       fail(error);
     } finally {
@@ -434,5 +460,7 @@ function makeDeckStyles(theme: PluginTheme, compact: boolean) {
     readToggle: { marginLeft: "auto" as const },
     empty: { flex: 1, alignItems: "center" as const, justifyContent: "center" as const, gap: 12 },
     emptyText: { color: colors.foreground, fontSize: 16 },
+    emptyUnsure: { color: colors.foregroundMuted, fontSize: 14, textAlign: "center" as const, maxWidth: 360 },
+    notices: { width: "100%" as const, maxWidth: 560, alignSelf: "center" as const },
   };
 }

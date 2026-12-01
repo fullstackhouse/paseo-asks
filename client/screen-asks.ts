@@ -1,0 +1,101 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import type { Ask } from "../shared/asks";
+import { hostNotices, isCurrent, noticeText, unknownHosts, type HostNotice } from "./all-hosts";
+import { asksChanged } from "./changes";
+import { hostStore, useEveryHost } from "./every-host";
+import { askKey, hostOf, workspaceKey } from "./hosted";
+import { stillHidden } from "./deck";
+import { EVERY_HOST } from "./hosts-api";
+import { useAsks } from "./asks-query";
+import { useSnoozedWorkspaceIds } from "./snoozed";
+
+/** What the Asks screen (list, split view, card deck) shows, from one host or from every host. */
+export interface ScreenAsks {
+  /** Only before anything can be shown: one host, not read yet. Several hosts show each as it arrives. */
+  pending: boolean;
+  /** Only when nothing can be shown: one host, and its read failed. */
+  error?: string;
+  asks: Ask[];
+  /** When the ask's host was last read; changes with every read of that host. */
+  readAtOf(ask: Ask): number;
+  workspaceName(ask: Ask): string;
+  /** `snoozeKey`s of snoozed workspaces. */
+  snoozed: ReadonlySet<string>;
+  /** The ask's host can't be read now: shown out of date, without actions. */
+  stale(ask: Ask): boolean;
+  notices: HostNotice[];
+  /** Hosts whose asks aren't known now; while any are, no view may say nothing waits. */
+  unknown: string[];
+}
+
+function useOneHost(): ScreenAsks {
+  const asks = useAsks();
+  const snoozed = useSnoozedWorkspaceIds();
+  return useMemo(
+    () => ({
+      pending: asks.isPending,
+      error: asks.isError ? asks.error.message : undefined,
+      asks: asks.data?.asks ?? [],
+      readAtOf: () => asks.dataUpdatedAt,
+      workspaceName: (ask: Ask) => asks.data?.workspaceNames?.[ask.workspaceId] ?? ask.workspaceId,
+      snoozed,
+      stale: () => false,
+      notices: [],
+      unknown: [],
+    }),
+    [asks.isPending, asks.isError, asks.error, asks.data, asks.dataUpdatedAt, snoozed],
+  );
+}
+
+function useAllHosts(): ScreenAsks {
+  const snapshot = useEveryHost();
+  return useMemo(() => {
+    const { hosts } = snapshot;
+    const byId = new Map(hosts.map((host) => [host.serverId, host]));
+    const only = hosts.length === 1 ? hosts[0] : undefined;
+    const asks = hosts.flatMap((host) => host.asks ?? []);
+    const snoozed = new Set(hosts.flatMap((host) => [...host.snoozed].map((id) => workspaceKey(host.serverId, id))));
+    return {
+      // One host looks as it did: "Loading asks…", then its asks or "Could not load asks: …".
+      pending: only !== undefined && only.asks === undefined && only.problem?.kind === "loading",
+      error: only && only.asks === undefined && only.problem && only.problem.kind !== "loading" ? noticeText(only) : undefined,
+      asks,
+      readAtOf: (ask: Ask) => {
+        const host = hostOf(ask);
+        return (host && byId.get(host.serverId)?.readAt) ?? 0;
+      },
+      workspaceName: (ask: Ask) => {
+        const host = hostOf(ask);
+        return (host && byId.get(host.serverId)?.workspaceNames[ask.workspaceId]) ?? ask.workspaceId;
+      },
+      snoozed,
+      stale: (ask: Ask) => {
+        const host = hostOf(ask);
+        const entry = host && byId.get(host.serverId);
+        return !entry || !isCurrent(entry);
+      },
+      notices: only && only.asks === undefined ? [] : hostNotices(hosts),
+      unknown: unknownHosts(hosts),
+    };
+  }, [snapshot]);
+}
+
+/** The Asks screen's asks: every host where the app can reach them (`EVERY_HOST`), else the selected host. */
+export const useScreenAsks: () => ScreenAsks = EVERY_HOST ? useAllHosts : useOneHost;
+
+/** Asks answered on this screen, hidden until their host is read again; `hide` adds one. */
+export function useAnswered(asks: ScreenAsks): [ReadonlySet<string>, (ask: Ask) => void] {
+  const [answered, setAnswered] = useState<ReadonlyMap<string, number>>(new Map());
+  const hidden = stillHidden(answered, asks.asks, asks.readAtOf);
+  const hide = (ask: Ask) => setAnswered((current) => new Map([...current, [askKey(ask), asks.readAtOf(ask)]]));
+  return [hidden, hide];
+}
+
+/** After an answer on the screen: re-read where it went, and tell this installation's other views. */
+export function afterAnswer(ask: Ask, queryClient: ReturnType<typeof useQueryClient>): void {
+  const host = hostOf(ask);
+  if (host) hostStore().refresh(host.serverId);
+  void queryClient.invalidateQueries({ queryKey: ["asks"] });
+  asksChanged();
+}

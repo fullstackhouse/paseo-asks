@@ -1,8 +1,7 @@
 import type { Action, Ask } from "../shared/asks";
+import { askKey } from "./hosted";
 
-export function askKey(ask: Pick<Ask, "workspaceId" | "id">): string {
-  return `${ask.workspaceId}/${ask.id}`;
-}
+export { askKey };
 
 /**
  * Asks swiped away as "later", oldest swipe first. Kept for the plugin's lifetime like reply drafts, so leaving the
@@ -35,6 +34,24 @@ export function deckOrder(queue: readonly Ask[], putOffKeys: readonly string[], 
   const fresh = shown.filter((ask) => !rank.has(askKey(ask)));
   const deferred = shown.filter((ask) => rank.has(askKey(ask))).sort((a, b) => rank.get(askKey(a))! - rank.get(askKey(b))!);
   return [...fresh, ...deferred];
+}
+
+/**
+ * Answered asks leave the queue at once and stay out until their own host is read again, which moves them out for good
+ * (or Undo brings them back). `answered` maps `askKey` to that host's read time when the ask was answered; with several
+ * hosts, another host's read must not bring it back.
+ */
+export function stillHidden(
+  answered: ReadonlyMap<string, number>,
+  asks: readonly Ask[],
+  readAtOf: (ask: Ask) => number,
+): ReadonlySet<string> {
+  const hidden = new Set<string>();
+  for (const ask of asks) {
+    const key = askKey(ask);
+    if (answered.get(key) === readAtOf(ask)) hidden.add(key);
+  }
+  return hidden;
 }
 
 /** What swiping right presses: the ask's recommended button, unless that only opens a link. */

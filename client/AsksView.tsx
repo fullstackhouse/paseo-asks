@@ -1,7 +1,7 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useAgent, useRpc, useSettings } from "@getpaseo/plugin/client";
 import { Icon, ScrollView, TextInput, useToast } from "@getpaseo/plugin/client/react-native";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   useContext,
   useEffect,
@@ -13,17 +13,15 @@ import {
   type Ref,
 } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
-import { asksChanged, onAsksChanged } from "./changes";
+import { emptyText, settlementText } from "./all-hosts";
+import { useAsks } from "./asks-query";
+import { asksChanged } from "./changes";
 import { useDraft } from "./drafts";
 import { MoreMenu, type MenuEntry } from "./menu";
 import type { OpenAgent } from "./navigation";
 import {
-  actOnAsk,
   awaitsYou,
-  discussAsk,
   discussionTitle,
-  listAsks,
-  locateAsk,
   prLinkOf,
   prPreviewOf,
   refreshAsks,
@@ -43,10 +41,13 @@ import { openLink } from "./open-link";
 import { useRevealInScroll } from "./reveal";
 import { askQueue, nextWaitingAsk, type QueueFilter } from "./queue";
 import { askKey } from "./deck";
-import { useSnoozedWorkspaceIds } from "./snoozed";
+import { askName, failureOf, hostStore, useAskCalls, useAskHostState } from "./every-host";
+import { hostOf, snoozeKey } from "./hosted";
+import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
+import { afterAnswer, useScreenAsks } from "./screen-asks";
 import { useUndoToast } from "./undo";
 
-export const POLL_MS = 4000;
+export { POLL_MS, useAsks } from "./asks-query";
 
 export const KIND_ICONS: Record<Ask["kind"], string> = {
   decision: "Split",
@@ -69,55 +70,63 @@ interface ViewProps {
   onShowCards?: () => void;
 }
 
-export function useAsks(workspaceId?: string, includeClosed = false) {
-  const list = useRpc(listAsks);
-  const queryClient = useQueryClient();
-  // A change pushed by the server or made in another view re-reads now; the poll is the backstop.
-  useEffect(() => onAsksChanged(() => void queryClient.invalidateQueries({ queryKey: ["asks"] })), [queryClient]);
-  return useQuery({
-    queryKey: ["asks", workspaceId ?? "*", includeClosed ? "all" : "open"],
-    queryFn: () => list({ workspaceId, includeClosed }),
-    refetchInterval: POLL_MS,
-  });
-}
-
 export function AsksView(props: ViewProps) {
   return props.workspaceId ? <WorkspaceAsks {...props} /> : <MainAsks {...props} />;
 }
 
-export const FILTERS: { id: QueueFilter; label: string; description: string; empty: string }[] = [
+export const FILTERS: {
+  id: QueueFilter;
+  label: string;
+  description: string;
+  empty: string;
+  /** The empty text while some host's asks aren't known: it must not say nothing waits. */
+  emptyFromAnswered: string;
+}[] = [
   {
     id: "needs_you",
     label: "Needs you",
     description: "Decisions and actions waiting on you.",
     empty: "Nothing waiting on you. In-progress work and other asks are in their own views.",
+    emptyFromAnswered: "No asks for you from the hosts that answered.",
   },
   {
     id: "in_progress",
     label: "In progress",
     description: "Work agents are already handling.",
     empty: "No asks in progress.",
+    emptyFromAnswered: "No asks in progress on the hosts that answered.",
   },
   {
     id: "other",
     label: "Other",
     description: "Asks from snoozed workspaces or linked to merged or closed PRs.",
     empty: "No other open asks.",
+    emptyFromAnswered: "No other open asks on the hosts that answered.",
   },
 ];
 
+/** A filter's empty text, which says what isn't known while any host can't be read. */
+export function filterEmpty(filter: QueueFilter, unknown: readonly string[]): string {
+  const item = FILTERS.find((candidate) => candidate.id === filter)!;
+  return emptyText(item.empty, item.emptyFromAnswered, unknown);
+}
+
+/** Other's description, with the hosts that can't be read now when there are any. */
+export function filterDescription(filter: QueueFilter, unknown: readonly string[]): string {
+  const item = FILTERS.find((candidate) => candidate.id === filter)!;
+  return filter === "other" && unknown.length > 0 ? `${item.description} Also out-of-date asks from hosts that can't be read now.` : item.description;
+}
+
 function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
   const styles = useMemo(() => makeStyles(theme, compact), [theme, compact]);
-  const asks = useAsks();
-  const snoozed = useSnoozedWorkspaceIds();
+  const asks = useScreenAsks();
+  const snoozed = asks.snoozed;
   const [filter, setFilter] = useState<QueueFilter>("needs_you");
-  const queue = useMemo(() => askQueue(asks.data?.asks ?? [], snoozed), [asks.data, snoozed]);
+  const queue = useMemo(() => askQueue(asks.asks, snoozed, asks.stale), [asks.asks, snoozed, asks.stale]);
   const open = useOpenAsk(queue[filter]);
-  const selected = FILTERS.find((item) => item.id === filter)!;
 
-  if (asks.isPending) return <Message styles={styles} text="Loading asks…" />;
-  if (asks.isError)
-    return <Message styles={styles} text={`Could not load asks: ${asks.error.message}`} danger />;
+  if (asks.pending) return <Message styles={styles} text="Loading asks…" />;
+  if (asks.error) return <Message styles={styles} text={`Could not load asks: ${asks.error}`} danger />;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.queueContent}>
@@ -143,15 +152,16 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
             </Pressable>
           )}
         </QueueFilters>
-        <Text style={styles.queueDescription}>{selected.description}</Text>
+        <HostNotices notices={asks.notices} theme={theme} />
+        <Text style={styles.queueDescription}>{filterDescription(filter, asks.unknown)}</Text>
         {queue[filter].length === 0 ? (
           <View style={styles.queueEmpty}>
             <Icon
-              name={filter === "needs_you" ? "Check" : "MessageCircleQuestionMark"}
+              name={filter === "needs_you" && asks.unknown.length === 0 ? "Check" : "MessageCircleQuestionMark"}
               size={20}
               color={theme.colors.foregroundMuted}
             />
-            <Text style={styles.queueEmptyText}>{selected.empty}</Text>
+            <Text style={styles.queueEmptyText}>{filterEmpty(filter, asks.unknown)}</Text>
           </View>
         ) : (
           <View style={styles.queueList}>
@@ -159,8 +169,9 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
               <QueueRow
                 key={askKey(ask)}
                 ask={ask}
-                workspaceName={asks.data.workspaceNames?.[ask.workspaceId] ?? ask.workspaceId}
-                snoozed={snoozed.has(ask.workspaceId)}
+                workspaceName={asks.workspaceName(ask)}
+                snoozed={snoozed.has(snoozeKey(ask))}
+                stale={asks.stale(ask)}
                 styles={styles}
                 theme={theme}
                 {...open.rowProps(ask)}
@@ -207,6 +218,7 @@ function QueueRow(props: {
   ask: Ask;
   workspaceName: string;
   snoozed: boolean;
+  stale: boolean;
   styles: Styles;
   theme: PluginTheme;
   expanded: boolean;
@@ -215,14 +227,14 @@ function QueueRow(props: {
   onAnswered?(): boolean | void;
   openAgent?: OpenAgent;
 }) {
-  const { ask, workspaceName, snoozed, styles, theme, expanded } = props;
+  const { ask, workspaceName, snoozed, stale, styles, theme, expanded } = props;
   const [hovered, setHovered] = useState(false);
   const onAnswered = useFoldInPlace(props.onAnswered, props.reveal);
   return (
     <View ref={onAnswered.ref} style={styles.queueItem}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${ask.title}, ${workspaceName}`}
+        accessibilityLabel={`${ask.title}, ${workspaceName}${hostSuffix(ask)}`}
         accessibilityHint="Show details and actions"
         accessibilityState={{ expanded }}
         onPress={props.onToggle}
@@ -242,10 +254,11 @@ function QueueRow(props: {
             <Text style={styles.queueWorkspace} numberOfLines={1}>
               {workspaceName}
             </Text>
-            <Text style={styles.id}>{ask.id}</Text>
+            <AskIdText ask={ask} style={styles.id} />
             <Text style={styles.age}>{age(ask.updatedAt)}</Text>
             {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
             {snoozed && <Text style={styles.age}>Snoozed</Text>}
+            {stale && <OutOfDate style={styles.orphaned} />}
             {ask.orphaned && <Text style={styles.orphaned}>Agent archived</Text>}
           </View>
         </View>
@@ -709,8 +722,7 @@ function InProgressDetail({
   onTakenBack(): void;
   openAgent?: OpenAgent;
 }) {
-  const act = useRpc(actOnAsk);
-  const locate = useRpc(locateAsk);
+  const calls = useAskCalls();
   const openPr = useContext(OpenPrContext);
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -718,14 +730,20 @@ function InProgressDetail({
   const [bodyHeight, setBodyHeight] = useState(0);
   const undoToast = useUndoToast();
   const mutation = useMutation({
-    mutationFn: (verb: "reopen" | "remind") => act({ workspaceId: ask.workspaceId, id: ask.id, verb }),
-    onSuccess: ({ notified }, verb) => {
+    mutationFn: (verb: "reopen" | "remind") => calls.act(ask, { verb }),
+    // An answer is sent once: a retry could act twice.
+    retry: false,
+    onSuccess: ({ notified, ask: after }, verb) => {
       if (verb === "reopen") onTakenBack();
-      undoToast(ask, verb, { notified });
-      void queryClient.invalidateQueries({ queryKey: ["asks"] });
-      asksChanged();
+      undoToast(ask, verb, { notified, after });
+      afterAnswer(ask, queryClient);
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : String(error)),
+    onError: (error, verb) => {
+      const failure = failureOf(ask, error);
+      if (!failure.unknown) return toast.error(failure.message);
+      hostStore().markUnknown(ask, verb);
+      toast.show(failure.message, { variant: "warning" });
+    },
   });
   // Reminded until the owner changes the ask: a remind does not touch `updatedAt`, the owner's next update does.
   const reminded = ask.remindedAt && ask.remindedAt >= ask.updatedAt ? ask.remindedAt : undefined;
@@ -795,9 +813,9 @@ function InProgressDetail({
             styles={styles}
             label="Show in chat"
             onPress={() =>
-              void locate({ workspaceId: ask.workspaceId, id: ask.id }).then(
-                ({ agentId, position }) => openAgent(agentId, position),
-                () => openAgent(ask.ownerAgentId),
+              void calls.locate(ask).then(
+                ({ agentId, position }) => openAgent(agentId, position, hostOf(ask)?.serverId),
+                () => openAgent(ask.ownerAgentId, undefined, hostOf(ask)?.serverId),
               )
             }
           />
@@ -875,24 +893,34 @@ export type Answer = ReturnType<typeof useAnswer>;
  * Shared by the ask's detail and the card deck's swipe, so both send the same thing.
  */
 export function useAnswer(ask: Ask, onAnswered?: () => void) {
-  const act = useRpc(actOnAsk);
+  const calls = useAskCalls();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [note, setNote] = useDraft(ask.workspaceId, ask.id);
+  const [note, setNote] = useDraft(ask.workspaceId, ask.id, hostOf(ask)?.serverId);
   const undoToast = useUndoToast();
+  const host = useAskHostState(ask);
   const mutation = useMutation({
     mutationFn: (input: { verb: "action" | "done" | "drop" | "reply"; actionId?: string }) =>
-      act({ workspaceId: ask.workspaceId, id: ask.id, note, ...input }),
-    onSuccess: ({ notified }, { verb, actionId }) => {
-      undoToast(ask, verb, { actionId, note, notified });
+      calls.act(ask, { note, ...input }),
+    // An answer is sent once: a retry could act twice.
+    retry: false,
+    onSuccess: ({ notified, ask: after }, { verb, actionId }) => {
+      undoToast(ask, verb, { actionId, note, notified, after });
       setNote("");
       onAnswered?.();
-      void queryClient.invalidateQueries({ queryKey: ["asks"] });
-      asksChanged();
+      afterAnswer(ask, queryClient);
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : String(error)),
+    onError: (error, { verb }) => {
+      const failure = failureOf(ask, error);
+      if (!failure.unknown) return toast.error(failure.message);
+      // It may have run there: keep the text, turn the buttons off, and settle it by reading the ask again.
+      hostStore().markUnknown(ask, verb, note || undefined);
+      toast.show(failure.message, { variant: "warning" });
+    },
   });
-  return { note, setNote, mutation };
+  /** Out of date, or an earlier answer's outcome is still unknown: nothing may be sent. */
+  const locked = host.locked;
+  return { note, setNote, mutation, locked, host };
 }
 
 function AskDetail(props: Omit<AskDetailProps, "answer"> & { onAnswered?(): void }) {
@@ -942,25 +970,27 @@ export function AskDetailBody({
   // Once the field scrolls, keep the send button clear of its scrollbar. Paseo styles web scrollbars
   // `thin` (11px in Chromium); native scrollbars overlay the text, so the button stays put there.
   const sendRight = Platform.OS === "web" && inputOverflow === undefined ? 15 : 4;
-  const startDiscussion = useRpc(discussAsk);
+  const calls = useAskCalls();
+  // Agent ids belong to a host: an ask from another host opens its agents there.
+  const serverId = hostOf(ask)?.serverId;
   const discussion = useMutation({
-    mutationFn: () => startDiscussion({ workspaceId: ask.workspaceId, id: ask.id, note }),
+    mutationFn: () => calls.discuss(ask, note),
+    retry: false,
     onSuccess: ({ agentId }) => {
       setNote("");
-      void queryClient.invalidateQueries({ queryKey: ["asks"] });
-      asksChanged();
-      openAgent?.(agentId);
+      afterAnswer(ask, queryClient);
+      openAgent?.(agentId, undefined, serverId);
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : String(error)),
+    onError: (error) => toast.error(failureOf(ask, error).message),
   });
-  const locate = useRpc(locateAsk);
   // The chat opens scrolled to where the agent raised the ask; at its end when that can't be found.
   const showInChat = (open: OpenAgent) =>
-    void locate({ workspaceId: ask.workspaceId, id: ask.id }).then(
-      ({ agentId, position }) => open(agentId, position),
-      () => open(ask.ownerAgentId),
+    void calls.locate(ask).then(
+      ({ agentId, position }) => open(agentId, position, serverId),
+      () => open(ask.ownerAgentId, undefined, serverId),
     );
-  const busy = mutation.isPending || discussion.isPending;
+  const { locked, host } = answer;
+  const busy = mutation.isPending || discussion.isPending || locked;
   const press = (action: Action) => {
     if (action.kind === "open" && action.url) return openLink(action.url);
     mutation.mutate({ verb: "action", actionId: action.id });
@@ -1001,11 +1031,30 @@ export function AskDetailBody({
           },
         ]),
   ];
-  const menu = menuItems.length > 0 && <MoreMenu items={menuItems} disabled={busy} styles={styles} />;
-  const actions = ask.status === "open" ? ask.actions : [];
+  // An ask from a host that can't be read now is out of date: it is shown, but nothing can be done with it there.
+  const menu = !host.stale && menuItems.length > 0 && <MoreMenu items={menuItems} disabled={busy} styles={styles} />;
+  const actions = ask.status === "open" && !host.stale ? ask.actions : [];
 
   return (
     <View style={styles.detail}>
+      {host.stale && (
+        <Text style={styles.orphaned}>
+          Out of date: {host.label} can't be read now. Answer it once {host.label} is back.
+        </Text>
+      )}
+      {host.stale && note.trim() ? (
+        <Text style={styles.muted}>Your text, kept until {host.label} is back: “{note.trim()}”</Text>
+      ) : null}
+      {host.unknown && (
+        <View style={styles.unknownRow}>
+          <Text accessibilityLiveRegion="polite" style={[styles.orphaned, styles.unknownText]}>
+            {settlementText(host.unknown.changed ? "changed" : "pending", host.label ?? "")}
+          </Text>
+          {host.unknown.changed && (
+            <Button styles={styles} label="Dismiss" onPress={() => hostStore().dismissUnknown(askKey(ask))} />
+          )}
+        </View>
+      )}
       {ask.status !== "open" && ask.outcome && <OutcomeLine ask={ask} styles={styles} />}
       {ask.orphaned && (
         <Text style={styles.orphaned}>
@@ -1044,7 +1093,7 @@ export function AskDetailBody({
         ask.discussionAgentId !== viewingAgentId &&
         ask.status !== "done" &&
         ask.status !== "dropped" && (
-        <DiscussedIn ask={ask} styles={styles} open={openAgent} />
+        <DiscussedIn ask={ask} styles={styles} open={openAgent && !host.stale ? (agentId) => openAgent(agentId, undefined, serverId) : undefined} />
       )}
       {actions.length > 0 && (
         <View style={styles.actionRow}>
@@ -1063,7 +1112,7 @@ export function AskDetailBody({
           {menu}
         </View>
       )}
-      <View style={styles.replyRow}>
+      {!host.stale && <View style={styles.replyRow}>
         <View style={styles.replyField}>
           <Text
             accessible={false}
@@ -1107,7 +1156,7 @@ export function AskDetailBody({
           ) : null}
         </View>
         {actions.length === 0 && menu}
-      </View>
+      </View>}
     </View>
   );
 }
@@ -1434,6 +1483,8 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
     chipText: { fontSize: 12 },
     linkChip: { flexDirection: "row" as const, alignItems: "center" as const, gap: 4 },
     reminded: { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, paddingHorizontal: 4 },
+    unknownRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
+    unknownText: { flex: 1, lineHeight: 18 },
     muted: { color: colors.foregroundMuted },
     danger: { color: colors.statusDanger },
   };
