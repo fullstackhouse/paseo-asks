@@ -329,7 +329,7 @@ function SplitDetail(props: {
           <Text style={split.title}>{ask.title}</Text>
         </View>
         <AskDetailBody ask={ask} styles={styles} theme={theme} openAgent={openAgent} answer={answer} replyRef={replyRef} />
-        {Platform.OS === "web" && !answer.host.stale && <Text style={split.keys}>{shortcutHint(actions.length, Boolean(props.onLater))}</Text>}
+        {Platform.OS === "web" && !answer.locked && <Text style={split.keys}>{shortcutHint(actions.length, Boolean(props.onLater))}</Text>}
       </View>
     </ScrollView>
   );
