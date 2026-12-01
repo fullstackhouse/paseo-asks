@@ -48,7 +48,11 @@ declare module "@getpaseo/client" {
 declare module "@getpaseo/client" {
   interface PaseoAgentHandle {
     readonly providerSubagents?: { list(): Promise<{ status: string }[]> };
-    readonly backgroundWork?: { list(): Promise<{ kind: string }[]> };
+    readonly backgroundWork?: {
+      list(): Promise<{ id: string; kind: string }[]>;
+      /** The current list, then the full list on each change. Returns the unsubscribe function. */
+      subscribe?(listener: (items: { id: string; kind: string }[]) => void, options?: { onError?: (error: unknown) => void }): () => void;
+    };
   }
 }
 

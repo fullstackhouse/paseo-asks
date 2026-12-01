@@ -37,6 +37,7 @@ import { askChanges, type AskChangesEvent } from "./shared/changes";
 import { attentionForOpenAsks } from "./server/schedule-attention";
 import { PrWatcher } from "./server/watcher";
 import { activeWorkspaces, isBackground } from "./server/workspaces";
+import { AgentWatches } from "./server/watches";
 import { agentSettings, displaySettings, reviewSettings } from "./shared/settings";
 
 // The host folds a turn that answers an automated message with exactly this reply.
@@ -166,7 +167,11 @@ export default function contribute(server: PluginServerContext) {
       }, PR_PUSH_DEBOUNCE_MS);
     },
   );
-  const watcher = new PrWatcher(store, service, feed.fetch, actOnReviewChanges, liveWorkspaces, (urls) => feed.retain(urls));
+  const watches = new AgentWatches(() => paseo);
+  const watcher = new PrWatcher(store, service, feed.fetch, actOnReviewChanges, liveWorkspaces, (urls) => feed.retain(urls), {
+    watches,
+    isIdle: async (agentId) => !isWorking(await courier.state(agentId).catch(() => "running" as const)),
+  });
   // The start-up pass below runs before any hook hands over a session and can't follow anything; this one can.
   onSession = () => void watcher.refresh();
   // Short-lived classifier agents the plugin starts itself; its hooks leave them alone.
@@ -348,7 +353,10 @@ export default function contribute(server: PluginServerContext) {
     },
   });
   const timer = setInterval(() => {
-    if (paseo && outbox.pending().length) void outbox.flush();
+    // Without a session every send fails, and a message is given up on after a few tries.
+    if (!paseo) return;
+    if (outbox.pending().length) void outbox.flush();
+    void watcher.settle();
   }, FLUSH_EVERY_MS);
 
   const prTimer = setInterval(() => void watcher.refresh(), PR_EVERY_MS);
@@ -365,6 +373,7 @@ export default function contribute(server: PluginServerContext) {
     clearInterval(timer);
     clearInterval(prTimer);
     if (pushedPass) clearTimeout(pushedPass);
+    watches.retain(new Set());
     await feed.close();
     clearInterval(staleTimer);
     clearTimeout(firstStale);

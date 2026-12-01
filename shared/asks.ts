@@ -41,6 +41,8 @@ export const PrStateSchema = z.object({
   isDraft: z.boolean(),
   reviewDecision: z.string().nullable(),
   checks: z.enum(["passing", "failing", "pending", "none"]),
+  /** Some check failed. GitHub also fails a PR for a cancelled check, which the host doesn't count as failed. */
+  failedCheck: z.boolean().optional(),
   mergeable: z.string(),
   /** Unset when the deployments lookup failed or predates this field; empty when the head commit has none. */
   deployments: z.array(DeploymentSchema).optional(),
@@ -71,6 +73,20 @@ export const AskSchema = z.object({
   heldReview: z.boolean().optional(),
   /** Live state of the first GitHub PR in links, refreshed by the plugin. */
   pr: PrStateSchema.optional(),
+  /** The PR its owner was seen watching with the host's `subscribe_change_request`. */
+  watchedPr: z.string().optional(),
+  /**
+   * The PR was merged or closed, which the owner's own watch reports too. Held until its chat shows that report, or the
+   * report can no longer come.
+   */
+  pendingClose: z
+    .object({
+      /** What to tell the owner if its watch doesn't: "PR #30 merged". */
+      change: z.string(),
+      /** When the PR was last seen open: an earlier report is about an earlier close. */
+      openAt: z.string(),
+    })
+    .optional(),
   /** When the owner was last reminded about this ask in progress: at the end of its turn, or by the human (Remind agent). */
   remindedAt: z.string().optional(),
   /** In progress only: what the owner says the ask waits on ("CI on #12", "next release"). Cleared when it leaves in progress. */

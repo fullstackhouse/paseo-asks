@@ -47,27 +47,58 @@ export function prStateOf(read: Extract<HostChangeRequestRead, { ok: true }>, fe
     reviewDecision: read.reviewDecision ? REVIEW_DECISIONS[read.reviewDecision] : null,
     mergeable: MERGEABLE[read.mergeable ?? "unknown"],
     checks: read.checksState,
+    ...(read.checks.some((check) => check.state === "failing") ? { failedCheck: true } : {}),
     fetchedAt: fetchedAt.toISOString(),
   };
 }
 
-/** What changed between two snapshots, in words an agent can act on; null when nothing it cares about did. */
-export function describePrChange(before: PrState, after: PrState, { review = true } = {}): string | null {
-  const changes: string[] = [];
-  if (before.state !== after.state) changes.push(after.state === "MERGED" ? "merged" : after.state === "CLOSED" ? "closed without merging" : "reopened");
-  if (before.checks !== after.checks && (after.checks === "failing" || after.checks === "passing")) changes.push(`checks ${after.checks}`);
+interface PrChange {
+  text: string;
+  /** The host's own watch (`subscribe_change_request`) reports this change too. */
+  watched?: boolean;
+}
+
+/**
+ * What changed between two snapshots, in words an agent can act on; null when nothing it cares about did. `only` keeps
+ * the changes that the host's own watch reports too ("watched"), or the rest ("unwatched").
+ */
+export function describePrChange(
+  before: PrState,
+  after: PrState,
+  { review = true, only }: { review?: boolean; only?: "watched" | "unwatched" } = {},
+): string | null {
+  const changes = prChanges(before, after, review).filter(({ watched }) => !only || (only === "watched") === Boolean(watched));
+  return changes.length ? `PR #${after.number} ${changes.map(({ text }) => text).join(", ")}` : null;
+}
+
+// `watched` mirrors `describeUpdate` in fullstackhouse/paseo's change-request-watches. It reports no reopening, preview
+// or review decision. A new review shows up there without its verdict: enough for requested changes, which the agent
+// reads anyway, but not for an approval, whose reminder to read its comments would be lost. "Review required" comes
+// from a push that dismissed an approval, not from a review.
+function prChanges(before: PrState, after: PrState, review: boolean): PrChange[] {
+  const changes: PrChange[] = [];
+  if (before.state !== after.state) {
+    if (after.state === "OPEN") changes.push({ text: "reopened" });
+    else changes.push({ text: after.state === "MERGED" ? "merged" : "closed without merging", watched: true });
+  }
+  if (before.checks !== after.checks && after.checks === "passing") changes.push({ text: "checks passing", watched: true });
+  // The watch names the checks that failed, so it says nothing when none did.
+  if (before.checks !== after.checks && after.checks === "failing") changes.push({ text: "checks failing", watched: after.failedCheck });
   for (const deployment of after.deployments ?? []) {
     if (deployment.state !== "ready" || !before.deployments) continue;
     const was = before.deployments.find((entry) => entry.url === deployment.url);
-    if (was?.state !== "ready") changes.push(`preview ready: ${deployment.url}`);
+    if (was?.state !== "ready") changes.push({ text: `preview ready: ${deployment.url}` });
   }
   if (review && before.reviewDecision !== after.reviewDecision && after.reviewDecision) {
     const decision = `review: ${after.reviewDecision.toLowerCase().replace(/_/g, " ")}`;
     // An approval often carries comments; agents told only "approved" offered Merge without reading them.
     const unread = after.reviewDecision === "APPROVED" && after.state === "OPEN";
-    changes.push(unread ? `${decision} (read the review body and comments before offering Merge)` : decision);
+    changes.push({
+      text: unread ? `${decision} (read the review body and comments before offering Merge)` : decision,
+      watched: after.reviewDecision === "CHANGES_REQUESTED",
+    });
   }
-  return changes.length ? `PR #${after.number} ${changes.join(", ")}` : null;
+  return changes;
 }
 
 export function changesNewlyRequested(before: PrState, after: PrState): boolean {
