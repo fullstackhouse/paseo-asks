@@ -1,8 +1,10 @@
 import { useRpc } from "@getpaseo/plugin/client";
+import { focusManager } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { AppState, Platform } from "react-native";
 import { actOnAsk, discussAsk, locateAsk, type Ask } from "../shared/asks";
-import { isCurrent, sendFailure, type HostAsks, type SendFailure, type UnknownOutcome } from "./all-hosts";
-import { HostAsksStore, type HostClients, type HostRpc, type HostsSnapshot } from "./host-store";
+import { isCurrent, isLocking, sendFailure, type HostAsks, type SendFailure, type SendVerb, type UnknownOutcome } from "./all-hosts";
+import { HostAsksStore, type FocusSource, type HostClients, type HostRpc, type HostsSnapshot } from "./host-store";
 import { askKey, hostOf, sendFor } from "./hosted";
 import { getPaseoClient, getPluginRpc, useHosts } from "./hosts-api";
 import { followSnoozed } from "./snoozed";
@@ -12,6 +14,27 @@ import { followSnoozed } from "./snoozed";
  * and the screen, so a host is read once for both. Only used when `EVERY_HOST`.
  */
 let store: HostAsksStore | undefined;
+
+/**
+ * Whether the app is in front, for pausing polls. `focusManager` (the app's own `@tanstack/react-query`, which plugins
+ * share) follows `document.visibilityState` on web and desktop; on native it has no document and always says focused,
+ * so React Native's `AppState` is read there too.
+ */
+function appFocus(): FocusSource {
+  const native = Platform.OS !== "web";
+  const appActive = () => !native || (AppState.currentState !== "background" && AppState.currentState !== "inactive");
+  return {
+    isFocused: () => focusManager.isFocused() && appActive(),
+    subscribe: (listener) => {
+      const stopQuery = focusManager.subscribe(() => listener());
+      const appState = native ? AppState.addEventListener("change", () => listener()) : undefined;
+      return () => {
+        stopQuery();
+        appState?.remove();
+      };
+    },
+  };
+}
 
 function clients(): HostClients {
   return {
@@ -23,7 +46,7 @@ function clients(): HostClients {
 }
 
 export function hostStore(): HostAsksStore {
-  store ??= new HostAsksStore(clients());
+  store ??= new HostAsksStore(clients(), { focus: appFocus() });
   return store;
 }
 
@@ -90,7 +113,7 @@ export function useAskHostState(ask: Ask): AskHostState {
   const entry = hostEntry(snapshot, host.serverId);
   const stale = !entry || !isCurrent(entry);
   const unknown = snapshot.unknown.get(askKey(ask));
-  return { stale, label: entry?.label ?? host.serverId, unknown, locked: stale || (unknown !== undefined && !unknown.changed) };
+  return { stale, label: entry?.label ?? host.serverId, unknown, locked: stale || isLocking(unknown) };
 }
 
 /** Set by the every-host screen: an ask on it without a host is refused rather than sent to the selected host. */
@@ -107,8 +130,43 @@ function callHost<Input>(
 }
 
 /**
+ * Sends a change to an ask (an act, an undo, Discuss), guarded: the store's one check runs at the moment of sending,
+ * against its state now, and refuses with `send_refused` (nothing sent). On failure it records an unknown outcome
+ * where the error doesn't prove nothing was sent; the caller only says so. Asks without a host go straight through,
+ * as before.
+ */
+function sendChange<T>(
+  ask: Ask,
+  answer: { verb: SendVerb; actionId?: string; note?: string },
+  send: () => Promise<T>,
+): Promise<T> {
+  const host = hostOf(ask);
+  if (!host) return send();
+  const hosts = hostStore();
+  let release: () => void;
+  try {
+    release = hosts.guardSend(ask, answer.verb);
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  return send().then(
+    (result) => {
+      release();
+      hosts.sent(ask);
+      return result;
+    },
+    (error: unknown) => {
+      release();
+      const failure = sendFailure(error, hostLabel(host.serverId));
+      if (failure.unknown) hosts.markUnknown(ask, { ...answer, reason: failure.reason! });
+      throw error;
+    },
+  );
+}
+
+/**
  * The calls an ask's card makes, each sent to the ask's own host: the every-host list's asks to the host they were
- * read from, everything else through the installation's own RPC as before.
+ * read from, everything else through the installation's own RPC as before. Changes go through `sendChange`.
  */
 export function useAskCalls() {
   const act = useRpc(actOnAsk);
@@ -118,9 +176,17 @@ export function useAskCalls() {
   return useMemo(
     () => ({
       act: (ask: Ask, input: Omit<Parameters<typeof act>[0], "workspaceId" | "id">) =>
-        callHost(ask, everyHost, actOnAsk, act, { ...input, workspaceId: ask.workspaceId, id: ask.id }) as ReturnType<typeof act>,
+        sendChange(
+          ask,
+          input,
+          () => callHost(ask, everyHost, actOnAsk, act, { ...input, workspaceId: ask.workspaceId, id: ask.id }) as ReturnType<typeof act>,
+        ),
       discuss: (ask: Ask, note?: string) =>
-        callHost(ask, everyHost, discussAsk, discuss, { workspaceId: ask.workspaceId, id: ask.id, note }) as ReturnType<typeof discuss>,
+        sendChange(
+          ask,
+          { verb: "discuss", note },
+          () => callHost(ask, everyHost, discussAsk, discuss, { workspaceId: ask.workspaceId, id: ask.id, note }) as ReturnType<typeof discuss>,
+        ),
       locate: (ask: Ask) =>
         callHost(ask, everyHost, locateAsk, locate, { workspaceId: ask.workspaceId, id: ask.id }) as ReturnType<typeof locate>,
     }),

@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { UNDO_WINDOW_MS, type ActVerb, type Ask } from "../shared/asks";
 import { asksChanged } from "./changes";
 import { writeDraft } from "./drafts";
-import { askName, failureOf, hostStore, refreshHostOf, useAskCalls } from "./every-host";
+import { askName, failureOf, refreshHostOf, useAskCalls } from "./every-host";
 import { hostOf, withHost } from "./hosted";
 
 /** A toast button; FSH hosts from fullstackhouse/paseo#311 draw it, older ones show the message alone. Typed locally until the npm SDK has it. */
@@ -58,8 +58,10 @@ export function useUndoToast(): (ask: Ask, verb: DoneVerb, done: Done) => void {
         asksChanged();
       };
       const name = askName(ask);
+      // Undo is judged against the ask as the answer left it (same key, same host), so a lost undo settles from there.
+      const answered = serverId && after ? withHost(after, serverId) : ask;
       const undo = () =>
-        void calls.act(ask, { verb: "undo" }).then(
+        void calls.act(answered, { verb: "undo" }).then(
           ({ notified: told }) => {
             if (note) writeDraft(ask.workspaceId, ask.id, note, serverId);
             refresh();
@@ -68,8 +70,6 @@ export function useUndoToast(): (ask: Ask, verb: DoneVerb, done: Done) => void {
           (error: unknown) => {
             const failure = failureOf(ask, error);
             if (!failure.unknown) return toast.error(failure.message);
-            // Settled against the ask as the answer left it: back as it was means the undo ran.
-            if (serverId && after) hostStore().markUnknown(withHost(after, serverId), "undo");
             toast.show(`Undo: ${failure.message}`, { variant: "warning" });
           },
         );

@@ -15,11 +15,15 @@ import {
   PrBadge,
   age,
   makeStyles,
+  showFailure,
   useAnswer,
+  type Answer,
   type Styles,
 } from "./AsksView";
 import { askKey, deckOrder, laterKeys, putOff, readKey, releasedSwipe, swipeAction, withHeld } from "./deck";
-import { failureOf, hostStore, useAskCalls } from "./every-host";
+import { readDraft, mergeDraft } from "./drafts";
+import { failureOf, useAskCalls } from "./every-host";
+import { hostOf } from "./hosted";
 import { AskIdText, HostNotices, hostSuffix } from "./host-label";
 import type { OpenAgent } from "./navigation";
 import { askQueue } from "./queue";
@@ -269,6 +273,7 @@ function DeckCard(props: {
             onHeard={setHeard}
             onSent={props.onSpokenReply}
             locked={answer.locked}
+            answer={answer}
           />
         )}
       </View>
@@ -321,6 +326,8 @@ function MicButton(props: {
   onSent(): void;
   /** Out of date, or an earlier answer's outcome is unknown. */
   locked: boolean;
+  /** The card's reply box: words that weren't sent, or may not have been, are kept there as text. */
+  answer: Answer;
 }) {
   const { ask, theme, styles, deckStyles, onHeard } = props;
   const dictation = useDictation!();
@@ -355,12 +362,17 @@ function MicButton(props: {
       setSending(true);
       let result;
       try {
+        // The send guard checks the ask now: one locked while you were speaking is refused, nothing sent.
         result = await calls.act(ask, { verb: "reply", note, spoken: true });
       } catch (error) {
+        // Asks without a host (older apps) keep today's behavior.
+        if (!hostOf(ask)) return void fail(error);
+        // Refused, failed, or unknown: what you said goes into the reply box, next to anything already typed there.
+        const { setNote } = props.answer;
+        setNote(mergeDraft(readDraft(ask.workspaceId, ask.id, hostOf(ask)?.serverId), note));
         const failure = failureOf(ask, error);
-        if (!failure.unknown) return void toast.error(failure.message);
-        hostStore().markUnknown(ask, "reply", note);
-        return void toast.show(`${failure.message} You said: “${note}”`, { variant: "warning" });
+        showFailure(toast, { ...failure, message: `${failure.message} What you said is in the reply box.` });
+        return;
       }
       undoToast(ask, "reply", { note, notified: result.notified, after: result.ask });
       props.onSent();

@@ -738,12 +738,8 @@ function InProgressDetail({
       undoToast(ask, verb, { notified, after });
       afterAnswer(ask, queryClient);
     },
-    onError: (error, verb) => {
-      const failure = failureOf(ask, error);
-      if (!failure.unknown) return toast.error(failure.message);
-      hostStore().markUnknown(ask, verb);
-      toast.show(failure.message, { variant: "warning" });
-    },
+    // `useAskCalls` already locked the ask when the outcome is unknown; this only says so.
+    onError: (error) => showFailure(toast, failureOf(ask, error)),
   });
   // Reminded until the owner changes the ask: a remind does not touch `updatedAt`, the owner's next update does.
   const reminded = ask.remindedAt && ask.remindedAt >= ask.updatedAt ? ask.remindedAt : undefined;
@@ -910,13 +906,9 @@ export function useAnswer(ask: Ask, onAnswered?: () => void) {
       onAnswered?.();
       afterAnswer(ask, queryClient);
     },
-    onError: (error, { verb }) => {
-      const failure = failureOf(ask, error);
-      if (!failure.unknown) return toast.error(failure.message);
-      // It may have run there: keep the text, turn the buttons off, and settle it by reading the ask again.
-      hostStore().markUnknown(ask, verb, note || undefined);
-      toast.show(failure.message, { variant: "warning" });
-    },
+    // The text stays in the box either way. On an unknown outcome `useAskCalls` locked the ask until a read settles
+    // it or the human confirms they checked.
+    onError: (error) => showFailure(toast, failureOf(ask, error)),
   });
   /** Out of date, or an earlier answer's outcome is still unknown: nothing may be sent. */
   const locked = host.locked;
@@ -981,7 +973,7 @@ export function AskDetailBody({
       afterAnswer(ask, queryClient);
       openAgent?.(agentId, undefined, serverId);
     },
-    onError: (error) => toast.error(failureOf(ask, error).message),
+    onError: (error) => showFailure(toast, failureOf(ask, error)),
   });
   // The chat opens scrolled to where the agent raised the ask; at its end when that can't be found.
   const showInChat = (open: OpenAgent) =>
@@ -1045,13 +1037,14 @@ export function AskDetailBody({
       {host.stale && note.trim() ? (
         <Text style={styles.muted}>Your text, kept until {host.label} is back: “{note.trim()}”</Text>
       ) : null}
-      {host.unknown && (
+      {host.unknown && host.unknown.phase !== "watching" && (
         <View style={styles.unknownRow}>
           <Text accessibilityLiveRegion="polite" style={[styles.orphaned, styles.unknownText]}>
-            {settlementText(host.unknown.changed ? "changed" : "pending", host.label ?? "")}
+            {settlementText(host.unknown.phase, host.label ?? "")}
           </Text>
-          {host.unknown.changed && (
-            <Button styles={styles} label="Dismiss" onPress={() => hostStore().dismissUnknown(askKey(ask))} />
+          {/* Never a resend: this only unlocks the card after the human looked. Not offered before a read. */}
+          {host.unknown.phase !== "pending" && !host.stale && (
+            <Button styles={styles} label="I've checked" onPress={() => hostStore().confirmChecked(askKey(ask))} />
           )}
         </View>
       )}
@@ -1294,6 +1287,12 @@ export function Button(props: {
       </Text>
     </Pressable>
   );
+}
+
+/** A failed send: a warning when its outcome is unknown (the card says the rest), else the error. */
+export function showFailure(toast: { show(message: string, options?: { variant?: "default" | "warning" }): void; error(message: string): void }, failure: { unknown: boolean; message: string }): void {
+  if (failure.unknown) toast.show(failure.message, { variant: "warning" });
+  else toast.error(failure.message);
 }
 
 export function Message({ styles, text, danger }: { styles: Styles; text: string; danger?: boolean }) {

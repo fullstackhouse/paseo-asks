@@ -1,22 +1,37 @@
-import { listAsks, type ActVerb } from "../shared/asks";
+import { listAsks } from "../shared/asks";
 import { askChanges } from "../shared/changes";
 import {
   HOST_READ_TIMEOUT_MS,
   HostTimeoutError,
+  answerWhat,
+  isCurrent,
+  isLocking,
   readProblem,
   seen,
   settle,
+  trimmedNote,
   type HostAsks,
   type HostConnection,
   type HostProblem,
+  type SendVerb,
   type Settlement,
   type UnknownOutcome,
+  type UnknownReason,
 } from "./all-hosts";
 import { readDraft, writeDraft } from "./drafts";
 import { askKey, hostOf, withHost, type HostedAsk } from "./hosted";
 
-/** How often each online host is read again; the change subscription usually beats it. Same as `POLL_MS`. */
+/** How often a host without a live change subscription is read again. Same as `POLL_MS`. */
 export const HOST_POLL_MS = 4000;
+
+/** With a live change subscription, the poll is only the backstop for a missed push. */
+export const HOST_BACKSTOP_MS = 30_000;
+
+/**
+ * After the app was hidden this long, a host without a live subscription (nothing pushed its changes meanwhile) is
+ * not shown as current until it has been read again. Subscribed hosts got their changes pushed while hidden.
+ */
+export const STALE_AFTER_MS = 30_000;
 
 /**
  * Only a read that starts this long after an answer's connection dropped may settle it: the host may still be running
@@ -44,6 +59,15 @@ export interface HostRpc {
   ): SubscriptionHandle;
 }
 
+/**
+ * Whether the app is in front: polls pause while it isn't. `@tanstack/react-query`'s `focusManager` (document
+ * visibility on web and desktop), plus React Native's `AppState` on native, where `focusManager` always says focused.
+ */
+export interface FocusSource {
+  isFocused(): boolean;
+  subscribe(listener: () => void): () => void;
+}
+
 export interface HostClients {
   /** A fresh handle for this host; throws for an unknown or offline host, like `getPluginRpc`. */
   rpc(serverId: string): HostRpc;
@@ -57,8 +81,14 @@ export interface HostsSnapshot {
   readonly unknown: ReadonlyMap<string, UnknownOutcome>;
 }
 
+/** Thrown by `guardSend`; `sendFailure` reads `send_refused` as "nothing was sent". */
+export class SendRefused extends Error {
+  readonly code = "send_refused";
+}
+
 export interface SettledEvent {
   key: string;
+  verb: SendVerb;
   askId: string;
   serverId: string;
   settlement: Settlement;
@@ -77,6 +107,10 @@ interface Entry {
   again: boolean;
   /** While the app is still connecting to the host: when that has taken too long, it reads as offline. */
   connecting?: ReturnType<typeof setTimeout>;
+  /** The change subscription is live: polls drop to the backstop. */
+  subscribed: boolean;
+  /** When the last read started (epoch ms). */
+  lastReadAt: number;
 }
 
 function codeOf(error: unknown): string | undefined {
@@ -99,10 +133,11 @@ export class HostAsksStore {
   private order: string[] = [];
   private readonly listeners = new Set<() => void>();
   private readonly settledListeners = new Set<(event: SettledEvent) => void>();
-  private readonly unknown = new Map<
-    string,
-    UnknownOutcome & { note?: string; askId: string; workspaceId: string; settleAfter: number }
-  >();
+  private readonly unknown = new Map<string, UnknownOutcome & { askId: string; workspaceId: string; settleAfter: number }>();
+  /** `askKey`s with a send on its way. */
+  private readonly sending = new Set<string>();
+  private stopFocus?: () => void;
+  private hiddenSince?: number;
   private snapshot: HostsSnapshot = { hosts: [], unknown: new Map() };
   private consumers = 0;
   private reads = 0;
@@ -110,8 +145,13 @@ export class HostAsksStore {
 
   constructor(
     private readonly clients: HostClients,
-    private readonly options: { pollMs?: number; timeoutMs?: number } = {},
-  ) {}
+    private readonly options: { pollMs?: number; backstopMs?: number; timeoutMs?: number; focus?: FocusSource } = {},
+  ) {
+    const focus = options.focus;
+    if (!focus) return;
+    if (!focus.isFocused()) this.hiddenSince = Date.now();
+    this.stopFocus = focus.subscribe(() => this.focusChanged(focus.isFocused()));
+  }
 
   getSnapshot = (): HostsSnapshot => this.snapshot;
 
@@ -166,6 +206,8 @@ export class HostAsksStore {
           run: 0,
           running: false,
           again: false,
+          subscribed: false,
+          lastReadAt: 0,
         };
         this.entries.set(summary.serverId, created);
         this.watchConnecting(created);
@@ -198,15 +240,22 @@ export class HostAsksStore {
     if (entry?.running) this.load(entry, entry.run);
   }
 
-  /** The connection dropped after the answer went out: lock the ask until a read settles it. */
-  markUnknown(ask: HostedAsk, verb: ActVerb, note?: string): void {
+  /**
+   * An answer to this ask may or may not have run on its host: lock the ask until a read settles it, or until the
+   * human confirms they checked (`confirmChecked`).
+   */
+  markUnknown(ask: HostedAsk, answer: { verb: SendVerb; reason: UnknownReason; actionId?: string; note?: string }): void {
     const host = hostOf(ask);
     if (!host) return;
+    const note = trimmedNote(answer.note);
     this.unknown.set(askKey(ask), {
       serverId: host.serverId,
-      verb,
+      verb: answer.verb,
+      reason: answer.reason,
       before: seen(ask),
+      what: answerWhat(ask, answer.verb, answer.actionId, note),
       note,
+      phase: "pending",
       askId: ask.id,
       workspaceId: ask.workspaceId,
       settleAfter: Date.now() + UNKNOWN_GRACE_MS,
@@ -216,13 +265,49 @@ export class HostAsksStore {
     setTimeout(() => this.refresh(host.serverId), UNKNOWN_GRACE_MS);
   }
 
-  /** The human read what the card said about an outcome the read couldn't settle. */
-  dismissUnknown(key: string): void {
-    if (this.unknown.delete(key)) this.emit();
+  /** The human checked the ask and chose to go on: unlock it, but keep watching for the answer arriving late. */
+  confirmChecked(key: string): void {
+    const pending = this.unknown.get(key);
+    if (!pending || pending.phase === "watching") return;
+    this.unknown.set(key, { ...pending, phase: "watching" });
+    this.emit();
+  }
+
+  /**
+   * The one check before anything is sent about an ask from another host, against the store's state now. Refuses
+   * when the ask's host isn't current, an earlier answer's outcome is still unknown, or a send for it is on its way.
+   * Undo is offered right after an answer, before the host is read again, so it skips the first check. Asks without
+   * a host pass untouched. Returns the release to call once the send settled.
+   */
+  guardSend(ask: object & { workspaceId: string; id: string }, verb: SendVerb): () => void {
+    const host = hostOf(ask);
+    if (!host) return () => undefined;
+    const key = askKey(ask);
+    const entry = this.entries.get(host.serverId);
+    const label = entry?.state.label ?? host.serverId;
+    if (this.sending.has(key)) throw new SendRefused(`Not sent: an answer to ${ask.id} is already on its way to ${label}.`);
+    if (isLocking(this.unknown.get(key)))
+      throw new SendRefused(`Not sent: an earlier answer to ${ask.id} may have reached ${label}. Check the ask first.`);
+    if (verb !== "undo" && (!entry || !isCurrent(entry.state)))
+      throw new SendRefused(`Not sent: ${label} can't be read now, so ${ask.id} may be out of date.`);
+    this.sending.add(key);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.sending.delete(key);
+    };
+  }
+
+  /** A new answer went through: an earlier one the human already checked is no longer watched. */
+  sent(ask: object & { workspaceId: string; id: string }): void {
+    const key = askKey(ask);
+    if (this.unknown.get(key)?.phase === "watching" && this.unknown.delete(key)) this.emit();
   }
 
   dispose(): void {
     this.disposed = true;
+    this.stopFocus?.();
     for (const entry of this.entries.values()) {
       this.stop(entry);
       if (entry.connecting) clearTimeout(entry.connecting);
@@ -276,8 +361,34 @@ export class HostAsksStore {
     } catch {
       // A host without workspace snooze, or one that dropped meanwhile: its asks count unsnoozed.
     }
-    entry.poll = setInterval(() => this.load(entry, run), this.options.pollMs ?? HOST_POLL_MS);
+    entry.poll = setInterval(() => this.tick(entry, run), this.options.pollMs ?? HOST_POLL_MS);
     this.emit();
+  }
+
+  /** A poll tick: nothing while the app is hidden; with a live subscription, only every `HOST_BACKSTOP_MS`. */
+  private tick(entry: Entry, run: number): void {
+    if (this.options.focus && !this.options.focus.isFocused()) return;
+    if (entry.subscribed && Date.now() - entry.lastReadAt < (this.options.backstopMs ?? HOST_BACKSTOP_MS) - 1) return;
+    this.load(entry, run);
+  }
+
+  private focusChanged(focused: boolean): void {
+    if (!focused) {
+      this.hiddenSince ??= Date.now();
+      return;
+    }
+    const hiddenFor = this.hiddenSince === undefined ? 0 : Date.now() - this.hiddenSince;
+    this.hiddenSince = undefined;
+    let changed = false;
+    for (const entry of this.entries.values()) {
+      if (!entry.running) continue;
+      if (!entry.subscribed && hiddenFor >= STALE_AFTER_MS && entry.state.problem === undefined) {
+        entry.state = { ...entry.state, problem: { kind: "loading" } };
+        changed = true;
+      }
+      this.load(entry, entry.run);
+    }
+    if (changed) this.emit();
   }
 
   private follow(entry: Entry, run: number): void {
@@ -287,13 +398,20 @@ export class HostAsksStore {
         onClosed: ({ error }) => {
           if (entry.run !== run) return;
           entry.subscription = undefined;
+          entry.subscribed = false;
           // A replaced connection: take a new handle and read again. Other closes (an Asks version without the
           // subscription, a plugin reload there) leave the poll to it.
           if (codeOf(error) === "connection_changed") this.restart(entry);
         },
       });
       entry.subscription = subscription;
-      subscription.ready?.catch(() => undefined);
+      // An Asks version or host without the subscription refuses it: then the 4 s poll stays.
+      (subscription.ready ?? Promise.resolve()).then(
+        () => {
+          if (entry.run === run && entry.subscription === subscription) entry.subscribed = true;
+        },
+        () => undefined,
+      );
     } catch {
       // Hosts without plugin subscriptions: the poll carries on alone.
     }
@@ -307,6 +425,7 @@ export class HostAsksStore {
   private stop(entry: Entry): void {
     entry.run++;
     entry.running = false;
+    entry.subscribed = false;
     const { subscription, stopSnoozed, poll, inflight } = entry;
     entry.subscription = entry.stopSnoozed = entry.poll = entry.inflight = undefined;
     if (subscription) {
@@ -338,6 +457,7 @@ export class HostAsksStore {
     }, this.options.timeoutMs ?? HOST_READ_TIMEOUT_MS);
     entry.inflight = { id, timer };
     const startedAt = Date.now();
+    entry.lastReadAt = startedAt;
     const settled = (apply: () => void) => {
       if (entry.run !== run || entry.inflight?.id !== id) return;
       clearTimeout(timer);
@@ -387,17 +507,21 @@ export class HostAsksStore {
     const byKey = new Map(asks.map((ask) => [askKey(ask), ask]));
     const events: SettledEvent[] = [];
     for (const [key, pending] of this.unknown) {
-      if (pending.serverId !== serverId || pending.changed || startedAt < pending.settleAfter) continue;
+      if (pending.serverId !== serverId || startedAt < pending.settleAfter) continue;
       const settlement = settle(pending, byKey.get(key));
-      if (settlement === "changed") {
-        this.unknown.set(key, { ...pending, changed: true });
+      if (settlement === "no_sign" || settlement === "changed") {
+        // Neither proves anything; a confirmed one stays watched, an unconfirmed one says why it is still locked.
+        if (pending.phase !== "watching" && pending.phase !== settlement) {
+          this.unknown.set(key, { ...pending, phase: pending.phase === "changed" ? "changed" : settlement });
+        }
         continue;
       }
       this.unknown.delete(key);
-      // The text went out with an answer that landed: don't leave it to be sent twice.
+      // The text went out with an answer that landed: don't leave it to be sent twice. A draft that changed since
+      // (more typed, or a dictation added) stays.
       if (settlement === "reached" && pending.note && readDraft(pending.workspaceId, pending.askId, serverId) === pending.note)
         writeDraft(pending.workspaceId, pending.askId, "", serverId);
-      events.push({ key, askId: pending.askId, serverId, settlement });
+      events.push({ key, verb: pending.verb, askId: pending.askId, serverId, settlement });
     }
     this.emit();
     for (const event of events) for (const listener of this.settledListeners) listener(event);

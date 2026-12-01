@@ -192,7 +192,7 @@ describe("answers whose outcome is unknown", () => {
   it("reads a lost connection after sending as unknown, and keeps the text", () => {
     const failure = sendFailure({ code: "DAEMON_CONNECTION_LOST", outcome: "unknown" }, "work-box");
     expect(failure.unknown).toBe(true);
-    expect(failure.message).toMatch(/^This may or may not have reached work-box\./);
+    expect(failure.message).toMatch(/^This may or may not have reached work-box: the connection dropped after it was sent\./);
     expect(sendFailure({ code: "invalid_response" }, "work-box").unknown).toBe(true);
   });
 
@@ -202,23 +202,23 @@ describe("answers whose outcome is unknown", () => {
     expect(sendFailure({ code: "plugin_unavailable" }, "box").unknown).toBe(false);
   });
 
-  it("passes a handler's error through as before with one host, and names the host with several", () => {
-    const error = Object.assign(new Error("Ask A3 not found"), { code: "handler_error" });
-    expect(sendFailure(error, "box", false)).toEqual({ unknown: false, message: "Ask A3 not found" });
-    expect(sendFailure(error, "box", true).message).toBe("box: Ask A3 not found");
+  it("treats a handler's error as unknown: the daemon's own plugin timeout answers it while the handler runs on", () => {
+    const error = Object.assign(new Error("Request failed: Ask A3 not found"), { code: "handler_error" });
+    expect(sendFailure(error, "box")).toMatchObject({ unknown: true, reason: "host_error" });
+    expect(sendFailure(error, "box").message).toContain("Ask A3 not found");
   });
 
   it("settles as reached when the ask carries the undo record our act wrote", () => {
     const after = ask("A3", "w", {
       status: "in_progress",
       updatedAt: "2026-12-01T10:05:00Z",
-      undo: { at: "2026-12-01T10:05:00Z", what: "chose", deliveryIds: [], prev: { status: "open", updatedAt: before.updatedAt } },
+      undo: { at: "2026-12-01T10:05:00Z", what: "marked it done", deliveryIds: [], prev: { status: "open", updatedAt: before.updatedAt } },
     });
-    expect(settle({ verb: "action", before: seen(before) }, after)).toBe("reached");
+    expect(settle({ verb: "done", before: seen(before), what: "marked it done" }, after)).toBe("reached");
   });
 
-  it("settles as not reached when the ask is exactly as the human saw it", () => {
-    expect(settle({ verb: "reply", before: seen(before) }, { ...before })).toBe("not_reached");
+  it("finds no sign, never 'didn't reach', when the ask is exactly as the human saw it", () => {
+    expect(settle({ verb: "reply", before: seen(before), what: 'replied "x"' }, { ...before })).toBe("no_sign");
   });
 
   it("can't settle once something else changed the ask", () => {
@@ -234,7 +234,7 @@ describe("answers whose outcome is unknown", () => {
       undo: { at: "2026-12-01T10:05:00Z", what: "chose", deliveryIds: [], prev: { status: "open", updatedAt: before.updatedAt } },
     });
     expect(settle({ verb: "undo", before: seen(answered) }, { ...before })).toBe("reached");
-    expect(settle({ verb: "undo", before: seen(answered) }, { ...answered })).toBe("not_reached");
+    expect(settle({ verb: "undo", before: seen(answered) }, { ...answered })).toBe("no_sign");
   });
 });
 
@@ -483,7 +483,7 @@ describe("HostAsksStore", () => {
     // The connection drops right after the answer went out.
     online.delete("srv_a");
     store.setHosts(summaries({ srv_a: "work-box" }));
-    store.markUnknown(shown, "reply", "ship it");
+    store.markUnknown(shown, { verb: "reply", reason: "connection_lost", note: "ship it" });
     expect(store.getSnapshot().unknown.get(askKey(shown))).toMatchObject({ serverId: "srv_a", verb: "reply" });
     // Nothing settles it while the host is offline, and the other host's A3 is untouched.
     vi.advanceTimersByTime(20_000);
@@ -495,7 +495,7 @@ describe("HostAsksStore", () => {
       ask("A3", "w", {
         status: "in_progress",
         updatedAt: "2026-12-01T10:05:00Z",
-        undo: { at: "2026-12-01T10:05:00Z", what: "replied", deliveryIds: [], prev: { status: "open", updatedAt: shown.updatedAt } },
+        undo: { at: "2026-12-01T10:05:00Z", what: 'replied "ship it"', deliveryIds: [], prev: { status: "open", updatedAt: shown.updatedAt } },
       }),
     ];
     online.add("srv_a");
@@ -514,14 +514,14 @@ describe("HostAsksStore", () => {
     store.setHosts(summaries());
     store.retain();
     await flush();
-    store.markUnknown(host("srv_a").asks![0]!, "action");
+    store.markUnknown(host("srv_a").asks![0]!, { verb: "done", reason: "timeout" });
     fakes.get("srv_a")!.behaviour = { code: "handler_error" };
     vi.advanceTimersByTime(8000);
     await flush();
     expect(store.getSnapshot().unknown.size).toBe(1);
   });
 
-  it("settles as not reached and keeps the text when the ask didn't change", async () => {
+  it("keeps it locked with the text when the ask didn't change: that proves nothing", async () => {
     const { fakes, store, summaries, host } = setup("srv_a");
     fakes.get("srv_a")!.asks = [ask("A3", "w")];
     store.setHosts(summaries());
@@ -530,14 +530,16 @@ describe("HostAsksStore", () => {
     writeDraft("w", "A3", "keep me", "srv_a");
     const events: string[] = [];
     store.onSettled((event) => events.push(event.settlement));
-    store.markUnknown(host("srv_a").asks![0]!, "reply", "keep me");
+    const shown = host("srv_a").asks![0]!;
+    store.markUnknown(shown, { verb: "reply", reason: "timeout", note: "keep me" });
     // A read that starts at once may overtake the answer on the host, so it settles nothing.
     fakes.get("srv_a")!.onEvent!();
     await flush();
     expect(events).toEqual([]);
     vi.advanceTimersByTime(3000);
     await flush();
-    expect(events).toEqual(["not_reached"]);
+    expect(events).toEqual([]);
+    expect(store.getSnapshot().unknown.get(askKey(shown))?.phase).toBe("no_sign");
     expect(readDraft("w", "A3", "srv_a")).toBe("keep me");
   });
 
@@ -548,7 +550,7 @@ describe("HostAsksStore", () => {
     store.retain();
     await flush();
     fakes.get("srv_b")!.behaviour = "hang";
-    store.markUnknown(host("srv_b").asks![0]!, "drop");
+    store.markUnknown(host("srv_b").asks![0]!, { verb: "drop", reason: "timeout" });
     store.setHosts(summaries().filter((summary) => summary.serverId === "srv_a"));
     expect(store.getSnapshot().unknown.size).toBe(0);
   });

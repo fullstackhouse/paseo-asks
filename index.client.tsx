@@ -129,8 +129,12 @@ function SettledToasts() {
   const toast = useToast();
   useEffect(
     () =>
-      hostStore().onSettled(({ askId, serverId, settlement }) => {
-        const text = `${askId}: ${settlementText(settlement, hostLabel(serverId))}`;
+      hostStore().onSettled(({ askId, serverId, settlement, verb }) => {
+        const label = hostLabel(serverId);
+        const text =
+          verb === "discuss" && settlement === "reached"
+            ? `${askId}: its discussion started on ${label}; open it from the ask.`
+            : `${askId}: ${settlementText(settlement, label)}`;
         if (settlement === "reached") toast.show(text);
         else toast.show(text, { variant: "warning" });
       }),

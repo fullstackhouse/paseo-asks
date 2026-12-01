@@ -22,6 +22,13 @@ export function writeDraft(workspaceId: string, askId: string, text: string, ser
   else drafts.delete(draftKey(workspaceId, askId, serverId));
 }
 
+/** Adds `added` (dictated words that weren't sent) to a draft without losing what was already typed. */
+export function mergeDraft(existing: string, added: string): string {
+  if (!existing.trim()) return added;
+  if (existing.includes(added)) return existing;
+  return `${existing.trimEnd()}\n\n${added}`;
+}
+
 /** `useState` for an ask's reply box that survives the box unmounting. */
 export function useDraft(workspaceId: string, askId: string, serverId?: string): [string, (text: string) => void] {
   const [text, setText] = useState(() => readDraft(workspaceId, askId, serverId));

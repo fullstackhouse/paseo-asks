@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * `contribute` on an app with and without `getPluginRpc`. The host modules are stubbed: only what `contribute` and
  * the module scope touch.
  */
-vi.mock("react-native", () => ({ Text: "Text", View: "View", Pressable: "Pressable", Platform: { OS: "web" } }));
+vi.mock("react-native", () => ({
+  Text: "Text",
+  View: "View",
+  Pressable: "Pressable",
+  Platform: { OS: "web" },
+  AppState: { currentState: "active", addEventListener: () => ({ remove() {} }) },
+}));
 vi.mock("@getpaseo/plugin/client/ui", () => ({
   SidebarRow: "SidebarRow",
   Markdown: "Markdown",

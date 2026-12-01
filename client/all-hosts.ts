@@ -193,91 +193,209 @@ export function emptyText(usual: string, nothingFromAnswered: string, unknown: r
 // ---------------------------------------------------------------------------------------------------------------
 // Answers whose outcome is unknown
 
-/** The ask's fields an act changes, as the human saw them when they answered. */
-export type Seen = Pick<Ask, "updatedAt" | "status" | "remindedAt" | "undo">;
+/** A call that changes an ask: one of `asks.act`'s verbs, or Discuss. */
+export type SendVerb = ActVerb | "discuss";
+
+/** The ask's fields an answer changes, as the human saw them when they answered. */
+export type Seen = Pick<Ask, "updatedAt" | "status" | "remindedAt" | "undo" | "outcome" | "discussionAgentId">;
 
 export function seen(ask: Ask): Seen {
-  const { updatedAt, status, remindedAt, undo } = ask;
-  return { updatedAt, status, remindedAt, undo };
+  const { updatedAt, status, remindedAt, undo, outcome, discussionAgentId } = ask;
+  return { updatedAt, status, remindedAt, undo, outcome, discussionAgentId };
 }
 
-/** An answer sent to a host whose connection dropped after it went out: it may or may not have run. */
+/**
+ * Why an answer's outcome is unknown. None of these proves it never ran:
+ * - `connection_lost`: the connection dropped after the request went out (`outcome: "unknown"`); a host reached
+ *   through another daemon may still get it.
+ * - `timeout`: `DAEMON_REQUEST_TIMEOUT`, no answer within the client's limit (60 s) on a live connection, or a queued
+ *   request that timed out; the code doesn't say which, and the host may still be working on it.
+ * - `unreadable_answer`: `invalid_response`, the host ran it and answered something this version can't read.
+ * - `host_error`: `handler_error`; the daemon also sends it when its own 30 s plugin limit runs out while the handler
+ *   keeps going, and a handler can fail after it changed the ask.
+ * - `unexplained`: any other error, or one without a code (a closed client rejects requests already sent that way).
+ */
+export type UnknownReason = "connection_lost" | "timeout" | "unreadable_answer" | "host_error" | "unexplained";
+
+/**
+ * - `pending`: locked, waiting for a read (from `UNKNOWN_GRACE_MS` on) of the ask's host.
+ * - `no_sign`: a read shows the ask as the human saw it. That doesn't prove it never arrives, so it stays locked until
+ *   the human confirms they checked.
+ * - `changed`: the ask changed in a way that doesn't say whose change it was; locked until confirmed too.
+ * - `watching`: the human confirmed; unlocked, but a later read that shows it arrived still settles it as reached.
+ */
+export type UnknownPhase = "pending" | "no_sign" | "changed" | "watching";
+
+/** An answer sent to a host whose outcome is unknown. */
 export interface UnknownOutcome {
   serverId: string;
-  verb: ActVerb;
+  verb: SendVerb;
+  reason: UnknownReason;
   before: Seen;
-  /** Set once a read showed the ask changed in a way that doesn't say whose change it was. */
-  changed?: boolean;
+  /** The undo record's `what` the server writes for this exact answer, when the verb has one. */
+  what?: string;
+  /** The text that went with it, trimmed as the server trims it. */
+  note?: string;
+  phase: UnknownPhase;
+}
+
+/** Buttons, reply, menu and voice are off. */
+export function isLocking(pending: Pick<UnknownOutcome, "phase"> | undefined): boolean {
+  return pending !== undefined && pending.phase !== "watching";
+}
+
+/**
+ * The `what` `AsksService.act` records in the ask's undo record for this answer (server/service.ts); undefined for
+ * verbs without one. Kept in step by test/all-hosts.test.ts, which settles against the real service.
+ */
+export function answerWhat(ask: Pick<Ask, "actions">, verb: SendVerb, actionId?: string, note?: string): string | undefined {
+  switch (verb) {
+    case "action": {
+      const label = ask.actions.find((action) => action.id === actionId)?.label;
+      return label === undefined ? undefined : `chose "${label}"`;
+    }
+    case "done":
+      return "marked it done";
+    case "drop":
+      return "dropped it";
+    case "reply":
+      return note ? `replied "${note}"` : undefined;
+    case "reopen":
+      return "took it over";
+    case "remind":
+      return "reminded you about it";
+    default:
+      return undefined;
+  }
+}
+
+/** The note as the server stores it. */
+export function trimmedNote(note: string | undefined): string | undefined {
+  return note?.trim() || undefined;
 }
 
 /**
  * What a read of the ask after an unknown outcome says.
- * - `reached`: the ask carries the undo record our act wrote, starting from the ask as the human saw it (or, for an
- *   undo, it is back to that record's earlier state with the record gone).
- * - `not_reached`: the ask is exactly as the human saw it; every act writes something, so ours never ran.
+ * - `reached`: the ask shows this exact answer: an undo record written from the ask as the human saw it, with this
+ *   answer's `what` and note (for an undo: back to that record's earlier state, record gone; for Discuss: a new
+ *   `discussionAgentId`). The same answer sent from another device leaves the same record; then this one's text
+ *   reached the agent either way, and this one didn't land on top of it (its record would start from the other).
  * - `closed`: the ask left the open list; it may have been this answer or the agent.
- * - `changed`: something else changed it since, so the read can't say.
+ * - `no_sign`: the ask is as the human saw it. No failure here proves the answer will never arrive, so this is never
+ *   read as "it didn't reach".
+ * - `changed`: something changed it that doesn't prove this answer arrived.
  */
-export type Settlement = "reached" | "not_reached" | "closed" | "changed";
+export type Settlement = "reached" | "closed" | "no_sign" | "changed";
 
 function same(a: Seen, b: Seen): boolean {
-  return a.updatedAt === b.updatedAt && a.status === b.status && a.remindedAt === b.remindedAt && a.undo?.at === b.undo?.at;
+  return (
+    a.updatedAt === b.updatedAt &&
+    a.status === b.status &&
+    a.remindedAt === b.remindedAt &&
+    a.undo?.at === b.undo?.at &&
+    a.discussionAgentId === b.discussionAgentId
+  );
 }
 
-export function settle(pending: Pick<UnknownOutcome, "verb" | "before">, after: Ask | undefined): Settlement {
+export function settle(pending: Pick<UnknownOutcome, "verb" | "before" | "what" | "note">, after: Ask | undefined): Settlement {
   if (!after) return "closed";
-  const { before } = pending;
-  if (same(seen(after), before)) return "not_reached";
-  if (pending.verb === "undo") {
+  const { before, verb } = pending;
+  if (verb === "discuss") {
+    // Discuss doesn't touch updatedAt; a new explainer is the only thing it records. Reopening a live one records
+    // nothing, so that never settles as reached.
+    if (after.discussionAgentId && after.discussionAgentId !== before.discussionAgentId) return "reached";
+    return same(seen(after), before) ? "no_sign" : "changed";
+  }
+  if (same(seen(after), before)) return "no_sign";
+  if (verb === "undo") {
     const prev = before.undo?.prev;
     return prev && !after.undo && after.status === prev.status && after.updatedAt === prev.updatedAt ? "reached" : "changed";
   }
   const undo = after.undo;
-  return undo && undo.at !== before.undo?.at && undo.prev.updatedAt === before.updatedAt && undo.prev.status === before.status
-    ? "reached"
-    : "changed";
+  const ours =
+    undo !== undefined &&
+    pending.what !== undefined &&
+    undo.at !== before.undo?.at &&
+    undo.prev.updatedAt === before.updatedAt &&
+    undo.prev.status === before.status &&
+    undo.what === pending.what &&
+    // Any later change that counts clears the undo record, so the outcome next to it is this answer's.
+    (verb === "reopen" || verb === "remind" || verb === "reply" || after.outcome?.note === pending.note);
+  return ours ? "reached" : "changed";
 }
 
-/** How a failed answer to a host reads to the human, and whether its outcome is unknown. */
+/** How a failed call to a host reads to the human, and whether its outcome is unknown. */
 export interface SendFailure {
   unknown: boolean;
+  /** Set when `unknown`. */
+  reason?: UnknownReason;
   message: string;
 }
+
+/**
+ * Codes that prove nothing was sent: `getPluginRpc` throws them, or rejects with them before handing the request to
+ * the connection (`host_unknown`, `host_disconnected`, `connection_changed`, `plugin_unavailable`, `plugin_stopped`),
+ * the send guard refused (`send_refused`), or the request was never handed to the transport (`DAEMON_CONNECTION_LOST`
+ * without `outcome`: the client sets `outcome: "unknown"` on every request it already submitted). Everything else is
+ * an unknown outcome.
+ */
+const NOT_SENT = new Set(["host_unknown", "host_disconnected", "connection_changed", "plugin_unavailable", "plugin_stopped", "send_refused"]);
 
 /** `named`: several hosts are configured, so an error the host answered with says which host it was. */
 export function sendFailure(error: unknown, label: string, named = true): SendFailure {
   const code = codeOf(error);
   const outcome = (error as CodedError | null)?.outcome;
-  // The host ran it and answered something we can't parse, or the connection dropped after it went out.
-  if (outcome === "unknown" || code === "invalid_response")
-    return { unknown: true, message: `This may or may not have reached ${label}. Your text is kept; the ask is read again once ${label} answers.` };
-  switch (code) {
-    case "DAEMON_CONNECTION_LOST":
-      return { unknown: false, message: `Nothing reached ${label}: the connection dropped before it was sent.` };
-    case "host_disconnected":
-    case "host_unknown":
-      return { unknown: false, message: `${label} is offline; nothing was sent.` };
-    case "connection_changed":
-      return { unknown: false, message: `${label}'s connection changed before sending; nothing was sent.` };
-    case "plugin_unavailable":
-      return { unknown: false, message: `Asks isn't running on ${label}; nothing was sent.` };
-    default:
-      return { unknown: false, message: named ? `${label}: ${messageOf(error)}` : messageOf(error) };
+  const notSent = code !== undefined && (NOT_SENT.has(code) || (code === "DAEMON_CONNECTION_LOST" && outcome !== "unknown"));
+  if (notSent) {
+    const message = {
+      host_unknown: `${label} is no longer configured; nothing was sent.`,
+      host_disconnected: `${label} is offline; nothing was sent.`,
+      connection_changed: `${label}'s connection changed before sending; nothing was sent.`,
+      plugin_unavailable: `Asks isn't running on ${label}; nothing was sent.`,
+      plugin_stopped: "Asks stopped in this app; nothing was sent.",
+      send_refused: messageOf(error),
+      DAEMON_CONNECTION_LOST: `Nothing reached ${label}: the connection dropped before it was sent.`,
+    }[code];
+    return { unknown: false, message: message ?? messageOf(error) };
   }
+  const reason: UnknownReason =
+    code === "DAEMON_CONNECTION_LOST"
+      ? "connection_lost"
+      : code === "DAEMON_REQUEST_TIMEOUT"
+        ? "timeout"
+        : code === "invalid_response"
+          ? "unreadable_answer"
+          : code === "handler_error"
+            ? "host_error"
+            : "unexplained";
+  const why = {
+    connection_lost: "the connection dropped after it was sent",
+    timeout: `${label} didn't answer in time`,
+    unreadable_answer: `${label} answered in a form this app can't read`,
+    host_error: `${label} answered with an error (${messageOf(error)}), which doesn't prove it wasn't taken`,
+    unexplained: `sending failed (${messageOf(error)})`,
+  }[reason];
+  return {
+    unknown: true,
+    reason,
+    message: `This may or may not have reached ${label}: ${why}. Your text is kept, and the ask is checked again; check it before sending again.`,
+  };
 }
 
-/** What the ask's card says after a read settled an unknown outcome, or while it can't. */
-export function settlementText(settlement: Settlement | "pending", label: string): string {
-  switch (settlement) {
+/** What the ask's card says about an unknown outcome, or the toast once a read settled it. */
+export function settlementText(state: UnknownPhase | Settlement, label: string): string {
+  switch (state) {
     case "pending":
-      return `This may or may not have reached ${label}. The ask is read again once ${label} answers; until then its buttons are off.`;
-    case "reached":
-      return `It reached ${label}.`;
-    case "not_reached":
-      return `It didn't reach ${label}. Your text is still here to send again.`;
-    case "closed":
-      return `This ask is no longer open on ${label}; your answer may have closed it.`;
+      return `This may or may not have reached ${label}. Its buttons stay off until the ask is read again.`;
+    case "no_sign":
+      return `There's no sign it reached ${label}. It may still arrive, so check before sending again.`;
     case "changed":
       return `This may or may not have reached ${label}: the ask changed since. Check it before answering again.`;
+    case "watching":
+      return `You checked it. If it still arrives at ${label}, the card says so.`;
+    case "reached":
+      return `It reached ${label}.`;
+    case "closed":
+      return `This ask is no longer open on ${label}; your answer may have closed it.`;
   }
 }
