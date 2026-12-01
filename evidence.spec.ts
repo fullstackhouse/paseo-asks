@@ -56,15 +56,28 @@ function seedAsks(host: "work-box" | "laptop", checkout: string, otherWorkspace:
     createdAt: at(30),
     updatedAt: at(30),
   };
-  return { [checkout]: { nextId: 4, asks: [shared] }, [otherWorkspace]: { nextId: 2, asks: [other] } };
+  const slow = {
+    ...other,
+    id: "A2",
+    title: "Rename the staging bucket to shop-staging",
+    actions: [{ id: "a1", label: "Rename", kind: "send", prompt: "Rename it", recommended: true }],
+    createdAt: at(20),
+    updatedAt: at(20),
+  };
+  const others = host === "laptop" ? [other, slow] : [other];
+  return { [checkout]: { nextId: 4, asks: [shared] }, [otherWorkspace]: { nextId: 3, asks: others } };
 }
 
-type WorkspaceClient = { createWorkspace(input: unknown): Promise<unknown> };
+type WorkspaceClient = { createWorkspace(input: unknown): Promise<unknown>; removeProject(projectId: string): Promise<unknown> };
+/** Projects the spec's workspaces created, removed at the end so the run leaves the worker daemon as it found it. */
+const createdProjects: { client: WorkspaceClient; projectId: string }[] = [];
 async function workspace(client: WorkspaceClient, name: string): Promise<string> {
   const dir = await mkdtemp(path.join(tmpdir(), `asks-evidence-${name}-`));
   const result = (await client.createWorkspace({ source: { kind: "directory", path: dir } })) as Record<string, any>;
-  const id = result?.workspace?.id ?? result?.id ?? result?.payload?.workspace?.id;
+  const created = result?.workspace ?? result?.payload?.workspace ?? result;
+  const id = created?.id;
   if (typeof id !== "string") throw new Error(`no workspace id in ${JSON.stringify(result).slice(0, 500)}`);
+  if (typeof created.projectId === "string") createdProjects.push({ client, projectId: created.projectId });
   return id;
 }
 
@@ -85,7 +98,7 @@ async function asksOn(client: { invokePluginRpc(id: string, method: string, inpu
 }
 
 test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(900_000);
   await mkdir(OUT, { recursive: true });
   await page.setViewportSize({ width: 1280, height: 800 });
   const primaryHome = process.env.E2E_PASEO_HOME!;
@@ -120,6 +133,10 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     // After the cut, laptop stays unreachable from the page for a while: the answer's outcome stays unknown.
     let refuseUntil = 0;
     let dropCurrent = () => undefined as void;
+    // When `hold` is set, the next asks.act to laptop is held back (not passed on) until `releaseHeld()`: laptop takes
+    // the answer only after the app's 60 s request limit ran out.
+    let hold = false;
+    let releaseHeld = () => undefined as void;
     await page.routeWebSocket(new RegExp(`:${secondary.port}(/|$)`), (ws) => {
       if (Date.now() < refuseUntil) {
         note("relay: refused a reconnect to laptop");
@@ -137,6 +154,15 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
       server.onClose((code) => note(`relay: laptop side closed ${code}`));
       ws.onMessage((message) => {
         const text = typeof message === "string" ? message : message.toString("utf8");
+        if (hold && text.includes("asks.act")) {
+          hold = false;
+          note("relay: holding an asks.act to laptop");
+          releaseHeld = () => {
+            note("relay: passed the held asks.act to laptop");
+            server.send(message);
+          };
+          return;
+        }
         if (cut && text.includes("asks.act")) {
           cut = false;
           swallow = true;
@@ -169,6 +195,7 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     await page.getByRole("button", { name: /^Asks/ }).first().click();
     await page.waitForTimeout(5000);
     note(`url after opening Asks: ${page.url()}`);
+    await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/debug-after-open.png` });
     const workBoxA3 = page.getByRole("button", { name: /Keep carts in Redis or Postgres\?, [^,]+, on work-box/ });
     const laptopA3 = page.getByRole("button", { name: /Ship the coupon banner on Friday or Monday\?, [^,]+, on laptop/ });
@@ -177,7 +204,8 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     await expect(page.getByText("A3 · work-box", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("A3 · laptop", { exact: true }).first()).toBeVisible();
     await expect(page.getByTestId("plugin-host-filter-trigger").filter({ visible: true })).toHaveCount(0);
-    await expect(page.getByLabel("4 waiting on you", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("5 waiting on you", { exact: true })).toBeVisible();
+    await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/1-desktop-both-hosts.png` });
 
     // 2. An answer goes to its own host only: press laptop A3's "Monday".
@@ -188,7 +216,8 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     note(`after Monday: laptop A3 ${JSON.stringify((await asksOn(remote)).find((ask) => ask.id === "A3"))}`);
     note(`after Monday: work-box A3 ${JSON.stringify((await asksOn(primary)).find((ask) => ask.id === "A3"))}`);
     await expect(laptopA3).toHaveCount(0, { timeout: 30_000 });
-    await expect(page.getByLabel("3 waiting on you", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("4 waiting on you", { exact: true })).toBeVisible();
+    await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/2-desktop-answered-on-laptop-only.png` });
 
     // 3. The connection to laptop drops right after an answer went out: the outcome is unknown.
@@ -199,6 +228,7 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     cut = true;
     await page.getByRole("button", { name: "Send reply" }).filter({ visible: true }).click();
     await expect(page.getByText(/This may or may not have reached laptop/).first()).toBeVisible({ timeout: 30_000 });
+    await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/3a-desktop-unknown-outcome-toast.png` });
     // Laptop can't be read now: its asks are under Other, out of date. The answered card keeps the unknown outcome
     // and the text, and offers nothing to press.
@@ -208,16 +238,57 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     await expect(page.getByText(/This may or may not have reached laptop/).first()).toBeVisible();
     await expect(page.getByText(/Your text, kept until laptop is back: “Publish after the copy edit”/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
+    await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/3b-desktop-unknown-outcome-laptop-offline.png` });
     note(`unknown outcome shown; laptop A1 now ${JSON.stringify((await asksOn(remote)).find((ask) => ask.id === "A1"))}`);
     // Laptop reconnects; a read after the grace period settles it.
     await expect.poll(async () => (await asksOn(remote)).find((ask) => ask.id === "A1")?.status, { timeout: 30_000 }).toBe("in_progress");
     await expect(page.getByText(/A1: It reached laptop\./).first()).toBeVisible({ timeout: 60_000 });
     await page.getByRole("button", { name: /^In progress, / }).click();
+    await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/4-desktop-unknown-settled-reached.png` });
     await page.getByRole("button", { name: /^Needs you, / }).click();
 
     // 4. Laptop goes offline: its asks stay, out of date, without actions; the count warns.
+    // 3c. Laptop takes an answer only after the app's request limit (60 s) ran out, then applies it.
+    const laptopA2 = page.getByRole("button", { name: /Rename the staging bucket to shop-staging, [^,]+, on laptop/ });
+    await laptopA2.click();
+    hold = true;
+    await page.getByRole("button", { name: "Rename", exact: true }).click();
+    // No answer: after 60 s the app gives up with DAEMON_REQUEST_TIMEOUT. It must not call it safe to send again.
+    await expect(page.getByText(/This may or may not have reached laptop: laptop didn't answer in time/).first()).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
+    await page.mouse.move(1000, 700);
+    await page.screenshot({ path: `${OUT}/3c-desktop-timeout-unknown.png` });
+    // A read finds no sign of it: still locked, and only a deliberate "I've checked" would unlock it.
+    await expect(page.getByText(/There's no sign it reached laptop\. It may still arrive/)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "I've checked" })).toBeVisible();
+    await expect(page.getByText(/didn't reach|safe to send/i)).toHaveCount(0);
+    await page.mouse.move(1000, 700);
+    await page.screenshot({ path: `${OUT}/3d-desktop-timeout-no-sign.png` });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Show as list" }).click().catch(() => undefined);
+    await page.getByRole("button", { name: /Rename the staging bucket to shop-staging, [^,]+, on laptop/ }).click();
+    await page.waitForTimeout(800);
+    await page.mouse.move(1000, 700);
+    await page.screenshot({ path: `${OUT}/3e-phone-timeout-no-sign.png` });
+    await page.getByRole("button", { name: "Go through them one card at a time" }).click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(800);
+    expect((await asksOn(remote)).find((ask) => ask.id === "A2")?.status).toBe("open");
+    // Laptop now applies the answer it was given; the app settles it as reached, without anyone sending it again.
+    releaseHeld();
+    await expect.poll(async () => (await asksOn(remote)).find((ask) => ask.id === "A2")?.status, { timeout: 30_000 }).toBe("in_progress");
+    await expect(page.getByText(/A2: It reached laptop\./).first()).toBeVisible({ timeout: 60_000 });
+    const a2 = (await asksOn(remote)).find((ask) => ask.id === "A2") as AskState & { undo?: { what: string; prev: { status: string } } };
+    note(`slow host: laptop A2 after release ${JSON.stringify(a2)}`);
+    // Applied once: one undo record, made from the ask as the human saw it (open).
+    expect(a2.undo?.what).toBe('chose "Rename"');
+    expect(a2.undo?.prev.status).toBe("open");
+    await page.mouse.move(1000, 700);
+    await page.screenshot({ path: `${OUT}/3f-desktop-timeout-reached.png` });
+
     // Laptop's daemon stops (its temporary home only); the app loses it.
     await remote.close().catch(() => undefined);
     await promisify(execFile)(process.execPath, [path.resolve(__dirname, "../../../cli/dist/index.js"), "daemon", "stop", "--home", secondary.paseoHome, "--force"], { timeout: 30_000 });
@@ -225,9 +296,11 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     await expect(page.getByText(/^laptop is offline\./).first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByLabel(/not counted: laptop/)).toBeVisible();
     await page.getByRole("button", { name: /^Other, / }).click();
+    await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/5-desktop-laptop-offline.png` });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(1500);
+    await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/6-phone-laptop-offline.png` });
 
     // 5. Laptop is back: refreshed, notice gone.
@@ -236,6 +309,7 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     remote = await connectNewWorkspaceDaemonClient({ port: secondary.port, ownProjects: false });
     await expect(page.getByText(/^laptop is offline\./)).toHaveCount(0, { timeout: 90_000 });
     await page.waitForTimeout(1500);
+    await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/7-phone-laptop-back.png` });
 
     // 6. Asks removed from laptop: plugin_unavailable for that host only.
@@ -243,8 +317,10 @@ test("paseo-asks evidence: one Asks list across two hosts", async ({ page }) => 
     await remote.removePlugin("paseo-asks");
     await expect(page.getByText(/Asks isn't running on laptop/).first()).toBeVisible({ timeout: 60_000 });
     await expect(workBoxA3).toBeVisible();
+    await page.mouse.move(1000, 700);
     await page.screenshot({ path: `${OUT}/8-desktop-plugin-unavailable.png` });
   } finally {
+    for (const { client, projectId } of createdProjects.splice(0)) await client.removeProject(projectId).catch(() => undefined);
     await writeFile(`${OUT}/run-log.txt`, `${log.join("\n")}\n`).catch(() => undefined);
     await remote.close().catch(() => undefined);
     await secondary.close().catch(() => undefined);
