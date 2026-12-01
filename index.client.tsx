@@ -8,9 +8,10 @@ import type {
   PluginTimelineItemProps,
   PluginWorkspacePanelProps,
 } from "@getpaseo/plugin/client";
+import { Icon, useToast } from "@getpaseo/plugin/client/react-native";
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useEffect, useState } from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import { AskDeck } from "./client/AskDeck";
 import { AsksSplit } from "./client/AsksSplit";
 import { AsksMessage } from "./client/AsksMessage";
@@ -20,6 +21,9 @@ import { inboxReview, OpenPrContext } from "./client/inbox";
 import { AgentAsks, AskCard, AsksView, POLL_MS, useAsks, WorkspaceAskEntry } from "./client/AsksView";
 import { SettingsScreen } from "./client/SettingsScreen";
 import { setPlayAudio } from "./client/voice";
+import { combinedCount, countBadge, settlementText } from "./client/all-hosts";
+import { disposeHostStore, EveryHostContext, hostLabel, hostStore, useEveryHost } from "./client/every-host";
+import { EVERY_HOST } from "./client/hosts-api";
 import { observeSnoozedWorkspaces, onSnoozedChange, snoozedWorkspaceIds, useSnoozedWorkspaceIds } from "./client/snoozed";
 import { listAsks, waitingByWorkspace, waitingCount, workspaceAsks } from "./shared/asks";
 import { createWorkspaceSummaries, type SummaryEntryProps } from "./client/summary";
@@ -84,10 +88,13 @@ let showCards = true;
 function GlobalScreen(props: PluginScreenProps) {
   const { theme, layout, navigation, params } = props;
   const open = params.open;
+  // The host the agent belongs to, when the opener named one: with `hostPicker: false` this screen may render for
+  // another host than the one that opened it.
+  const openOn = params.host;
   const [cards, setCards] = useState(() => params.view === "cards" || showCards);
   useEffect(() => {
-    if (open && navigation) navigation.openAgent({ agentId: open });
-  }, [open, navigation]);
+    if (open && navigation) navigation.openAgent({ agentId: open, ...(openOn && { serverId: openOn }) });
+  }, [open, openOn, navigation]);
   // The command "Go through asks one card at a time" on a screen already open.
   useEffect(() => {
     if (params.view === "cards") setCards(true);
@@ -97,7 +104,7 @@ function GlobalScreen(props: PluginScreenProps) {
     setCards(next);
   };
   const openAgent = navigation ? agentOpenerFor(navigation) : undefined;
-  return (
+  const screen = (
     <OpenPrContext.Provider value={inboxReview(props)}>
       {!layout.compact ? (
         <AsksSplit theme={theme} openAgent={openAgent} />
@@ -108,6 +115,32 @@ function GlobalScreen(props: PluginScreenProps) {
       )}
     </OpenPrContext.Provider>
   );
+  if (!EVERY_HOST) return screen;
+  return (
+    <EveryHostContext.Provider value={true}>
+      <SettledToasts />
+      {screen}
+    </EveryHostContext.Provider>
+  );
+}
+
+/** Says how a read settled an answer whose outcome was unknown, while the Asks screen is open. */
+function SettledToasts() {
+  const toast = useToast();
+  useEffect(
+    () =>
+      hostStore().onSettled(({ askId, serverId, settlement, verb }) => {
+        const label = hostLabel(serverId);
+        const text =
+          verb === "discuss" && settlement === "reached"
+            ? `${askId}: its discussion started on ${label}; open it from the ask.`
+            : `${askId}: ${settlementText(settlement, label)}`;
+        if (settlement === "reached") toast.show(text);
+        else toast.show(text, { variant: "warning" });
+      }),
+    [toast],
+  );
+  return null;
 }
 
 /** The FSH host's needs-input orange; older hosts only have the status warning. */
@@ -115,7 +148,37 @@ function attentionColor(theme: PluginSidebarItemProps["theme"]): string {
   return (theme.colors as { attention?: string }).attention ?? theme.colors.statusWarning;
 }
 
-function SidebarItem({ theme, currentScreen, openScreen }: PluginSidebarItemProps) {
+function SidebarItem(props: PluginSidebarItemProps) {
+  return EVERY_HOST ? <EveryHostSidebarItem {...props} /> : <OneHostSidebarItem {...props} />;
+}
+
+/**
+ * Waiting asks on every host whose asks are current, each leaving out its own snoozed workspaces. A host that can't be
+ * counted adds a warning mark; a first read still running shows an ellipsis, so the count never reads as "nothing".
+ */
+function EveryHostSidebarItem({ theme, currentScreen, openScreen }: PluginSidebarItemProps) {
+  const snapshot = useEveryHost();
+  const badge = countBadge(combinedCount(snapshot.hosts));
+  const color = attentionColor(theme);
+  const trailing =
+    badge.text || badge.warning || badge.loading ? (
+      <View accessible accessibilityLabel={badge.accessibilityLabel} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        {badge.text && <Text style={{ color, fontSize: 12, fontWeight: "600" }}>{badge.text}</Text>}
+        {badge.warning && <Icon name="TriangleAlert" size={12} color={theme.colors.statusWarning} />}
+        {badge.loading && <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>…</Text>}
+      </View>
+    ) : undefined;
+  return (
+    <SidebarRow
+      icon="MessageCircleQuestionMark"
+      active={currentScreen?.screenId === "asks"}
+      onPress={() => openScreen({ screenId: "asks" })}
+      trailing={trailing}
+    />
+  );
+}
+
+function OneHostSidebarItem({ theme, currentScreen, openScreen }: PluginSidebarItemProps) {
   const asks = useAsks();
   const snoozed = useSnoozedWorkspaceIds();
   const waiting = waitingCount(asks.data?.asks ?? [], snoozed);
@@ -147,9 +210,9 @@ function PillPopover(props: PluginButtonContentProps) {
   if (context.context !== "agent") return null;
   const open = agentOpener(props);
   const openAgent: OpenAgent | undefined = open
-    ? (agentId, position) => {
+    ? (agentId, position, serverId) => {
         close();
-        open(agentId, position);
+        open(agentId, position, serverId);
       }
     : undefined;
   const openInbox = inboxReview(props);
@@ -250,7 +313,8 @@ function contributePills(client: PluginClientContext): () => void {
 
 export default function contribute(client: PluginClientContext) {
   setPlayAudio((audio) => client.playAudio(audio));
-  openAgentViaScreen = (agentId) => client.openScreen({ screenId: "asks", params: { open: agentId } });
+  openAgentViaScreen = (agentId, _position, serverId) =>
+    client.openScreen({ screenId: "asks", params: { open: agentId, ...(serverId !== undefined && { host: serverId }) } });
   client.addWorkspacePanel({
     id: "asks",
     title: "Asks",
@@ -259,7 +323,9 @@ export default function contribute(client: PluginClientContext) {
     locations: ["workspace", "explorer"],
     Component: WorkspacePanel,
   });
-  client.addScreen({ id: "asks", title: "Asks", Component: GlobalScreen });
+  // With `getPluginRpc` the screen lists every host itself, so it needs no host picker. Older apps ignore the field,
+  // but they never get it: they keep the picker and the one-host screen.
+  client.addScreen({ id: "asks", title: "Asks", Component: GlobalScreen, ...(EVERY_HOST && { hostPicker: false }) });
   client.addSettingsScreen({ id: "asks", title: "Settings", icon: "Settings", Component: SettingsScreen });
   client.addSidebarHeaderItem({ id: "asks", title: "Asks", Component: SidebarItem });
   client.addCommandCenterItem({
@@ -318,5 +384,6 @@ export default function contribute(client: PluginClientContext) {
     stopSnoozed();
     stopWatching();
     stopSnoozeRefresh();
+    disposeHostStore();
   };
 }

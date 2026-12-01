@@ -1,10 +1,11 @@
-import { useRpc } from "@getpaseo/plugin/client";
 import { useToast } from "@getpaseo/plugin/client/react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { actOnAsk, UNDO_WINDOW_MS, type ActVerb, type Ask } from "../shared/asks";
+import { UNDO_WINDOW_MS, type ActVerb, type Ask } from "../shared/asks";
 import { asksChanged } from "./changes";
 import { writeDraft } from "./drafts";
+import { askName, failureOf, refreshHostOf, useAskCalls } from "./every-host";
+import { hostOf, withHost } from "./hosted";
 
 /** A toast button; FSH hosts from fullstackhouse/paseo#311 draw it, older ones show the message alone. Typed locally until the npm SDK has it. */
 type ToastWithAction = {
@@ -27,38 +28,50 @@ function doneMessage(ask: Ask, verb: DoneVerb, actionId: string | undefined, not
     reopen: "Taken over",
     remind: "Reminded the agent",
   }[verb];
-  return notified ? `${what} on ${ask.id}.` : `${what} on ${ask.id}; its agent is gone, so nobody was told.`;
+  const name = askName(ask);
+  return notified ? `${what} on ${name}.` : `${what} on ${name}; its agent is gone, so nobody was told.`;
 }
 
 /**
  * After an act lands: a toast saying what you did, with Undo. Undo puts the ask back as it was; an agent that already
- * got the answer is told to stop.
+ * got the answer is told to stop. It goes to the host that took the answer: the ask's own.
  */
 export interface Done {
   actionId?: string;
   /** The text sent with the act; Undo puts it back in the reply box. */
   note?: string;
   notified: boolean;
+  /** The ask as the act left it, so a lost undo can be settled by reading it again. */
+  after?: Ask;
 }
 
 export function useUndoToast(): (ask: Ask, verb: DoneVerb, done: Done) => void {
-  const act = useRpc(actOnAsk);
+  const calls = useAskCalls();
   const queryClient = useQueryClient();
   const toast = useToast() as ToastWithAction;
   return useCallback(
-    (ask, verb, { actionId, note, notified }) => {
+    (ask, verb, { actionId, note, notified, after }) => {
+      const serverId = hostOf(ask)?.serverId;
       const refresh = () => {
+        refreshHostOf(ask);
         void queryClient.invalidateQueries({ queryKey: ["asks"] });
         asksChanged();
       };
+      const name = askName(ask);
+      // Undo is judged against the ask as the answer left it (same key, same host), so a lost undo settles from there.
+      const answered = serverId && after ? withHost(after, serverId) : ask;
       const undo = () =>
-        void act({ workspaceId: ask.workspaceId, id: ask.id, verb: "undo" }).then(
+        void calls.act(answered, { verb: "undo" }).then(
           ({ notified: told }) => {
-            if (note) writeDraft(ask.workspaceId, ask.id, note);
+            if (note) writeDraft(ask.workspaceId, ask.id, note, serverId);
             refresh();
-            toast.show(told ? `Undone: ${ask.id} is as it was; its agent was told to stop.` : `Undone: ${ask.id} is as it was.`);
+            toast.show(told ? `Undone: ${name} is as it was; its agent was told to stop.` : `Undone: ${name} is as it was.`);
           },
-          (error: unknown) => toast.error(error instanceof Error ? error.message : String(error)),
+          (error: unknown) => {
+            const failure = failureOf(ask, error);
+            if (!failure.unknown) return toast.error(failure.message);
+            toast.show(`Undo: ${failure.message}`, { variant: "warning" });
+          },
         );
       toast.show(doneMessage(ask, verb, actionId, notified), {
         variant: notified ? "default" : "warning",
@@ -66,6 +79,6 @@ export function useUndoToast(): (ask: Ask, verb: DoneVerb, done: Done) => void {
         action: { label: "Undo", onPress: undo },
       });
     },
-    [act, queryClient, toast],
+    [calls, queryClient, toast],
   );
 }

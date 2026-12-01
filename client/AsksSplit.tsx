@@ -6,26 +6,27 @@ import type { Ask } from "../shared/asks";
 import {
   AskDetailBody,
   Button,
-  FILTERS,
   KIND_ICONS,
   Message,
   PrBadge,
   QueueFilters,
   age,
+  filterEmpty,
   makeStyles,
   useAnswer,
-  useAsks,
   type Answer,
   type Styles,
 } from "./AsksView";
 import { askKey, deckOrder, laterKeys, putOff } from "./deck";
+import { snoozeKey } from "./hosted";
+import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
+import { useAnswered, useScreenAsks } from "./screen-asks";
 import type { OpenAgent } from "./navigation";
 import { openLink } from "./open-link";
 import { askQueue, type QueueFilter } from "./queue";
 import { clampQueueWidth, rememberQueueWidth, rememberedQueueWidth } from "./queue-width";
 import { useRevealInScroll } from "./reveal";
 import { shortcutFor, shortcutHint, type Shortcuts } from "./shortcuts";
-import { useSnoozedWorkspaceIds } from "./snoozed";
 
 /**
  * The Asks screen on a wide window: the queue on the left, the selected ask in full on the right. Answering an ask
@@ -35,12 +36,11 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
   const { theme, openAgent } = props;
   const styles = useMemo(() => makeStyles(theme, false), [theme]);
   const split = useMemo(() => makeSplitStyles(theme), [theme]);
-  const asks = useAsks();
-  const snoozed = useSnoozedWorkspaceIds();
+  const asks = useScreenAsks();
+  const snoozed = asks.snoozed;
   const [filter, setFilter] = useState<QueueFilter>("needs_you");
-  // Answered asks leave the queue at once; the next read moves them out for good (or Undo brings them back).
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => setHidden(new Set()), [asks.dataUpdatedAt]);
+  // Answered asks leave the queue at once; their host's next read moves them out for good (or Undo brings them back).
+  const [hidden, hide] = useAnswered(asks);
   // Bumped when an ask is put off, which reorders Needs you.
   const [, setPutOffCount] = useState(0);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -56,7 +56,7 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
   // Until the screen is measured the column keeps its width; after that a narrow window pulls it in.
   const shownQueueWidth = screenWidth ? clampQueueWidth(queueWidth, screenWidth) : queueWidth;
 
-  const queue = askQueue(asks.data?.asks ?? [], snoozed);
+  const queue = askQueue(asks.asks, snoozed, asks.stale);
   // Needs you is the deck's order: put-off asks at the back, as on the phone.
   const rows = filter === "needs_you" ? deckOrder(queue.needs_you, laterKeys(), hidden) : queue[filter];
   const found = rows.findIndex((ask) => askKey(ask) === selectedKey);
@@ -64,8 +64,8 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
   const selected = index >= 0 ? rows[index] : undefined;
   lastIndex.current = Math.max(0, index);
 
-  if (asks.isPending) return <Message styles={styles} text="Loading asks…" />;
-  if (asks.isError) return <Message styles={styles} text={`Could not load asks: ${asks.error.message}`} danger />;
+  if (asks.pending) return <Message styles={styles} text="Loading asks…" />;
+  if (asks.error) return <Message styles={styles} text={`Could not load asks: ${asks.error}`} danger />;
 
   const select = (ask: Ask | undefined, fromKeyboard = false) => {
     if (!ask) return;
@@ -86,7 +86,7 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
           select(next, true);
         }
       : undefined;
-  const description = FILTERS.find((item) => item.id === filter)!;
+  const empty = filterEmpty(filter, asks.unknown);
 
   return (
     <View
@@ -106,17 +106,19 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
               lastIndex.current = 0;
             }}
           />
+          <HostNotices notices={asks.notices} theme={theme} />
         </View>
         <ScrollView style={split.list}>
           {rows.length === 0 ? (
-            <Text style={[styles.queueEmptyText, split.listEmpty]}>{description.empty}</Text>
+            <Text style={[styles.queueEmptyText, split.listEmpty]}>{empty}</Text>
           ) : (
             rows.map((ask) => (
               <SplitRow
                 key={askKey(ask)}
                 ask={ask}
-                workspaceName={asks.data.workspaceNames?.[ask.workspaceId] ?? ask.workspaceId}
-                snoozed={snoozed.has(ask.workspaceId)}
+                workspaceName={asks.workspaceName(ask)}
+                snoozed={snoozed.has(snoozeKey(ask))}
+                stale={asks.stale(ask)}
                 selected={ask === selected}
                 revealPass={ask === selected ? revealPass : 0}
                 styles={styles}
@@ -140,7 +142,7 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
           <SplitDetail
             key={askKey(selected)}
             ask={selected}
-            workspaceName={asks.data.workspaceNames?.[selected.workspaceId] ?? selected.workspaceId}
+            workspaceName={asks.workspaceName(selected)}
             styles={styles}
             split={split}
             theme={theme}
@@ -151,14 +153,16 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
             onAnswered={() => {
               // Only Needs you loses the ask on an answer; the other views keep it where it is.
               if (filter !== "needs_you") return;
-              setHidden((keys) => new Set([...keys, askKey(selected)]));
+              hide(selected);
               select(neighbour(selected));
             }}
           />
         ) : (
           <View style={split.empty}>
-            <Icon name="Check" size={28} color={theme.colors.statusSuccess} />
-            <Text style={split.emptyText}>{filter === "needs_you" ? "Nothing waiting on you." : description.empty}</Text>
+            {asks.unknown.length === 0 && <Icon name="Check" size={28} color={theme.colors.statusSuccess} />}
+            <Text style={[split.emptyText, asks.unknown.length > 0 && split.emptyUnsure]}>
+              {filter === "needs_you" && asks.unknown.length === 0 ? "Nothing waiting on you." : empty}
+            </Text>
           </View>
         )}
       </View>
@@ -231,6 +235,7 @@ function SplitRow(props: {
   ask: Ask;
   workspaceName: string;
   snoozed: boolean;
+  stale: boolean;
   selected: boolean;
   revealPass: number;
   styles: Styles;
@@ -238,7 +243,7 @@ function SplitRow(props: {
   theme: PluginTheme;
   onPress(): void;
 }) {
-  const { ask, workspaceName, snoozed, selected, styles, split, theme } = props;
+  const { ask, workspaceName, snoozed, stale, selected, styles, split, theme } = props;
   const [hovered, setHovered] = useState(false);
   const ref = useRef<View>(null);
   const reveal = useRevealInScroll();
@@ -249,7 +254,7 @@ function SplitRow(props: {
     <Pressable
       ref={ref}
       accessibilityRole="button"
-      accessibilityLabel={`${ask.title}, ${workspaceName}`}
+      accessibilityLabel={`${ask.title}, ${workspaceName}${hostSuffix(ask)}`}
       accessibilityState={{ selected }}
       onPress={props.onPress}
       onHoverIn={() => setHovered(true)}
@@ -267,10 +272,11 @@ function SplitRow(props: {
           <Text style={styles.queueWorkspace} numberOfLines={1}>
             {workspaceName}
           </Text>
-          <Text style={styles.id}>{ask.id}</Text>
+          <AskIdText ask={ask} style={styles.id} />
           <Text style={styles.age}>{age(ask.updatedAt)}</Text>
           {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
           {snoozed && <Text style={styles.age}>Snoozed</Text>}
+          {stale && <OutOfDate style={styles.orphaned} />}
           {ask.orphaned && <Text style={styles.orphaned}>Agent archived</Text>}
         </View>
       </View>
@@ -294,12 +300,12 @@ function SplitDetail(props: {
   const { ask, workspaceName, styles, split, theme, openAgent } = props;
   const answer = useAnswer(ask, props.onAnswered);
   const replyRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const actions = ask.status === "open" ? ask.actions : [];
+  const actions = ask.status === "open" && !answer.host.stale ? ask.actions : [];
   useShortcuts(props.root, {
     move: props.onMove,
     later: props.onLater,
     reply: () => replyRef.current?.focus(),
-    press: (index) => pressAction(ask, actions[index], answer),
+    press: (index) => pressAction(ask, answer.locked ? undefined : actions[index], answer),
   });
 
   return (
@@ -311,7 +317,7 @@ function SplitDetail(props: {
             <Text style={split.metaText} numberOfLines={1}>
               {workspaceName}
             </Text>
-            <Text style={styles.id}>{ask.id}</Text>
+            <AskIdText ask={ask} style={styles.id} />
             <Text style={styles.age}>{age(ask.updatedAt)}</Text>
             {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
             {props.onLater && (
@@ -323,7 +329,7 @@ function SplitDetail(props: {
           <Text style={split.title}>{ask.title}</Text>
         </View>
         <AskDetailBody ask={ask} styles={styles} theme={theme} openAgent={openAgent} answer={answer} replyRef={replyRef} />
-        {Platform.OS === "web" && <Text style={split.keys}>{shortcutHint(actions.length, Boolean(props.onLater))}</Text>}
+        {Platform.OS === "web" && !answer.locked && <Text style={split.keys}>{shortcutHint(actions.length, Boolean(props.onLater))}</Text>}
       </View>
     </ScrollView>
   );
@@ -331,7 +337,7 @@ function SplitDetail(props: {
 
 /** What a number key does: the same as pressing the button, so a link button opens its link. */
 function pressAction(ask: Ask, action: Ask["actions"][number] | undefined, answer: Answer) {
-  if (!action || answer.mutation.isPending) return;
+  if (!action || answer.mutation.isPending || answer.locked) return;
   if (action.kind === "open" && action.url) return openLink(action.url);
   answer.mutation.mutate({ verb: "action", actionId: action.id });
 }
@@ -445,5 +451,6 @@ function makeSplitStyles(theme: PluginTheme) {
     keys: { color: colors.foregroundMuted, fontSize: 12, paddingHorizontal: 12, paddingTop: 12 },
     empty: { flex: 1, alignItems: "center" as const, justifyContent: "center" as const, gap: 12 },
     emptyText: { color: colors.foreground, fontSize: 16 },
+    emptyUnsure: { color: colors.foregroundMuted, fontSize: 14, textAlign: "center" as const, maxWidth: 420 },
   };
 }

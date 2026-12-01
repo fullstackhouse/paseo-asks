@@ -33,19 +33,38 @@ export function useSnoozedWorkspaceIds(): ReadonlySet<string> {
 
 /** Observes workspaces so counters can leave snoozed ones out. Call from `contribute`; returns the cleanup. */
 export function observeSnoozedWorkspaces(client: PluginClientContext, tag: string): () => void {
+  const stop = followSnoozed(client.paseo, publish, tag);
+  return () => {
+    stop();
+    publish(new Set());
+  };
+}
+
+/** Follows one host's snoozed workspace ids through its Paseo API; returns the cleanup. */
+export function followSnoozed(
+  paseo: Pick<PluginClientContext["paseo"], "workspaces">,
+  onChange: (ids: ReadonlySet<string>) => void,
+  tag: string,
+): () => void {
   let stopped = false;
+  let ids: ReadonlySet<string> = new Set();
   let release: (() => void) | undefined;
-  void client.paseo.workspaces
+  const set = (next: ReadonlySet<string>) => {
+    if (next === ids) return;
+    ids = next;
+    onChange(next);
+  };
+  void paseo.workspaces
     .list({ subscribe: {} })
     .then(({ subscription }) => {
       const unsubscribe = subscription.subscribe({
-        snapshot: ({ entries }) => publish(snoozedIds(entries)),
+        snapshot: ({ entries }) => set(snoozedIds(entries)),
         update: (message) => {
           if (message.type !== "workspace_update") return;
           const update = message.payload;
-          publish(
+          set(
             applyWorkspaceChange(
-              current,
+              ids,
               update.kind === "upsert"
                 ? { kind: "upsert", workspace: update.workspace }
                 : { kind: "remove", id: update.id },
@@ -66,6 +85,5 @@ export function observeSnoozedWorkspaces(client: PluginClientContext, tag: strin
   return () => {
     stopped = true;
     release?.();
-    publish(new Set());
   };
 }

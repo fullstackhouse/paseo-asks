@@ -1,0 +1,587 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Ask } from "../shared/asks";
+import {
+  combinedCount,
+  countBadge,
+  emptyText,
+  hostNotices,
+  isCurrent,
+  noticeText,
+  readProblem,
+  sendFailure,
+  settle,
+  seen,
+  unknownHosts,
+  type HostAsks,
+} from "../client/all-hosts";
+import { askKey, hostOf, routeFor, snoozeKey, withHost, workspaceKey } from "../client/hosted";
+import { askQueue, nextWaitingAsk } from "../client/queue";
+import { deckOrder, putOff, readKey, resetLater, withHeld } from "../client/deck";
+import { readDraft, writeDraft } from "../client/drafts";
+
+const ask = (id: string, workspaceId: string, extra: Partial<Ask> = {}): Ask => ({
+  id,
+  workspaceId,
+  ownerAgentId: "agent-1",
+  kind: "question",
+  title: `Title ${id}`,
+  actions: [],
+  links: [],
+  status: "open",
+  createdAt: "2026-12-01T10:00:00Z",
+  updatedAt: "2026-12-01T10:00:00Z",
+  ...extra,
+});
+
+const host = (serverId: string, label: string, asks: Ask[] | undefined, extra: Partial<HostAsks> = {}): HostAsks => ({
+  serverId,
+  label,
+  connection: "online",
+  asks: asks?.map((item) => withHost(item, serverId)),
+  readAt: asks ? Date.parse("2026-12-01T14:02:00") : undefined,
+  workspaceNames: {},
+  snoozed: new Set(),
+  ...extra,
+});
+
+describe("asks from two hosts with the same workspace and ask ids", () => {
+  const onA = withHost(ask("A3", "wks_1"), "srv_a");
+  const onB = withHost(ask("A3", "wks_1"), "srv_b");
+
+  it("keeps them apart by host in every key the screen uses", () => {
+    expect(askKey(onA)).not.toBe(askKey(onB));
+    expect(readKey(onA)).not.toBe(readKey(onB));
+    expect(snoozeKey(onA)).not.toBe(snoozeKey(onB));
+  });
+
+  it("leaves a single host's keys as they were", () => {
+    expect(askKey(ask("A3", "wks_1"))).toBe("wks_1/A3");
+    expect(snoozeKey(ask("A3", "wks_1"))).toBe("wks_1");
+  });
+
+  it("takes the host from the connection, not from anything in the ask", () => {
+    const forged = { ...ask("A3", "wks_1"), serverId: "srv_b", host: { serverId: "srv_b" } } as Ask;
+    expect(hostOf(forged)).toBeUndefined();
+    // A reparse (JSON) drops the host; a spread keeps it.
+    expect(hostOf(JSON.parse(JSON.stringify(onA)))).toBeUndefined();
+    expect(hostOf({ ...onA })).toEqual({ serverId: "srv_a" });
+  });
+
+  it("lists both in the queue, opens the next one on the right host, and orders the deck by host too", () => {
+    const queue = askQueue([onA, onB], new Set());
+    expect(queue.needs_you).toHaveLength(2);
+    expect(nextWaitingAsk(queue.needs_you, onA)).toBe(onB);
+    resetLater();
+    putOff(onA);
+    expect(deckOrder(queue.needs_you, ["x"]).map(askKey)).toEqual([askKey(onA), askKey(onB)]);
+    expect(withHeld([onA], [onA, onB], askKey(onB))[0]).toBe(onB);
+  });
+
+  it("keeps their reply drafts apart", () => {
+    writeDraft("wks_1", "A3", "to a", "srv_a");
+    writeDraft("wks_1", "A3", "to b", "srv_b");
+    expect(readDraft("wks_1", "A3", "srv_a")).toBe("to a");
+    expect(readDraft("wks_1", "A3", "srv_b")).toBe("to b");
+    expect(readDraft("wks_1", "A3")).toBe("");
+  });
+
+  it("snoozes a workspace on one host only", () => {
+    const queue = askQueue([onA, onB], new Set([workspaceKey("srv_a", "wks_1")]));
+    expect(queue.other).toEqual([onA]);
+    expect(queue.needs_you).toEqual([onB]);
+  });
+});
+
+describe("routeFor", () => {
+  it("sends an ask to the host it was read from", () => {
+    expect(routeFor(withHost(ask("A1", "w"), "srv_b"), true)).toEqual({ kind: "host", serverId: "srv_b" });
+    expect(routeFor(withHost(ask("A1", "w"), "srv_b"), false)).toEqual({ kind: "host", serverId: "srv_b" });
+  });
+
+  it("refuses an ask without a host on the every-host list instead of using the selected host", () => {
+    expect(routeFor(ask("A1", "w"), true)).toEqual({ kind: "refuse" });
+  });
+
+  it("keeps workspace panels, pills and older apps on their own host", () => {
+    expect(routeFor(ask("A1", "w"), false)).toEqual({ kind: "local" });
+  });
+});
+
+describe("combinedCount and the sidebar badge", () => {
+  it("adds up waiting asks on current hosts, each leaving out its own snoozed workspaces", () => {
+    const hosts = [
+      host("srv_a", "work-box", [ask("A1", "w1"), ask("A2", "w2"), ask("A3", "w1", { status: "in_progress" })], {
+        snoozed: new Set(["w2"]),
+      }),
+      // w2 is snoozed on srv_a only.
+      host("srv_b", "laptop", [ask("A1", "w1"), ask("A2", "w2")]),
+    ];
+    expect(combinedCount(hosts)).toEqual({ count: 3, uncounted: [], loading: [] });
+    expect(countBadge(combinedCount(hosts))).toMatchObject({ text: "3", warning: false });
+  });
+
+  it("warns, with an accessible label naming them, when a host can't be counted", () => {
+    const hosts = [host("srv_a", "work-box", [ask("A1", "w1")]), host("srv_b", "laptop", undefined, { problem: { kind: "offline" } })];
+    const badge = countBadge(combinedCount(hosts));
+    expect(badge).toMatchObject({ text: "1", warning: true });
+    expect(badge.accessibilityLabel).toBe("1 waiting on you, not counted: laptop");
+  });
+
+  it("never reads as nothing waiting while a host isn't known", () => {
+    const offline = countBadge(combinedCount([host("srv_a", "a", [], {}), host("srv_b", "b", undefined, { problem: { kind: "timeout" } })]));
+    expect(offline.text).toBeUndefined();
+    expect(offline.warning).toBe(true);
+    const loading = countBadge(combinedCount([host("srv_a", "a", []), host("srv_b", "b", undefined, { problem: { kind: "loading" } })]));
+    expect(loading).toMatchObject({ warning: false, loading: true });
+    expect(countBadge(combinedCount([host("srv_a", "a", [])]))).toMatchObject({ text: undefined, warning: false, loading: false });
+  });
+
+  it("does not count a host's out-of-date asks", () => {
+    const hosts = [host("srv_a", "a", [ask("A1", "w")], { problem: { kind: "offline" } })];
+    expect(combinedCount(hosts)).toEqual({ count: 0, uncounted: ["a"], loading: [] });
+  });
+
+  it("counts two hosts with the same label separately and names both", () => {
+    const hosts = [
+      host("srv_a", "mac", [ask("A1", "w")]),
+      host("srv_b", "mac", [ask("A1", "w")]),
+      host("srv_c", "mac", undefined, { problem: { kind: "offline" } }),
+    ];
+    expect(combinedCount(hosts)).toEqual({ count: 2, uncounted: ["mac"], loading: [] });
+  });
+});
+
+describe("host notices", () => {
+  it("names an offline host and whether its asks are known", () => {
+    expect(noticeText(host("s", "work-box", undefined, { problem: { kind: "offline" } }))).toBe(
+      "work-box is offline. What's waiting there isn't known.",
+    );
+    expect(noticeText(host("s", "work-box", [ask("A1", "w")], { problem: { kind: "offline" } }))).toBe(
+      "work-box is offline. Its asks from 14:02 are under Other, out of date, without actions.",
+    );
+  });
+
+  it("says what went wrong on one host for each failure", () => {
+    expect(noticeText(host("s", "box", undefined, { problem: readProblem({ code: "plugin_unavailable" }) }))).toMatch(/^Asks isn't running on box/);
+    expect(noticeText(host("s", "box", undefined, { problem: readProblem({ code: "invalid_response" }) }))).toMatch(/different version of Asks/);
+    expect(noticeText(host("s", "box", undefined, { problem: readProblem({ code: "handler_error", message: "boom" }) }))).toBe(
+      "Asks on box couldn't list its asks: boom",
+    );
+    expect(noticeText(host("s", "box", undefined, { problem: readProblem({ code: "timeout" }) }))).toMatch(/isn't answering/);
+    expect(readProblem({ code: "host_disconnected" })).toEqual({ kind: "offline" });
+    expect(readProblem({ code: "DAEMON_CONNECTION_LOST" })).toEqual({ kind: "offline" });
+  });
+
+  it("shows nothing for current hosts, so a single healthy host looks as it did", () => {
+    expect(hostNotices([host("s", "box", [])])).toEqual([]);
+    expect(isCurrent(host("s", "box", []))).toBe(true);
+  });
+
+  it("keeps the usual empty text only when every host answered", () => {
+    expect(emptyText("Nothing waiting on you.", "None from the hosts that answered.", [])).toBe("Nothing waiting on you.");
+    const unsure = emptyText("Nothing waiting on you.", "None from the hosts that answered.", ["a", "b"]);
+    expect(unsure).toBe("None from the hosts that answered. What's waiting on a and b isn't known.");
+    expect(unsure).not.toMatch(/nothing waiting/i);
+    expect(unknownHosts([host("s", "a", undefined, { problem: { kind: "loading" } }), host("t", "b", [])])).toEqual(["a"]);
+  });
+});
+
+describe("answers whose outcome is unknown", () => {
+  const before = ask("A3", "w", { updatedAt: "2026-12-01T10:00:00Z" });
+
+  it("reads a lost connection after sending as unknown, and keeps the text", () => {
+    const failure = sendFailure({ code: "DAEMON_CONNECTION_LOST", outcome: "unknown" }, "work-box");
+    expect(failure.unknown).toBe(true);
+    expect(failure.message).toMatch(/^This may or may not have reached work-box: the connection dropped after it was sent\./);
+    expect(sendFailure({ code: "invalid_response" }, "work-box").unknown).toBe(true);
+  });
+
+  it("says nothing was sent when the call never left", () => {
+    expect(sendFailure({ code: "DAEMON_CONNECTION_LOST" }, "box")).toEqual({ unknown: false, message: "Nothing reached box: the connection dropped before it was sent." });
+    expect(sendFailure({ code: "host_disconnected" }, "box").message).toBe("box is offline; nothing was sent.");
+    expect(sendFailure({ code: "plugin_unavailable" }, "box").unknown).toBe(false);
+  });
+
+  it("treats a handler's error as unknown: the daemon's own plugin timeout answers it while the handler runs on", () => {
+    const error = Object.assign(new Error("Request failed: Ask A3 not found"), { code: "handler_error" });
+    expect(sendFailure(error, "box")).toMatchObject({ unknown: true, reason: "host_error" });
+    expect(sendFailure(error, "box").message).toContain("Ask A3 not found");
+  });
+
+  it("settles as reached when the ask carries the undo record our act wrote", () => {
+    const after = ask("A3", "w", {
+      status: "in_progress",
+      updatedAt: "2026-12-01T10:05:00Z",
+      undo: { at: "2026-12-01T10:05:00Z", what: "marked it done", deliveryIds: [], prev: { status: "open", updatedAt: before.updatedAt } },
+    });
+    expect(settle({ verb: "done", before: seen(before), what: "marked it done" }, after)).toBe("reached");
+  });
+
+  it("finds no sign, never 'didn't reach', when the ask is exactly as the human saw it", () => {
+    expect(settle({ verb: "reply", before: seen(before), what: 'replied "x"' }, { ...before })).toBe("no_sign");
+  });
+
+  it("can't settle once something else changed the ask", () => {
+    const agentUpdate = ask("A3", "w", { updatedAt: "2026-12-01T10:07:00Z", title: "new" });
+    expect(settle({ verb: "action", before: seen(before) }, agentUpdate)).toBe("changed");
+    expect(settle({ verb: "action", before: seen(before) }, undefined)).toBe("closed");
+  });
+
+  it("settles an undo by whether the ask went back to the state the undo record held", () => {
+    const answered = ask("A3", "w", {
+      status: "in_progress",
+      updatedAt: "2026-12-01T10:05:00Z",
+      undo: { at: "2026-12-01T10:05:00Z", what: "chose", deliveryIds: [], prev: { status: "open", updatedAt: before.updatedAt } },
+    });
+    expect(settle({ verb: "undo", before: seen(answered) }, { ...before })).toBe("reached");
+    expect(settle({ verb: "undo", before: seen(answered) }, { ...answered })).toBe("no_sign");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The store, against fake hosts
+
+import { HostAsksStore, type HostClients, type HostRpc, type HostSummary } from "../client/host-store";
+
+type Behaviour = "ok" | "hang" | { code: string; message?: string; outcome?: string } | "bad";
+
+class FakeHost {
+  asks: Ask[] = [];
+  behaviour: Behaviour = "ok";
+  reads = 0;
+  subscribers = 0;
+  releases = 0;
+  supportsSubscribe = true;
+  onEvent?: () => void;
+  onClosed?: (closed: { error?: Error }) => void;
+  snoozed = new Set<string>();
+  snoozeListeners = 0;
+  constructor(readonly serverId: string) {}
+  /** The host closes the subscription, as Paseo does on a replaced connection. */
+  close(error?: Error) {
+    this.subscribers--;
+    this.onClosed?.({ error });
+  }
+  rpc(): HostRpc {
+    return {
+      rpc: async () => {
+        this.reads++;
+        const behaviour = this.behaviour;
+        if (behaviour === "hang") return new Promise(() => undefined);
+        if (behaviour === "bad") return { asks: [{ id: 3 }] };
+        if (behaviour !== "ok") throw Object.assign(new Error(behaviour.message ?? behaviour.code), behaviour);
+        return { asks: structuredClone(this.asks), workspaceNames: { w1: `${this.serverId} one` } };
+      },
+      subscribe: (_contract, _input, onEvent, options) => {
+        if (!this.supportsSubscribe) throw new Error("no subscriptions");
+        this.subscribers++;
+        this.onEvent = onEvent;
+        this.onClosed = options.onClosed;
+        const handle = Object.assign(() => undefined, {
+          ready: Promise.resolve(),
+          release: async () => {
+            this.subscribers--;
+            this.releases++;
+          },
+        });
+        return handle;
+      },
+    };
+  }
+}
+
+function setup(...ids: string[]) {
+  const fakes = new Map(ids.map((id) => [id, new FakeHost(id)]));
+  const online = new Set(ids);
+  const clients: HostClients = {
+    rpc(serverId) {
+      if (!fakes.has(serverId)) throw Object.assign(new Error("unknown"), { code: "host_unknown" });
+      if (!online.has(serverId)) throw Object.assign(new Error("offline"), { code: "host_disconnected" });
+      return fakes.get(serverId)!.rpc();
+    },
+    observeSnoozed(serverId, onChange) {
+      const fake = fakes.get(serverId)!;
+      fake.snoozeListeners++;
+      onChange(new Set(fake.snoozed));
+      return () => fake.snoozeListeners--;
+    },
+  };
+  const store = new HostAsksStore(clients, { pollMs: 4000, timeoutMs: 10_000 });
+  const summaries = (labels: Record<string, string> = {}): HostSummary[] =>
+    [...fakes.keys()].map((serverId) => ({ serverId, label: labels[serverId] ?? serverId, status: online.has(serverId) ? "online" : "offline" }));
+  return { fakes, online, store, summaries, host: (id: string) => store.getSnapshot().hosts.find((h) => h.serverId === id)! };
+}
+
+const flush = async () => {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+};
+
+describe("HostAsksStore", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("lists every online host's asks, each with its host, as they arrive", async () => {
+    const { fakes, store, summaries, host } = setup("srv_a", "srv_b");
+    fakes.get("srv_a")!.asks = [ask("A1", "w1")];
+    fakes.get("srv_b")!.asks = [ask("A1", "w1")];
+    fakes.get("srv_b")!.behaviour = "hang";
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    expect(host("srv_a").asks!.map((item) => hostOf(item)?.serverId)).toEqual(["srv_a"]);
+    expect(host("srv_a").workspaceNames).toEqual({ w1: "srv_a one" });
+    // The slow host doesn't hold the first one back; it shows as loading.
+    expect(host("srv_b").problem).toEqual({ kind: "loading" });
+    vi.advanceTimersByTime(10_000);
+    expect(host("srv_b").problem).toEqual({ kind: "timeout" });
+    expect(host("srv_a").problem).toBeUndefined();
+  });
+
+  it("follows each host with one change subscription and re-reads on its events", async () => {
+    const { fakes, store, summaries, host } = setup("srv_a", "srv_b");
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    expect([fakes.get("srv_a")!.subscribers, fakes.get("srv_b")!.subscribers]).toEqual([1, 1]);
+    fakes.get("srv_a")!.asks = [ask("A9", "w1")];
+    fakes.get("srv_a")!.onEvent!();
+    await flush();
+    expect(host("srv_a").asks!.map((item) => item.id)).toEqual(["A9"]);
+    expect(host("srv_b").asks).toEqual([]);
+  });
+
+  it("polls as a backstop where a host has no subscription", async () => {
+    const { fakes, store, summaries } = setup("srv_a");
+    fakes.get("srv_a")!.supportsSubscribe = false;
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    expect(fakes.get("srv_a")!.reads).toBe(1);
+    vi.advanceTimersByTime(4000);
+    await flush();
+    expect(fakes.get("srv_a")!.reads).toBe(2);
+  });
+
+  it("gives each failure a notice on its own host while the others keep working", async () => {
+    const { fakes, store, summaries, host } = setup("ok", "missing", "broken", "old");
+    fakes.get("ok")!.asks = [ask("A1", "w")];
+    fakes.get("missing")!.behaviour = { code: "plugin_unavailable" };
+    fakes.get("broken")!.behaviour = { code: "handler_error", message: "boom" };
+    fakes.get("old")!.behaviour = "bad";
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    expect(host("ok").problem).toBeUndefined();
+    expect(host("ok").asks).toHaveLength(1);
+    expect(host("missing").problem).toEqual({ kind: "unavailable" });
+    expect(host("broken").problem).toEqual({ kind: "failed", message: "boom" });
+    expect(host("old").problem).toEqual({ kind: "version" });
+    expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 1, uncounted: ["missing", "broken", "old"], loading: [] });
+  });
+
+  it("doesn't read an offline host, keeps its last asks out of date, and refreshes it when it's back", async () => {
+    const { fakes, online, store, summaries, host } = setup("srv_a", "srv_b");
+    fakes.get("srv_b")!.asks = [ask("A1", "w")];
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    online.delete("srv_b");
+    store.setHosts(summaries());
+    expect(host("srv_b").problem).toEqual({ kind: "offline" });
+    expect(host("srv_b").asks).toHaveLength(1);
+    expect(fakes.get("srv_b")!.subscribers).toBe(0);
+    expect(fakes.get("srv_b")!.snoozeListeners).toBe(0);
+    const reads = fakes.get("srv_b")!.reads;
+    vi.advanceTimersByTime(20_000);
+    await flush();
+    expect(fakes.get("srv_b")!.reads).toBe(reads);
+    fakes.get("srv_b")!.asks = [ask("A1", "w"), ask("A2", "w")];
+    online.add("srv_b");
+    store.setHosts(summaries());
+    await flush();
+    expect(host("srv_b").problem).toBeUndefined();
+    expect(host("srv_b").asks).toHaveLength(2);
+    expect(fakes.get("srv_b")!.subscribers).toBe(1);
+  });
+
+  it("says what isn't known about a host that was offline from the start", () => {
+    const { online, store, summaries, host } = setup("srv_a", "srv_b");
+    online.delete("srv_b");
+    store.setHosts(summaries({ srv_b: "laptop" }));
+    store.retain();
+    expect(noticeText(host("srv_b"))).toBe("laptop is offline. What's waiting there isn't known.");
+  });
+
+  it("drops a removed host's subscription, snooze observer and data", async () => {
+    const { fakes, store, summaries } = setup("srv_a", "srv_b");
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    store.setHosts(summaries().filter((summary) => summary.serverId !== "srv_b"));
+    expect(store.getSnapshot().hosts.map((h) => h.serverId)).toEqual(["srv_a"]);
+    expect(fakes.get("srv_b")!.subscribers).toBe(0);
+    expect(fakes.get("srv_b")!.snoozeListeners).toBe(0);
+  });
+
+  it("takes a new handle and reads again after connection_changed", async () => {
+    const { fakes, store, summaries } = setup("srv_a");
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    const fake = fakes.get("srv_a")!;
+    const reads = fake.reads;
+    fake.close(Object.assign(new Error("changed"), { code: "connection_changed" }));
+    await flush();
+    expect(fake.reads).toBe(reads + 1);
+    expect(fake.subscribers).toBe(1);
+  });
+
+  it("renames a host without touching its asks", async () => {
+    const { store, summaries, host } = setup("srv_a");
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    store.setHosts(summaries({ srv_a: "renamed" }));
+    expect(host("srv_a").label).toBe("renamed");
+    expect(host("srv_a").problem).toBeUndefined();
+  });
+
+  it("keeps each host's snoozed workspaces", async () => {
+    const { fakes, store, summaries } = setup("srv_a", "srv_b");
+    fakes.get("srv_a")!.snoozed = new Set(["w"]);
+    fakes.get("srv_a")!.asks = [ask("A1", "w")];
+    fakes.get("srv_b")!.asks = [ask("A1", "w")];
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    expect(combinedCount(store.getSnapshot().hosts).count).toBe(1);
+  });
+
+  it("stops reading when nothing shows the hosts, and starts again when something does", async () => {
+    const { fakes, store, summaries } = setup("srv_a");
+    store.setHosts(summaries());
+    const release = store.retain();
+    await flush();
+    release();
+    expect(fakes.get("srv_a")!.subscribers).toBe(0);
+    const reads = fakes.get("srv_a")!.reads;
+    vi.advanceTimersByTime(20_000);
+    expect(fakes.get("srv_a")!.reads).toBe(reads);
+  });
+
+  it("locks an unknown outcome until its host is read again, then settles it without touching other hosts", async () => {
+    const { fakes, online, store, summaries, host } = setup("srv_a", "srv_b");
+    fakes.get("srv_a")!.asks = [ask("A3", "w")];
+    fakes.get("srv_b")!.asks = [ask("A3", "w")];
+    store.setHosts(summaries({ srv_a: "work-box" }));
+    store.retain();
+    await flush();
+    const shown = host("srv_a").asks![0]!;
+    const settled: string[] = [];
+    store.onSettled((event) => settled.push(`${event.serverId}:${event.settlement}`));
+    writeDraft("w", "A3", "ship it", "srv_a");
+    // The connection drops right after the answer went out.
+    online.delete("srv_a");
+    store.setHosts(summaries({ srv_a: "work-box" }));
+    store.markUnknown(shown, { verb: "reply", reason: "connection_lost", note: "ship it" });
+    expect(store.getSnapshot().unknown.get(askKey(shown))).toMatchObject({ serverId: "srv_a", verb: "reply" });
+    // Nothing settles it while the host is offline, and the other host's A3 is untouched.
+    vi.advanceTimersByTime(20_000);
+    await flush();
+    expect(settled).toEqual([]);
+    expect(store.getSnapshot().unknown.has(askKey(host("srv_b").asks![0]!))).toBe(false);
+    // Back online: the read shows the reply landed.
+    fakes.get("srv_a")!.asks = [
+      ask("A3", "w", {
+        status: "in_progress",
+        updatedAt: "2026-12-01T10:05:00Z",
+        undo: { at: "2026-12-01T10:05:00Z", what: 'replied "ship it"', deliveryIds: [], prev: { status: "open", updatedAt: shown.updatedAt } },
+      }),
+    ];
+    online.add("srv_a");
+    store.setHosts(summaries({ srv_a: "work-box" }));
+    await flush();
+    expect(settled).toEqual(["srv_a:reached"]);
+    expect(host("srv_a").asks![0]!.status).toBe("in_progress");
+    expect(store.getSnapshot().unknown.size).toBe(0);
+    // The text went out, so it isn't left to be sent again.
+    expect(readDraft("w", "A3", "srv_a")).toBe("");
+  });
+
+  it("keeps saying the outcome is unknown when a read fails", async () => {
+    const { fakes, store, summaries, host } = setup("srv_a");
+    fakes.get("srv_a")!.asks = [ask("A3", "w")];
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    store.markUnknown(host("srv_a").asks![0]!, { verb: "done", reason: "timeout" });
+    fakes.get("srv_a")!.behaviour = { code: "handler_error" };
+    vi.advanceTimersByTime(8000);
+    await flush();
+    expect(store.getSnapshot().unknown.size).toBe(1);
+  });
+
+  it("keeps it locked with the text when the ask didn't change: that proves nothing", async () => {
+    const { fakes, store, summaries, host } = setup("srv_a");
+    fakes.get("srv_a")!.asks = [ask("A3", "w")];
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    writeDraft("w", "A3", "keep me", "srv_a");
+    const events: string[] = [];
+    store.onSettled((event) => events.push(event.settlement));
+    const shown = host("srv_a").asks![0]!;
+    store.markUnknown(shown, { verb: "reply", reason: "timeout", note: "keep me" });
+    // A read that starts at once may overtake the answer on the host, so it settles nothing.
+    fakes.get("srv_a")!.onEvent!();
+    await flush();
+    expect(events).toEqual([]);
+    vi.advanceTimersByTime(3000);
+    await flush();
+    expect(events).toEqual([]);
+    expect(store.getSnapshot().unknown.get(askKey(shown))?.phase).toBe("no_sign");
+    expect(readDraft("w", "A3", "srv_a")).toBe("keep me");
+  });
+
+  it("drops a removed host's unknown outcomes", async () => {
+    const { fakes, store, summaries, host } = setup("srv_a", "srv_b");
+    fakes.get("srv_b")!.asks = [ask("A3", "w")];
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    fakes.get("srv_b")!.behaviour = "hang";
+    store.markUnknown(host("srv_b").asks![0]!, { verb: "drop", reason: "timeout" });
+    store.setHosts(summaries().filter((summary) => summary.serverId === "srv_a"));
+    expect(store.getSnapshot().unknown.size).toBe(0);
+  });
+});
+
+describe("answered asks on the every-host screen", () => {
+  it("stay hidden until their own host is read again, whatever other hosts do", async () => {
+    const { stillHidden } = await import("../client/deck");
+    const onA = withHost(ask("A3", "w"), "srv_a");
+    const onB = withHost(ask("A3", "w"), "srv_b");
+    const readAt = new Map([["srv_a", 1], ["srv_b", 1]]);
+    const readAtOf = (item: Ask) => readAt.get(hostOf(item)!.serverId)!;
+    const answered = new Map([[askKey(onA), 1]]);
+    expect([...stillHidden(answered, [onA, onB], readAtOf)]).toEqual([askKey(onA)]);
+    readAt.set("srv_b", 2);
+    expect([...stillHidden(answered, [onA, onB], readAtOf)]).toEqual([askKey(onA)]);
+    readAt.set("srv_a", 2);
+    expect([...stillHidden(answered, [onA, onB], readAtOf)]).toEqual([]);
+  });
+});
+
+describe("a host the app can't finish connecting to", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("can't be counted once connecting takes longer than the time limit", () => {
+    const store = new HostAsksStore({ rpc: () => { throw new Error("no"); } }, { timeoutMs: 10_000 });
+    store.setHosts([{ serverId: "s", label: "box", status: "connecting" }]);
+    store.retain();
+    expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 0, uncounted: [], loading: ["box"] });
+    vi.advanceTimersByTime(10_000);
+    expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 0, uncounted: ["box"], loading: [] });
+  });
+});
