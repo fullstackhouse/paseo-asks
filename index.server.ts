@@ -1,4 +1,5 @@
 import type { PaseoApi } from "@getpaseo/client";
+import * as host from "@getpaseo/plugin/server";
 import { latestTurn, type PluginServerContext } from "@getpaseo/plugin/server";
 import { actOnAsk, discussAsk, listAsks, locateAsk, OPEN_STATUSES, oldestFirst, refreshAsks, showsIn } from "./shared/asks";
 import { AgentDirectory, pickCaller } from "./server/agents";
@@ -16,6 +17,7 @@ import {
   CLASSIFIER_PROMPTS,
   FEWER_CLASSIFIER_PROMPT,
   NUDGE,
+  QUIET_NUDGE,
   paseoClassifier,
   shouldNudge,
   waitsOnOwnWork,
@@ -28,6 +30,7 @@ import { toolGrantSupport } from "./server/tool-grants";
 import { ghPrReviewOf, hostPrReviewOf } from "./server/review-buttons";
 import { AsksService, TOOLS } from "./server/service";
 import { instructions } from "./shared/instructions";
+import { NO_UPDATE } from "./shared/prompts";
 import { AskStore } from "./server/store";
 import { pushAskChanges } from "./server/changes";
 import { askChanges, type AskChangesEvent } from "./shared/changes";
@@ -35,6 +38,9 @@ import { attentionForOpenAsks } from "./server/schedule-attention";
 import { PrWatcher } from "./server/watcher";
 import { activeWorkspaces, isBackground } from "./server/workspaces";
 import { agentSettings, displaySettings, reviewSettings } from "./shared/settings";
+
+// The host folds a turn that answers an automated message with exactly this reply.
+const quietTurns = host.NO_UPDATE_REPLY === NO_UPDATE;
 
 const FLUSH_EVERY_MS = 20_000;
 // PR changes are pushed by the host's PR service; this backstop pass only re-checks which PRs open asks watch (asks
@@ -108,10 +114,10 @@ export default function contribute(server: PluginServerContext) {
       // COMPAT(supportsSteering): hosts before fullstackhouse/paseo#115 omit it; those wait for the turn to end.
       return handle.capabilities?.supportsSteering ? "steerable" : "running";
     },
-    async send(agentId, text, messageId) {
-      await requirePaseo()
-        .agents.ref(agentId)
-        .send(text, { messageId, activeTurnBehavior: "steer" });
+    async send(agentId, text, messageId, automated) {
+      // `automated` is not in the npm SDK's type yet.
+      const options = { messageId, activeTurnBehavior: "steer" as const, ...(automated && quietTurns ? { automated } : {}) };
+      await requirePaseo().agents.ref(agentId).send(text, options);
     },
   };
   const outbox = new Outbox(dir, courier, async (deliveries, reason) => {
@@ -200,7 +206,7 @@ export default function contribute(server: PluginServerContext) {
     const workspaceId = agent.workspaceId;
     if (await isBackground(api, workspaceId)) return;
     void service
-      .remindStuck(agent.id, workspaceId)
+      .remindStuck(agent.id, workspaceId, quietTurns)
       .then(() => outbox.flush(agent.id))
       .catch(() => {});
     const openIds = service.openAskIds(agent.id, workspaceId);
@@ -212,7 +218,7 @@ export default function contribute(server: PluginServerContext) {
         if (!nudge) return;
         const state = await courier.state(agent.id);
         if (state === "running" || state === "gone") return;
-        service.message(agent.id, workspaceId, NUDGE);
+        service.message(agent.id, workspaceId, quietTurns ? QUIET_NUDGE : NUDGE, { automated: true });
         await outbox.flush(agent.id);
       })
       .catch(() => {});

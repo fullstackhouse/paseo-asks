@@ -8,6 +8,8 @@ export interface Delivery {
   /** Absent for messages about asks in general, such as the nudge or a refresh. */
   askId?: string;
   text: string;
+  /** No human is behind it: a reminder or a PR change. The agent may answer it with no update. */
+  automated?: boolean;
   createdAt: string;
   state: "pending" | "sent" | "failed";
   attempts: number;
@@ -22,7 +24,8 @@ export const isWorking = (state: AgentState): boolean => state === "running" || 
 
 export interface Courier {
   state(agentId: string): Promise<AgentState>;
-  send(agentId: string, text: string, messageId: string): Promise<void>;
+  /** `automated`: nothing in the message comes from the human, so its turn may fold. */
+  send(agentId: string, text: string, messageId: string, automated: boolean): Promise<void>;
 }
 
 const MAX_ATTEMPTS = 5;
@@ -58,7 +61,7 @@ export class Outbox {
     return this.entries.filter((entry) => entry.state === "pending" && (!agentId || entry.agentId === agentId));
   }
 
-  enqueue(input: Pick<Delivery, "agentId" | "workspaceId" | "askId" | "text">): Delivery {
+  enqueue(input: Pick<Delivery, "agentId" | "workspaceId" | "askId" | "text" | "automated">): Delivery {
     const delivery: Delivery = {
       ...input,
       id: `${this.now().getTime().toString(36)}-${(this.seq++).toString(36)}`,
@@ -109,7 +112,9 @@ export class Outbox {
       }
       for (const entry of batch) this.sending.add(entry.id);
       try {
-        await this.courier.send(target, batch.map((entry) => entry.text).join("\n"), batch[0]!.id);
+        // A click batched with a reminder is the human's message, so the whole batch is.
+        const automated = batch.every((entry) => entry.automated === true);
+        await this.courier.send(target, batch.map((entry) => entry.text).join("\n"), batch[0]!.id, automated);
         for (const entry of batch) entry.state = "sent";
       } catch (error) {
         for (const entry of batch) {
