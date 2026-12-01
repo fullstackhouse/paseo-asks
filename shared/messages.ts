@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NUDGE, REFRESH, parseStuckReminder } from "./prompts";
+import { NUDGE, QUIET_NUDGE, REFRESH, parseStuckReminder } from "./prompts";
 
 /** The plugin timeline item that stands in for an `[asks]` message sent to the agent: what the human did, without the agent's instructions. */
 export const ASKS_MESSAGE = { kind: "asks-message", version: 1 } as const;
@@ -63,7 +63,7 @@ const PATTERNS: { re: RegExp; view: (m: RegExpMatchArray) => Omit<AsksMessage, "
 
 /** The readable view of an `[asks]` message, or undefined for any other text. */
 export function parseAsksMessage(text: string): AsksMessage | undefined {
-  if (text === NUDGE) return { event: "Reminded the agent to record what it needs from you as asks" };
+  if (text === NUDGE || text === QUIET_NUDGE) return { event: "Reminded the agent to record what it needs from you as asks" };
   if (text === REFRESH) return { event: "Asked the agent to bring its asks up to date" };
   const stuck = parseStuckReminder(text);
   if (stuck?.length === 1) return { askId: stuck[0].id, title: stuck[0].title, event: "Left in progress; asked the agent to hand it back or resolve it" };

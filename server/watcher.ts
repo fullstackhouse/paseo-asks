@@ -89,7 +89,7 @@ export class PrWatcher {
       await this.store.update(ask.workspaceId, ask.id, { pr }, { touch: false });
       // The human may have closed the ask while the PR was read.
       if (!current.subscribe || current.orphaned || !OPEN_STATUSES.includes(current.status)) continue;
-      if (change) this.service.notify(current, `[asks] ${current.id} (${current.title}) ${change}.`);
+      if (change) this.service.notify(current, `[asks] ${current.id} (${current.title}) ${change}.`, { automated: true });
       if (holdReview) await this.service.raiseReview(current, pr, { newRound: previous !== undefined && changesNewlyRequested(previous, pr) });
     }
   }

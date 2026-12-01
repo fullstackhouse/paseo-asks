@@ -9,6 +9,12 @@ declare module "@getpaseo/plugin/server" {
   export function latestTurn(timeline: Pick<PaseoAgentTimelineHandle, "refetch">): Promise<AgentTimelineItem[]>;
 }
 
+// COMPAT(quietTurns): FSH hosts with quiet turns export the reply they fold; it is undefined on older ones. The export
+// and the daemon's support ship together, because a plugin runs on its host's SDK. Read it from the namespace.
+declare module "@getpaseo/plugin/server" {
+  export const NO_UPDATE_REPLY: string | undefined;
+}
+
 // COMPAT(scheduleRunAttention): FSH hosts from fullstackhouse/paseo#106 run this hook and advertise
 // `features.scheduleRunAttention`; older hosts reject the name at registration. Not in the npm SDK.
 declare module "@getpaseo/plugin/internal/lifecycle" {

@@ -317,19 +317,19 @@ export class AsksService {
   }
 
   /** Queue a message for the ask's owner; it goes out once the owner is between turns. */
-  notify(ask: Ask, text: string): Delivery {
-    const delivery = this.outbox.enqueue({ agentId: ask.ownerAgentId, workspaceId: ask.workspaceId, askId: ask.id, text });
+  notify(ask: Ask, text: string, { automated }: { automated?: boolean } = {}): Delivery {
+    const delivery = this.outbox.enqueue({ agentId: ask.ownerAgentId, workspaceId: ask.workspaceId, askId: ask.id, text, automated });
     void this.outbox.flush(ask.ownerAgentId);
     return delivery;
   }
 
   /** The owner ended a turn holding in-progress asks that wait on nobody else: one reminder per change of each. */
-  async remindStuck(agentId: string, workspaceId: string): Promise<void> {
+  async remindStuck(agentId: string, workspaceId: string, quietTurns = false): Promise<void> {
     const stuck = this.store.list(workspaceId).filter((ask) => ask.ownerAgentId === agentId && needsReminder(ask));
     if (!stuck.length) return;
     const at = new Date().toISOString();
     for (const ask of stuck) await this.store.update(workspaceId, ask.id, { remindedAt: at }, { touch: false });
-    this.message(agentId, workspaceId, stuckReminder(stuck));
+    this.message(agentId, workspaceId, stuckReminder(stuck, quietTurns), { automated: true });
   }
 
   /** Hand the owner's in-progress asks back to the human: it is gone, so nobody is working on them. */
@@ -352,9 +352,14 @@ export class AsksService {
   }
 
   /** Queue a message about asks in general. The same text already waiting is not queued twice. */
-  message(agentId: string, workspaceId: string, text: string): Delivery | undefined {
+  message(
+    agentId: string,
+    workspaceId: string,
+    text: string,
+    { automated }: { automated?: boolean } = {},
+  ): Delivery | undefined {
     if (this.outbox.pending(agentId).some((entry) => entry.text === text)) return;
-    return this.outbox.enqueue({ agentId, workspaceId, text });
+    return this.outbox.enqueue({ agentId, workspaceId, text, automated });
   }
 
   /** The human asks an agent to bring its asks up to date. Returns whether it went out now (steered into a running turn when possible) or waits for the turn to end. */

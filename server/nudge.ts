@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import type { PaseoAgentConfig, PaseoApi } from "@getpaseo/client";
 import type { AgentTimelineItem } from "@getpaseo/protocol/agent-types";
 
-import { NUDGE, parseStuckReminder } from "../shared/prompts";
+import { hasNudge, isNoUpdate, parseStuckReminder } from "../shared/prompts";
 import { askCardFor, type ToolCallLike } from "../shared/timeline";
 
-export { NUDGE, REFRESH } from "../shared/prompts";
+export { NUDGE, QUIET_NUDGE, REFRESH } from "../shared/prompts";
 
 const ASK_ID = /\bA\d+\b/g;
 
@@ -21,17 +21,21 @@ export type Classify = (reply: string, human: readonly string[]) => Promise<bool
 
 /**
  * The final reply of a finished turn that left no ask open, or null when there is nothing to check.
- * Turns that answer the nudge or a stuck reminder are never checked: their reply re-sends one that was checked already. The reply is recorded when the turn created or updated an ask
+ * Turns that answer the nudge or a stuck reminder are never checked: their reply re-sends one that was checked already,
+ * or says only what the reminder changed. Neither is a turn that ended in no update: "the turn" can reach back to an
+ * earlier answer, because a change-request update is not a user message. The reply is recorded when the turn created or updated an ask
  * that is still open, or when it points to one of its workspace's open asks. Resolving or listing asks records nothing:
  * a turn that closes the last ask often still lists what waits on the human. Ids of asks elsewhere (another
  * workspace's, or closed ones) don't count either.
  */
 export function unrecordedReply(timeline: readonly AgentTimelineItem[], isOpenAsk: IsOpenAsk): string | null {
+  const last = timeline.findLast((item) => item.type === "assistant_message");
+  if (last && isNoUpdate(last.text)) return null;
   const reply: string[] = [];
   for (let index = timeline.length - 1; index >= 0; index--) {
     const item = timeline[index]!;
     if (item.type === "user_message") {
-      if (item.text.includes(NUDGE) || parseStuckReminder(item.text)) return null;
+      if (hasNudge(item.text) || parseStuckReminder(item.text)) return null;
       break;
     }
     if (item.type === "tool_call" && leftOpen(item as unknown as ToolCallLike, isOpenAsk)) return null;

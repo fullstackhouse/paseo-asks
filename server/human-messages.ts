@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { AgentTimelineItem } from "@getpaseo/protocol/agent-types";
 
 import { parseAsksMessage } from "../shared/messages";
-import { NUDGE, REFRESH, parseStuckReminder } from "../shared/prompts";
+import { REFRESH, hasNudge, parseStuckReminder } from "../shared/prompts";
 
 /** How many of an agent's latest human messages the nudge classifier sees. */
 const KEEP = 3;
@@ -44,7 +44,7 @@ export class HumanMessages {
  * becomes what the human did with the ask ("A3 (Merge PR #30): chose “Merge”"); reminders and PR updates are dropped.
  */
 export function humanText(text: string): string[] {
-  if (text.includes(NUDGE) || text.startsWith(REFRESH) || parseStuckReminder(text)) return [];
+  if (hasNudge(text) || text.startsWith(REFRESH) || parseStuckReminder(text)) return [];
   // Messages from other agents (a side chat's explainer, a parent) arrive wrapped by the host.
   if (text.trimStart().startsWith("<paseo-system")) return [];
   if (!text.startsWith("[asks]")) return [clip(text)];
