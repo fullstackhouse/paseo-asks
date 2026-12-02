@@ -23,14 +23,17 @@ import {
 } from "./AsksView";
 import {
   askKey,
-  deckOrder,
-  laterKeys,
+  deckCards,
+  nextReturn,
   putOff,
+  putOffAsks,
+  putOffCount,
   readKey,
   releasedSwipe,
   restoreLater,
   swipeAction,
   withHeld,
+  type PutOff,
 } from "./deck";
 import { readDraft, mergeDraft } from "./drafts";
 import { failureOf, useAskCalls } from "./every-host";
@@ -56,12 +59,12 @@ const KIND_LABELS: Record<Ask["kind"], string> = {
 };
 
 /** The deck's last move, for the header's Undo: a Later puts the order back, an answer runs the answer's undo. */
-type LastMove = { kind: "later"; previous: readonly string[] } | { kind: "answer" };
+type LastMove = { kind: "later"; previous: PutOff } | { kind: "answer" };
 
 /**
  * The asks waiting on you as a deck of cards, one at a time, for a phone, laid out like Slack's catch-up cards:
  * close, "N left" and Undo on top, the card with its reply field pinned at the bottom, and Later and the recommended
- * button under it. Swipe left to put the ask off (it goes to the back of the deck), swipe right to press its
+ * button under it. Swipe left to put the ask off (out of the deck for an hour; the list still shows it), swipe right to press its
  * recommended button, or answer it on the card. The next card comes up once an answer lands; Undo brings it back.
  */
 export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent?: OpenAgent; onShowList(): void }) {
@@ -71,7 +74,7 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   const asks = useScreenAsks();
   // A card swipe would otherwise open the app's sidebar or side panel on a phone.
   useBlockPanelSwipes?.(true);
-  // Bumped when an ask is put off, which reorders the deck.
+  // Bumped when an ask is put off or comes back, which changes the deck.
   const [, setPutOffCount] = useState(0);
   // Answered asks stay hidden until their host's next read moves them out of the queue (or Undo brings them back).
   const [hidden, hide] = useAnswered(asks);
@@ -81,11 +84,20 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   const lastUndo = useLastUndo();
   // Needs you leaves out asks from hosts that can't be read now: a card you can't answer, or one read aloud out of date.
   const queue = askQueue(asks.asks, asks.snoozed, asks.stale).needs_you;
+  const now = Date.now();
   const deck = withHeld(
-    deckOrder(queue, laterKeys(), hidden),
+    deckCards(queue, putOffAsks(), now, hidden),
     asks.asks.filter((ask) => !asks.stale(ask)),
     held,
   );
+  const putOffNow = putOffCount(queue, putOffAsks(), now, hidden);
+  const returnsAt = nextReturn(putOffAsks(), now);
+  // A put-off ask comes back once its hour is up.
+  useEffect(() => {
+    if (returnsAt === undefined) return;
+    const timer = setTimeout(() => setPutOffCount((count) => count + 1), Math.max(0, returnsAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [returnsAt]);
   const unsure = asks.unknown.length > 0;
   const [reading, setReading] = useState(readingAloud);
   useReadAloud(reading ? deck[0] : undefined, () => {
@@ -159,7 +171,7 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
           openAgent={openAgent}
           onPutOff={() => {
             if (askKey(top) === held) setHeld(null);
-            setLastMove({ kind: "later", previous: laterKeys() });
+            setLastMove({ kind: "later", previous: putOffAsks() });
             putOff(top);
             setPutOffCount((count) => count + 1);
           }}
@@ -177,13 +189,22 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
         <View style={deckStyles.empty}>
           {!unsure && <Icon name="Check" size={28} color={theme.colors.statusSuccess} />}
           <Text style={[deckStyles.emptyText, unsure && deckStyles.emptyUnsure]}>
-            {emptyText("Nothing waiting on you.", "No asks for you from the hosts that answered.", asks.unknown)}
+            {emptyText(putOffNow > 0 ? "No other asks waiting on you." : "Nothing waiting on you.", "No asks for you from the hosts that answered.", asks.unknown)}
           </Text>
+          {putOffNow > 0 && returnsAt !== undefined && (
+            <Text style={deckStyles.emptyText}>{putOffNote(putOffNow, returnsAt)}</Text>
+          )}
           <Button styles={styles} label="Show all asks" onPress={onShowList} />
         </View>
       )}
     </View>
   );
+}
+
+/** Under an empty deck: the asks put off are still waiting, and when the first comes back. */
+function putOffNote(count: number, returnsAt: number): string {
+  const time = new Date(returnsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return `${count === 1 ? "1 ask" : `${count} asks`} put off; the first comes back at ${time}. The list still shows them.`;
 }
 
 type DeckStyles = ReturnType<typeof makeDeckStyles>;
