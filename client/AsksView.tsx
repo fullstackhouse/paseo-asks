@@ -931,6 +931,10 @@ interface AskDetailProps {
   answer: Answer;
   /** Lets a keyboard shortcut put the cursor in the reply field. */
   replyRef?: Ref<ComponentRef<typeof TextInput>>;
+  /** The card deck draws the reply field itself, pinned under the card's scrolling body. */
+  replyOutside?: boolean;
+  /** A button drawn outside the detail (the deck's bottom bar), left out of the row here. */
+  omitActionId?: string;
 }
 
 /** An ask's body, links, PR state, buttons, menu and reply field, answering through `answer`. */
@@ -943,6 +947,8 @@ export function AskDetailBody({
   foldBody = false,
   answer,
   replyRef,
+  replyOutside = false,
+  omitActionId,
 }: AskDetailProps) {
   const openPr = useContext(OpenPrContext);
   const queryClient = useQueryClient();
@@ -950,18 +956,6 @@ export function AskDetailBody({
   const { note, setNote, mutation } = answer;
   const [bodyOpened, setBodyOpened] = useState(false);
   const bodyShown = !foldBody || bodyOpened;
-  // One line when empty, then the field follows its text up to about six lines and scrolls.
-  // The height comes from a hidden copy of the text at the field's width. The field's own
-  // content size can't be used: on web it is the textarea's scroll height, which never drops
-  // below the field's current height, so the field grew on every keystroke and never shrank.
-  const [textHeight, setTextHeight] = useState(0);
-  const inputHeight = Math.min(132, Math.max(36, Math.ceil(textHeight)));
-  // Scroll (the field's default) only past the cap: a classic scrollbar narrows the field, so its text wraps
-  // onto more lines than the measuring copy and the last line gets cut off.
-  const inputOverflow = textHeight > 132 ? undefined : "hidden";
-  // Once the field scrolls, keep the send button clear of its scrollbar. Paseo styles web scrollbars
-  // `thin` (11px in Chromium); native scrollbars overlay the text, so the button stays put there.
-  const sendRight = Platform.OS === "web" && inputOverflow === undefined ? 15 : 4;
   const calls = useAskCalls();
   // Agent ids belong to a host: an ask from another host opens its agents there.
   const serverId = hostOf(ask)?.serverId;
@@ -1025,7 +1019,7 @@ export function AskDetailBody({
   ];
   // An ask from a host that can't be read now is out of date: it is shown, but nothing can be done with it there.
   const menu = !host.stale && menuItems.length > 0 && <MoreMenu items={menuItems} disabled={busy} styles={styles} />;
-  const actions = ask.status === "open" && !host.stale ? ask.actions : [];
+  const actions = ask.status === "open" && !host.stale ? ask.actions.filter((action) => action.id !== omitActionId) : [];
 
   return (
     <View style={styles.detail}>
@@ -1110,51 +1104,97 @@ export function AskDetailBody({
           {menu}
         </View>
       )}
-      {!host.stale && <View style={styles.replyRow}>
-        <View style={styles.replyField}>
-          <Text
-            accessible={false}
-            aria-hidden
-            pointerEvents="none"
-            style={[styles.input, styles.inputMeasure]}
-            onLayout={(event) => setTextHeight(event.nativeEvent.layout.height)}
-          >
-            {`${note}\u200b`}
-          </Text>
-          <TextInput
-            ref={replyRef}
-            value={note}
-            onChangeText={setNote}
-            placeholder="Reply to the agent…"
-            placeholderTextColor={styles.placeholder.color}
-            style={[styles.input, { height: inputHeight, overflow: inputOverflow }]}
-            multiline
-            numberOfLines={1}
-            onKeyPress={(event) => {
-              // Desktop/web: Enter sends the reply, Shift+Enter adds a line. Native keeps Return as newline.
-              const e = event.nativeEvent as typeof event.nativeEvent & {
-                shiftKey?: boolean;
-                isComposing?: boolean;
-              };
-              if (Platform.OS !== "web" || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
-              event.preventDefault();
-              reply();
-            }}
+      {!host.stale && !replyOutside && (
+        <View style={styles.replyRow}>
+          <ReplyField
+            note={note}
+            setNote={setNote}
+            busy={busy}
+            onSend={reply}
+            styles={styles}
+            theme={theme}
+            replyRef={replyRef}
           />
-          {note.trim() ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Send reply"
-              disabled={busy}
-              onPress={reply}
-              style={[styles.send, { right: sendRight }]}
-            >
-              <Icon name="SendHorizontal" size={16} color={theme.colors.accentForeground} />
-            </Pressable>
-          ) : null}
+          {actions.length === 0 && menu}
         </View>
-        {actions.length === 0 && menu}
-      </View>}
+      )}
+      {!host.stale && replyOutside && actions.length === 0 && menu ? <View style={styles.menuRow}>{menu}</View> : null}
+    </View>
+  );
+}
+
+/** The reply box: grows with its text, Enter sends on web, a send button once there is text. `trailing` sits inside it, at the right. */
+export function ReplyField(props: {
+  note: string;
+  setNote(note: string): void;
+  busy: boolean;
+  onSend(): void;
+  styles: Styles;
+  theme: PluginTheme;
+  replyRef?: Ref<ComponentRef<typeof TextInput>>;
+  placeholder?: string;
+  /** Extra style for the field, e.g. the deck's rounded one. */
+  inputStyle?: object;
+  /** Shown at the field's right while it is empty (the deck's mic). */
+  trailing?: ReactNode;
+}) {
+  const { note, setNote, busy, onSend, styles, theme } = props;
+  // One line when empty, then the field follows its text up to about six lines and scrolls.
+  // The height comes from a hidden copy of the text at the field's width. The field's own
+  // content size can't be used: on web it is the textarea's scroll height, which never drops
+  // below the field's current height, so the field grew on every keystroke and never shrank.
+  const [textHeight, setTextHeight] = useState(0);
+  const inputHeight = Math.min(132, Math.max(36, Math.ceil(textHeight)));
+  // Scroll (the field's default) only past the cap: a classic scrollbar narrows the field, so its text wraps
+  // onto more lines than the measuring copy and the last line gets cut off.
+  const inputOverflow = textHeight > 132 ? undefined : "hidden";
+  // Once the field scrolls, keep the send button clear of its scrollbar. Paseo styles web scrollbars
+  // `thin` (11px in Chromium); native scrollbars overlay the text, so the button stays put there.
+  const sendRight = Platform.OS === "web" && inputOverflow === undefined ? 15 : 4;
+  return (
+    <View style={styles.replyField}>
+      <Text
+        accessible={false}
+        aria-hidden
+        pointerEvents="none"
+        style={[styles.input, props.inputStyle, styles.inputMeasure]}
+        onLayout={(event) => setTextHeight(event.nativeEvent.layout.height)}
+      >
+        {`${note}\u200b`}
+      </Text>
+      <TextInput
+        ref={props.replyRef}
+        value={note}
+        onChangeText={setNote}
+        placeholder={props.placeholder ?? "Reply to the agent…"}
+        placeholderTextColor={styles.placeholder.color}
+        style={[styles.input, props.inputStyle, { height: inputHeight, overflow: inputOverflow }]}
+        multiline
+        numberOfLines={1}
+        onKeyPress={(event) => {
+          // Desktop/web: Enter sends the reply, Shift+Enter adds a line. Native keeps Return as newline.
+          const e = event.nativeEvent as typeof event.nativeEvent & {
+            shiftKey?: boolean;
+            isComposing?: boolean;
+          };
+          if (Platform.OS !== "web" || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+          event.preventDefault();
+          onSend();
+        }}
+      />
+      {note.trim() ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Send reply"
+          disabled={busy}
+          onPress={onSend}
+          style={[styles.send, { right: sendRight }]}
+        >
+          <Icon name="SendHorizontal" size={16} color={theme.colors.accentForeground} />
+        </Pressable>
+      ) : props.trailing ? (
+        <View style={[styles.trailing, { right: sendRight }]}>{props.trailing}</View>
+      ) : null}
     </View>
   );
 }
@@ -1422,6 +1462,8 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
     actionRow: { flexDirection: "row" as const, alignItems: "flex-end" as const, gap: 8 },
     replyRow: { flexDirection: "row" as const, alignItems: "flex-end" as const, gap: 8 },
     replyField: { flex: 1, flexDirection: "row" as const, alignItems: "flex-end" as const },
+    trailing: { position: "absolute" as const, bottom: 2 },
+    menuRow: { flexDirection: "row" as const, justifyContent: "flex-end" as const },
     send: {
       position: "absolute" as const,
       bottom: 4,

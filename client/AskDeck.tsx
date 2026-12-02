@@ -13,6 +13,7 @@ import {
   KIND_ICONS,
   Message,
   PrBadge,
+  ReplyField,
   age,
   makeStyles,
   showFailure,
@@ -20,7 +21,17 @@ import {
   type Answer,
   type Styles,
 } from "./AsksView";
-import { askKey, deckOrder, laterKeys, putOff, readKey, releasedSwipe, swipeAction, withHeld } from "./deck";
+import {
+  askKey,
+  deckOrder,
+  laterKeys,
+  putOff,
+  readKey,
+  releasedSwipe,
+  restoreLater,
+  swipeAction,
+  withHeld,
+} from "./deck";
 import { readDraft, mergeDraft } from "./drafts";
 import { failureOf, useAskCalls } from "./every-host";
 import { hostOf } from "./hosted";
@@ -28,16 +39,30 @@ import { AskIdText, HostNotices, hostSuffix } from "./host-label";
 import type { OpenAgent } from "./navigation";
 import { askQueue } from "./queue";
 import { afterAnswer, useAnswered, useScreenAsks } from "./screen-asks";
-import { useUndoToast } from "./undo";
+import { takeLastUndo, useLastUndo, useUndoToast } from "./undo";
 import { readAloud, useBlockPanelSwipes, useDictation } from "./voice";
 
 /** Whether the deck reads its cards aloud; kept while the app runs, like the Cards view itself. */
 let readingAloud = false;
 
+/** What each kind of ask is called at the top of its card, like a Slack card's "Thread". */
+const KIND_LABELS: Record<Ask["kind"], string> = {
+  decision: "Decision",
+  review: "Review",
+  pr: "Pull request",
+  followup: "Follow-up",
+  action: "Action",
+  question: "Question",
+};
+
+/** The deck's last move, for the header's Undo: a Later puts the order back, an answer runs the answer's undo. */
+type LastMove = { kind: "later"; previous: readonly string[] } | { kind: "answer" };
+
 /**
- * The asks waiting on you as a deck of cards, one at a time, for a phone: swipe left to put the ask off (it goes to
- * the back of the deck), swipe right to press its recommended button, or answer it on the card with its buttons or a
- * reply. The next card comes up once an answer lands; Undo in the toast brings the ask back.
+ * The asks waiting on you as a deck of cards, one at a time, for a phone, laid out like Slack's catch-up cards:
+ * close, "N left" and Undo on top, the card with its reply field pinned at the bottom, and Later and the recommended
+ * button under it. Swipe left to put the ask off (it goes to the back of the deck), swipe right to press its
+ * recommended button, or answer it on the card. The next card comes up once an answer lands; Undo brings it back.
  */
 export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent?: OpenAgent; onShowList(): void }) {
   const { theme, compact, openAgent, onShowList } = props;
@@ -52,6 +77,8 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   const [hidden, hide] = useAnswered(asks);
   // The ask you replied to by voice stays up while its agent answers.
   const [held, setHeld] = useState<string | null>(null);
+  const [lastMove, setLastMove] = useState<LastMove | null>(null);
+  const lastUndo = useLastUndo();
   // Needs you leaves out asks from hosts that can't be read now: a card you can't answer, or one read aloud out of date.
   const queue = askQueue(asks.asks, asks.snoozed, asks.stale).needs_you;
   const deck = withHeld(
@@ -65,6 +92,16 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
     readingAloud = false;
     setReading(false);
   });
+  const canUndo = lastMove?.kind === "later" || (lastMove?.kind === "answer" && lastUndo !== null);
+  const undo = () => {
+    if (lastMove?.kind === "later") {
+      restoreLater(lastMove.previous);
+      setPutOffCount((count) => count + 1);
+    } else {
+      takeLastUndo()?.run();
+    }
+    setLastMove(null);
+  };
 
   if (asks.pending) return <Message styles={styles} text="Loading asks…" />;
   if (asks.error) return <Message styles={styles} text={`Could not load asks: ${asks.error}`} danger />;
@@ -73,26 +110,36 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   return (
     <View style={[styles.screen, deckStyles.screen]}>
       <View style={deckStyles.header}>
-        <Text style={deckStyles.count}>
-          {deck.length > 0 ? `${deck.length} waiting on you` : unsure ? "Not all hosts answered" : "Nothing waiting"}
+        <Pressable accessibilityRole="button" accessibilityLabel="Show as list" onPress={onShowList} style={deckStyles.headerIcon}>
+          <Icon name="X" size={22} color={theme.colors.foreground} />
+        </Pressable>
+        <Text style={deckStyles.count} numberOfLines={1}>
+          {deck.length > 0 ? `${deck.length} left` : unsure ? "Not all hosts answered" : "All caught up"}
         </Text>
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityLabel="Read cards aloud"
-          accessibilityState={{ checked: reading }}
-          onPress={() => {
-            readingAloud = !reading;
-            setReading(!reading);
-          }}
-          style={[deckStyles.headerButton, deckStyles.readToggle]}
-        >
-          <Icon name={reading ? "Volume2" : "VolumeX"} size={16} color={reading ? theme.colors.accent : theme.colors.foregroundMuted} />
-          <Text style={reading ? { color: theme.colors.accent } : styles.muted}>Read aloud</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Show as list" onPress={onShowList} style={deckStyles.headerButton}>
-          <Icon name="List" size={16} color={theme.colors.foregroundMuted} />
-          <Text style={styles.muted}>List</Text>
-        </Pressable>
+        <View style={deckStyles.headerEnd}>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityLabel="Read cards aloud"
+            accessibilityState={{ checked: reading }}
+            onPress={() => {
+              readingAloud = !reading;
+              setReading(!reading);
+            }}
+            style={deckStyles.headerIcon}
+          >
+            <Icon name={reading ? "Volume2" : "VolumeX"} size={18} color={reading ? theme.colors.accent : theme.colors.foregroundMuted} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Undo"
+            accessibilityState={{ disabled: !canUndo }}
+            disabled={!canUndo}
+            onPress={undo}
+            style={deckStyles.headerIcon}
+          >
+            <Text style={[deckStyles.undo, !canUndo && deckStyles.undoDisabled]}>Undo</Text>
+          </Pressable>
+        </View>
       </View>
       {asks.notices.length > 0 && (
         <View style={deckStyles.notices}>
@@ -100,30 +147,32 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
         </View>
       )}
       {top ? (
-        <View style={deckStyles.stack}>
-          {next && <View style={[deckStyles.card, deckStyles.behind]} />}
-          <DeckCard
-            key={askKey(top)}
-            ask={top}
-            workspaceName={asks.workspaceName(top)}
-            single={deck.length === 1}
-            waiting={askKey(top) === held && top.status !== "open"}
-            styles={styles}
-            deckStyles={deckStyles}
-            theme={theme}
-            openAgent={openAgent}
-            onPutOff={() => {
-              if (askKey(top) === held) setHeld(null);
-              putOff(top);
-              setPutOffCount((count) => count + 1);
-            }}
-            onAnswered={() => {
-              if (askKey(top) === held) setHeld(null);
-              hide(top);
-            }}
-            onSpokenReply={() => setHeld(askKey(top))}
-          />
-        </View>
+        <DeckCard
+          key={askKey(top)}
+          ask={top}
+          workspaceName={asks.workspaceName(top)}
+          hasNext={Boolean(next)}
+          waiting={askKey(top) === held && top.status !== "open"}
+          styles={styles}
+          deckStyles={deckStyles}
+          theme={theme}
+          openAgent={openAgent}
+          onPutOff={() => {
+            if (askKey(top) === held) setHeld(null);
+            setLastMove({ kind: "later", previous: laterKeys() });
+            putOff(top);
+            setPutOffCount((count) => count + 1);
+          }}
+          onAnswered={() => {
+            if (askKey(top) === held) setHeld(null);
+            setLastMove({ kind: "answer" });
+            hide(top);
+          }}
+          onSpokenReply={() => {
+            setLastMove({ kind: "answer" });
+            setHeld(askKey(top));
+          }}
+        />
       ) : (
         <View style={deckStyles.empty}>
           {!unsure && <Icon name="Check" size={28} color={theme.colors.statusSuccess} />}
@@ -149,8 +198,8 @@ const stampProps = {
 function DeckCard(props: {
   ask: Ask;
   workspaceName: string;
-  /** The last card: putting it off brings it straight back, so the hint says so. */
-  single: boolean;
+  /** Another card waits under this one; its edge peeks out below. */
+  hasNext: boolean;
   /** You replied by voice and the agent hasn't answered yet. */
   waiting: boolean;
   styles: Styles;
@@ -161,13 +210,14 @@ function DeckCard(props: {
   onAnswered(): void;
   onSpokenReply(): void;
 }) {
-  const { ask, workspaceName, single, waiting, styles, deckStyles, theme, openAgent } = props;
-  // What dictation is hearing, shown in the footer while you speak.
+  const { ask, workspaceName, hasNext, waiting, styles, deckStyles, theme, openAgent } = props;
+  // What dictation is hearing, shown above the reply field while you speak.
   const [heard, setHeard] = useState<string | null>(null);
   const answer = useAnswer(ask, props.onAnswered);
   const swipe = swipeAction(ask);
   const [width, setWidth] = useState(360);
   const pan = useRef(new Animated.Value(0)).current;
+  const busy = answer.mutation.isPending || answer.locked;
 
   // The responder is made once; it reads what changes through this ref.
   const latest = useRef({ width, swipe, answer, onPutOff: props.onPutOff });
@@ -214,67 +264,119 @@ function DeckCard(props: {
   const rotate = pan.interpolate({ inputRange: [-width, 0, width], outputRange: ["-6deg", "0deg", "6deg"] });
   const laterOpacity = pan.interpolate({ inputRange: [-reach, 0], outputRange: [1, 0], extrapolate: "clamp" });
   const pressOpacity = pan.interpolate({ inputRange: [0, reach], outputRange: [0, 1], extrapolate: "clamp" });
+  const reply = () => {
+    if (!busy && answer.note.trim()) answer.mutation.mutate({ verb: "reply" });
+  };
+  const status = heard ?? (waiting ? "Waiting for the agent…" : null);
 
   return (
     <View style={deckStyles.cardSlot}>
-      <Animated.View
-        {...responder.panHandlers}
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        style={[deckStyles.card, { transform: [{ translateX: pan }, { rotate }] }]}
-      >
-        <View style={deckStyles.cardHead}>
-          <View style={deckStyles.meta}>
-            <Icon name={KIND_ICONS[ask.kind]} size={14} color={theme.colors.foregroundMuted} />
-            <Text style={deckStyles.metaText} numberOfLines={1}>
+      <View style={deckStyles.stack}>
+        {hasNext && <View style={deckStyles.behind} />}
+        <Animated.View
+          {...responder.panHandlers}
+          onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+          style={[deckStyles.card, { transform: [{ translateX: pan }, { rotate }] }]}
+        >
+          <View style={deckStyles.cardHead}>
+            <View style={deckStyles.kindRow}>
+              <Icon name={KIND_ICONS[ask.kind]} size={15} color={theme.colors.foreground} />
+              <Text style={deckStyles.kind}>{KIND_LABELS[ask.kind]}</Text>
+            </View>
+            <Text style={deckStyles.workspace} numberOfLines={1}>
               {workspaceName}
             </Text>
-            <AskIdText ask={ask} style={styles.id} />
-            <Text style={styles.age}>{age(ask.updatedAt)}</Text>
-            {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
           </View>
-          <Text accessibilityLabel={`${ask.title}${hostSuffix(ask)}`} style={deckStyles.title}>
-            {ask.title}
-          </Text>
-        </View>
-        <ScrollView style={deckStyles.body} contentContainerStyle={deckStyles.bodyContent}>
-          {/* A wide table or code block keeps sideways drags for its own scrolling; a swipe elsewhere moves the card. */}
-          <AskDetailBody ask={ask} styles={styles} theme={theme} openAgent={openAgent} answer={answer} />
-        </ScrollView>
-        {/* What letting go does, shown while the card is dragged. */}
-        <Animated.View {...stampProps} style={[deckStyles.stamp, deckStyles.stampLeft, { opacity: laterOpacity }]}>
-          <Text style={deckStyles.stampText}>Later</Text>
+          <ScrollView style={deckStyles.body} contentContainerStyle={deckStyles.bodyContent}>
+            <View style={deckStyles.titleBlock}>
+              <View style={deckStyles.meta}>
+                <AskIdText ask={ask} style={styles.id} />
+                <Text style={styles.age}>{age(ask.updatedAt)}</Text>
+                {ask.pr && <PrBadge pr={ask.pr} styles={styles} />}
+              </View>
+              <Text accessibilityLabel={`${ask.title}${hostSuffix(ask)}`} style={deckStyles.title}>
+                {ask.title}
+              </Text>
+            </View>
+            {/* A wide table or code block keeps sideways drags for its own scrolling; a swipe elsewhere moves the card. */}
+            <AskDetailBody
+              ask={ask}
+              styles={styles}
+              theme={theme}
+              openAgent={openAgent}
+              answer={answer}
+              replyOutside
+              omitActionId={swipe?.id}
+            />
+          </ScrollView>
+          {!answer.host.stale && (
+            <View style={deckStyles.replyBar}>
+              {status !== null && (
+                <Text style={[deckStyles.status, heard !== null && deckStyles.heard]} numberOfLines={2}>
+                  {status}
+                </Text>
+              )}
+              <ReplyField
+                note={answer.note}
+                setNote={answer.setNote}
+                busy={busy}
+                onSend={reply}
+                styles={styles}
+                theme={theme}
+                placeholder="Reply to the agent"
+                inputStyle={deckStyles.replyInput}
+                trailing={
+                  useDictation && !ask.orphaned ? (
+                    <MicButton
+                      ask={ask}
+                      theme={theme}
+                      deckStyles={deckStyles}
+                      onHeard={setHeard}
+                      onSent={props.onSpokenReply}
+                      locked={answer.locked}
+                      answer={answer}
+                    />
+                  ) : undefined
+                }
+              />
+            </View>
+          )}
+          {/* What letting go does, shown while the card is dragged. */}
+          <Animated.View {...stampProps} style={[deckStyles.stamp, deckStyles.stampLeft, { opacity: laterOpacity }]}>
+            <Text style={deckStyles.stampText}>Later</Text>
+          </Animated.View>
+          {swipe && (
+            <Animated.View {...stampProps} style={[deckStyles.stamp, deckStyles.stampRight, { opacity: pressOpacity }]}>
+              <Text style={[deckStyles.stampText, deckStyles.stampPress]} numberOfLines={2}>
+                {swipe.label}
+              </Text>
+            </Animated.View>
+          )}
         </Animated.View>
+      </View>
+      {/* Swipe left is Later, swipe right is the recommended button: the same two moves as buttons. */}
+      <View style={deckStyles.footer}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Later"
+          disabled={answer.mutation.isPending}
+          onPress={later}
+          style={[deckStyles.bigButton, deckStyles.laterButton, answer.mutation.isPending && styles.buttonDisabled]}
+        >
+          <Text style={deckStyles.laterText}>Later</Text>
+        </Pressable>
         {swipe && (
-          <Animated.View {...stampProps} style={[deckStyles.stamp, deckStyles.stampRight, { opacity: pressOpacity }]}>
-            <Text style={[deckStyles.stampText, deckStyles.stampPress]} numberOfLines={2}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={swipe.label}
+            disabled={busy}
+            onPress={pressSwipe}
+            style={[deckStyles.bigButton, deckStyles.pressButton, busy && styles.buttonDisabled]}
+          >
+            <Text style={deckStyles.pressText} numberOfLines={1}>
               {swipe.label}
             </Text>
-          </Animated.View>
-        )}
-      </Animated.View>
-      <View style={deckStyles.footer}>
-        <Button styles={styles} label="← Later" disabled={answer.mutation.isPending} onPress={later} />
-        <Text style={[deckStyles.hint, heard !== null && deckStyles.heard]} numberOfLines={2}>
-          {heard ??
-            (waiting
-              ? "Waiting for the agent…"
-              : swipe
-                ? `Swipe right: ${swipe.label}`
-                : single
-                  ? "Last one"
-                  : "Swipe left for later")}
-        </Text>
-        {useDictation && !ask.orphaned && (
-          <MicButton
-            ask={ask}
-            theme={theme}
-            styles={styles}
-            deckStyles={deckStyles}
-            onHeard={setHeard}
-            onSent={props.onSpokenReply}
-            locked={answer.locked}
-            answer={answer}
-          />
+          </Pressable>
         )}
       </View>
     </View>
@@ -320,7 +422,6 @@ function useReadAloud(ask: Ask | undefined, onUnavailable: () => void) {
 function MicButton(props: {
   ask: Ask;
   theme: PluginTheme;
-  styles: Styles;
   deckStyles: DeckStyles;
   onHeard(text: string | null): void;
   onSent(): void;
@@ -329,7 +430,7 @@ function MicButton(props: {
   /** The card's reply box: words that weren't sent, or may not have been, are kept there as text. */
   answer: Answer;
 }) {
-  const { ask, theme, styles, deckStyles, onHeard } = props;
+  const { ask, theme, deckStyles, onHeard } = props;
   const dictation = useDictation!();
   const calls = useAskCalls();
   const undoToast = useUndoToast();
@@ -384,72 +485,118 @@ function MicButton(props: {
     }
   };
 
-  const label = busy ? "Sending…" : recording ? "Send" : "Speak";
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={recording ? "Send what you said" : "Reply by voice"}
+      accessibilityLabel={busy ? "Sending…" : recording ? "Send what you said" : "Reply by voice"}
       disabled={busy}
       onPress={() => void press()}
-      style={[styles.button, deckStyles.mic, recording && deckStyles.micActive, (busy || !dictation.available) && styles.buttonDisabled]}
+      style={[deckStyles.mic, recording && deckStyles.micActive, (busy || !dictation.available) && deckStyles.micDisabled]}
     >
       <Icon
         name={recording ? "SendHorizontal" : "Mic"}
-        size={14}
-        color={recording ? theme.colors.accentForeground : theme.colors.foreground}
+        size={18}
+        color={recording ? theme.colors.accentForeground : theme.colors.foregroundMuted}
       />
-      <Text style={recording ? styles.buttonPrimaryText : styles.buttonText}>{label}</Text>
     </Pressable>
   );
 }
 
 function makeDeckStyles(theme: PluginTheme, compact: boolean) {
   const { colors } = theme;
-  const card = {
+  const column = { width: "100%" as const, maxWidth: 560, alignSelf: "center" as const };
+  const bigButton = {
     flex: 1,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    backgroundColor: colors.surface1,
-    overflow: "hidden" as const,
+    minHeight: 52,
+    borderRadius: 14,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+    paddingHorizontal: 16,
   };
   return {
-    screen: { padding: compact ? 12 : 24, gap: 12 },
+    screen: { padding: compact ? 12 : 24, paddingTop: compact ? 4 : 16, gap: 10 },
     header: {
+      ...column,
       flexDirection: "row" as const,
       alignItems: "center" as const,
       justifyContent: "space-between" as const,
-      width: "100%" as const,
-      maxWidth: 560,
-      alignSelf: "center" as const,
+      minHeight: 48,
     },
-    count: { color: colors.foreground, fontSize: 15, fontWeight: "600" as const },
-    headerButton: {
-      flexDirection: "row" as const,
-      alignItems: "center" as const,
-      gap: 6,
+    headerIcon: {
+      minWidth: 44,
       minHeight: 44,
-      paddingHorizontal: 8,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+      paddingHorizontal: 6,
     },
-    stack: { flex: 1, width: "100%" as const, maxWidth: 560, alignSelf: "center" as const },
-    cardSlot: { flex: 1, gap: 12 },
-    card,
-    // The next card, peeking out below the top one.
+    headerEnd: { flexDirection: "row" as const, alignItems: "center" as const },
+    // Centered on the screen, not between the side buttons, which differ in width.
+    count: {
+      position: "absolute" as const,
+      left: 96,
+      right: 96,
+      textAlign: "center" as const,
+      color: colors.foreground,
+      fontSize: 17,
+      fontWeight: "700" as const,
+      pointerEvents: "none" as const,
+    },
+    undo: { color: colors.accent, fontSize: 16, fontWeight: "600" as const },
+    undoDisabled: { color: colors.foregroundMuted, opacity: 0.6 },
+    cardSlot: { ...column, flex: 1, gap: 14 },
+    // Room under the card for the next one's edge.
+    stack: { flex: 1, paddingBottom: 8 },
+    card: {
+      flex: 1,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 18,
+      backgroundColor: colors.surface1,
+      overflow: "hidden" as const,
+    },
+    // The next card's edge, peeking out under the top one.
     behind: {
       position: "absolute" as const,
-      top: 10,
-      left: 10,
-      right: 10,
-      bottom: 66,
+      left: 14,
+      right: 14,
+      bottom: 0,
+      height: 40,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 18,
       backgroundColor: colors.surface2,
     },
-    cardHead: { padding: compact ? 16 : 20, paddingBottom: 8, gap: 10 },
-    meta: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, flexWrap: "wrap" as const },
-    metaText: { color: colors.foregroundMuted, fontSize: 12, flexShrink: 1 },
-    title: { color: colors.foreground, fontSize: 19, lineHeight: 26, fontWeight: "600" as const },
+    cardHead: {
+      alignItems: "center" as const,
+      gap: 2,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    kindRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
+    kind: { color: colors.foreground, fontSize: 16, fontWeight: "700" as const },
+    workspace: { color: colors.accent, fontSize: 13, maxWidth: "100%" as const },
     body: { flex: 1 },
-    // The detail pads its own sides.
-    bodyContent: { paddingHorizontal: compact ? 4 : 10, paddingBottom: 16 },
+    bodyContent: { paddingBottom: 16 },
+    // The detail pads its own sides; the title block matches it.
+    titleBlock: { paddingHorizontal: compact ? 12 : 10, paddingTop: 14, paddingBottom: 10, gap: 6 },
+    meta: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8, flexWrap: "wrap" as const },
+    title: { color: colors.foreground, fontSize: 19, lineHeight: 26, fontWeight: "600" as const },
+    replyBar: {
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      gap: 6,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      backgroundColor: colors.surface1,
+    },
+    replyInput: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9, minHeight: 40, paddingRight: 44 },
+    status: { color: colors.foregroundMuted, fontSize: 13, paddingHorizontal: 4 },
+    heard: { color: colors.foreground, fontStyle: "italic" as const },
+    mic: { width: 36, height: 36, borderRadius: 18, alignItems: "center" as const, justifyContent: "center" as const },
+    micActive: { backgroundColor: colors.accent },
+    micDisabled: { opacity: 0.5 },
     stamp: {
       position: "absolute" as const,
       pointerEvents: "none" as const,
@@ -464,15 +611,15 @@ function makeDeckStyles(theme: PluginTheme, compact: boolean) {
     stampRight: { left: 20, borderColor: colors.accent, backgroundColor: colors.surface2 },
     stampText: { color: colors.foreground, fontSize: 16, fontWeight: "700" as const },
     stampPress: { color: colors.accent },
-    footer: { flexDirection: "row" as const, alignItems: "center" as const, gap: 12, minHeight: 44 },
-    hint: { color: colors.foregroundMuted, fontSize: 13, flex: 1, textAlign: "right" as const },
-    heard: { color: colors.foreground, fontStyle: "italic" as const },
-    mic: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
-    micActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-    readToggle: { marginLeft: "auto" as const },
+    footer: { flexDirection: "row" as const, gap: 12 },
+    bigButton,
+    laterButton: { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
+    laterText: { color: colors.foreground, fontSize: 16, fontWeight: "600" as const },
+    pressButton: { backgroundColor: colors.accent },
+    pressText: { color: colors.accentForeground, fontSize: 16, fontWeight: "600" as const },
     empty: { flex: 1, alignItems: "center" as const, justifyContent: "center" as const, gap: 12 },
     emptyText: { color: colors.foreground, fontSize: 16 },
     emptyUnsure: { color: colors.foregroundMuted, fontSize: 14, textAlign: "center" as const, maxWidth: 360 },
-    notices: { width: "100%" as const, maxWidth: 560, alignSelf: "center" as const },
+    notices: column,
   };
 }
