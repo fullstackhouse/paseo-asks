@@ -16,7 +16,7 @@ import {
 } from "../client/all-hosts";
 import { askKey, hostOf, routeFor, snoozeKey, withHost, workspaceKey } from "../client/hosted";
 import { askQueue, nextWaitingAsk } from "../client/queue";
-import { deckOrder, putOff, readKey, resetLater, withHeld } from "../client/deck";
+import { deckCards, putOff, putOffAsks, readKey, resetLater, withHeld } from "../client/deck";
 import { readDraft, writeDraft } from "../client/drafts";
 
 const ask = (id: string, workspaceId: string, extra: Partial<Ask> = {}): Ask => ({
@@ -72,8 +72,8 @@ describe("asks from two hosts with the same workspace and ask ids", () => {
     expect(queue.needs_you).toHaveLength(2);
     expect(nextWaitingAsk(queue.needs_you, onA)).toBe(onB);
     resetLater();
-    putOff(onA);
-    expect(deckOrder(queue.needs_you, ["x"]).map(askKey)).toEqual([askKey(onA), askKey(onB)]);
+    putOff(onA, 0);
+    expect(deckCards(queue.needs_you, putOffAsks(), 1).map(askKey)).toEqual([askKey(onB)]);
     expect(withHeld([onA], [onA, onB], askKey(onB))[0]).toBe(onB);
   });
 

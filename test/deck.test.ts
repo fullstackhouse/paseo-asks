@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   askKey,
-  deckOrder,
-  laterKeys,
+  deckCards,
+  nextReturn,
   putOff,
+  putOffAsks,
+  putOffCount,
+  queueOrder,
   readKey,
   releasedSwipe,
   resetLater,
@@ -35,42 +38,58 @@ describe("ask deck", () => {
   const queue = [ask("A1"), ask("A2"), ask("A3")];
   const ids = (asks: Ask[]) => asks.map((item) => item.id);
 
+  const HOUR = 60 * 60 * 1000;
+  const t0 = Date.parse("2026-12-02T10:00:00Z");
+
   it("keeps the queue's order until something is put off", () => {
-    expect(ids(deckOrder(queue, laterKeys()))).toEqual(["A1", "A2", "A3"]);
+    expect(ids(deckCards(queue, putOffAsks(), t0))).toEqual(["A1", "A2", "A3"]);
+    expect(ids(queueOrder(queue, putOffAsks(), t0))).toEqual(["A1", "A2", "A3"]);
   });
 
-  it("moves put-off asks to the back, in the order they were put off", () => {
-    putOff(queue[0]);
-    putOff(queue[1]);
-    expect(ids(deckOrder(queue, laterKeys()))).toEqual(["A3", "A1", "A2"]);
-    // Putting off the front card again, once every card was put off, cycles the deck like flashcards.
-    putOff(queue[2]);
-    putOff(queue[0]);
-    expect(ids(deckOrder(queue, laterKeys()))).toEqual(["A2", "A3", "A1"]);
+  it("leaves a put-off ask out of the deck for an hour, then brings it back in its place", () => {
+    putOff(queue[0], t0);
+    expect(ids(deckCards(queue, putOffAsks(), t0 + 1))).toEqual(["A2", "A3"]);
+    expect(putOffCount(queue, putOffAsks(), t0 + 1)).toBe(1);
+    expect(nextReturn(putOffAsks(), t0 + 1)).toBe(t0 + HOUR);
+    expect(ids(deckCards(queue, putOffAsks(), t0 + HOUR - 1))).toEqual(["A2", "A3"]);
+    expect(ids(deckCards(queue, putOffAsks(), t0 + HOUR))).toEqual(["A1", "A2", "A3"]);
+    expect(putOffCount(queue, putOffAsks(), t0 + HOUR)).toBe(0);
+    expect(nextReturn(putOffAsks(), t0 + HOUR)).toBeUndefined();
   });
 
-  it("undoes a Later by putting the order back", () => {
-    putOff(queue[1]);
-    const before = laterKeys();
-    putOff(queue[0]);
-    expect(ids(deckOrder(queue, laterKeys()))).toEqual(["A3", "A2", "A1"]);
+  it("empties the deck when every card is put off", () => {
+    for (const item of queue) putOff(item, t0);
+    expect(deckCards(queue, putOffAsks(), t0 + 1)).toEqual([]);
+    expect(putOffCount(queue, putOffAsks(), t0 + 1)).toBe(3);
+  });
+
+  it("keeps put-off asks in the list, at the back in the order they were put off, for the hour", () => {
+    putOff(queue[1], t0);
+    putOff(queue[0], t0 + 5);
+    expect(ids(queueOrder(queue, putOffAsks(), t0 + 10))).toEqual(["A3", "A2", "A1"]);
+    expect(ids(queueOrder(queue, putOffAsks(), t0 + HOUR + 1))).toEqual(["A2", "A3", "A1"]);
+    expect(ids(queueOrder(queue, putOffAsks(), t0 + HOUR + 5))).toEqual(["A1", "A2", "A3"]);
+  });
+
+  it("undoes a Later by putting the put-off asks back", () => {
+    putOff(queue[1], t0);
+    const before = putOffAsks();
+    putOff(queue[0], t0 + 1);
+    expect(ids(deckCards(queue, putOffAsks(), t0 + 2))).toEqual(["A3"]);
     restoreLater(before);
-    expect(ids(deckOrder(queue, laterKeys()))).toEqual(["A1", "A3", "A2"]);
-  });
-
-  it("brings a new ask in front of put-off ones", () => {
-    putOff(queue[0]);
-    expect(ids(deckOrder([...queue, ask("A4")], laterKeys()))).toEqual(["A2", "A3", "A4", "A1"]);
+    expect(ids(deckCards(queue, putOffAsks(), t0 + 2))).toEqual(["A1", "A3"]);
   });
 
   it("leaves out answered asks until the refetch moves them out", () => {
-    expect(ids(deckOrder(queue, laterKeys(), new Set([askKey(queue[1])])))).toEqual(["A1", "A3"]);
+    const answered = new Set([askKey(queue[1])]);
+    expect(ids(deckCards(queue, putOffAsks(), t0, answered))).toEqual(["A1", "A3"]);
+    expect(ids(queueOrder(queue, putOffAsks(), t0, answered))).toEqual(["A1", "A3"]);
   });
 
   it("tells same-numbered asks in different workspaces apart", () => {
     const other = ask("A1", { workspaceId: "other" });
-    putOff(other);
-    expect(deckOrder([other, queue[0]], laterKeys()).map(askKey)).toEqual(["workspace/A1", "other/A1"]);
+    putOff(other, t0);
+    expect(deckCards([other, queue[0]], putOffAsks(), t0 + 1).map(askKey)).toEqual(["workspace/A1"]);
   });
 
   it("swipes right to the recommended button, never to a link or a closed ask", () => {
