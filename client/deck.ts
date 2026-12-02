@@ -19,6 +19,11 @@ export function putOff(ask: Pick<Ask, "workspaceId" | "id">): void {
   later = [...later.filter((item) => item !== key), key];
 }
 
+/** Puts the put-off order back as it was, for Undo after a Later. */
+export function restoreLater(keys: readonly string[]): void {
+  later = [...keys];
+}
+
 /** For tests. */
 export function resetLater(): void {
   later = [];

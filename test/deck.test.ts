@@ -1,5 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { askKey, deckOrder, laterKeys, putOff, readKey, releasedSwipe, resetLater, swipeAction, withHeld } from "../client/deck";
+import {
+  askKey,
+  deckOrder,
+  laterKeys,
+  putOff,
+  readKey,
+  releasedSwipe,
+  resetLater,
+  restoreLater,
+  swipeAction,
+  withHeld,
+} from "../client/deck";
 import type { Action, Ask } from "../shared/asks";
 
 const ask = (id: string, fields: Partial<Ask> = {}): Ask => ({
@@ -36,6 +47,15 @@ describe("ask deck", () => {
     putOff(queue[2]);
     putOff(queue[0]);
     expect(ids(deckOrder(queue, laterKeys()))).toEqual(["A2", "A3", "A1"]);
+  });
+
+  it("undoes a Later by putting the order back", () => {
+    putOff(queue[1]);
+    const before = laterKeys();
+    putOff(queue[0]);
+    expect(ids(deckOrder(queue, laterKeys()))).toEqual(["A3", "A2", "A1"]);
+    restoreLater(before);
+    expect(ids(deckOrder(queue, laterKeys()))).toEqual(["A1", "A3", "A2"]);
   });
 
   it("brings a new ask in front of put-off ones", () => {

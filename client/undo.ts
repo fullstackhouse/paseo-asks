@@ -1,11 +1,11 @@
 import { useToast } from "@getpaseo/plugin/client/react-native";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { UNDO_WINDOW_MS, type ActVerb, type Ask } from "../shared/asks";
 import { asksChanged } from "./changes";
 import { writeDraft } from "./drafts";
 import { askName, failureOf, refreshHostOf, useAskCalls } from "./every-host";
-import { hostOf, withHost } from "./hosted";
+import { askKey, hostOf, withHost } from "./hosted";
 
 /** A toast button; FSH hosts from fullstackhouse/paseo#311 draw it, older ones show the message alone. Typed locally until the npm SDK has it. */
 type ToastWithAction = {
@@ -17,6 +17,50 @@ type ToastWithAction = {
 };
 
 export type DoneVerb = Exclude<ActVerb, "undo">;
+
+/**
+ * The newest answer that can still be undone, so the card deck can offer Undo in its header as well as in the toast.
+ * Kept for the plugin's lifetime; whichever Undo is pressed first takes it.
+ */
+export interface LastUndo {
+  key: string;
+  /** Until when the server still takes the undo (ms since epoch). */
+  until: number;
+  run(): void;
+}
+
+let lastUndo: LastUndo | null = null;
+const listeners = new Set<() => void>();
+
+function setLastUndo(next: LastUndo | null) {
+  lastUndo = next;
+  for (const listener of listeners) listener();
+}
+
+/** Takes the newest undo, so it runs once whichever button pressed it. */
+export function takeLastUndo(): LastUndo | null {
+  const taken = lastUndo && lastUndo.until > Date.now() ? lastUndo : null;
+  setLastUndo(null);
+  return taken;
+}
+
+/** The newest answer's undo while its window is open; null once it closes. */
+export function useLastUndo(): LastUndo | null {
+  const current = useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => lastUndo,
+  );
+  const [, expire] = useState(0);
+  useEffect(() => {
+    if (!current) return;
+    const timer = setTimeout(() => expire((count) => count + 1), Math.max(0, current.until - Date.now()));
+    return () => clearTimeout(timer);
+  }, [current]);
+  return current && current.until > Date.now() ? current : null;
+}
 
 function doneMessage(ask: Ask, verb: DoneVerb, actionId: string | undefined, notified: boolean): string {
   const label = ask.actions.find((action) => action.id === actionId)?.label;
@@ -73,11 +117,27 @@ export function useUndoToast(): (ask: Ask, verb: DoneVerb, done: Done) => void {
             toast.show(`Undo: ${failure.message}`, { variant: "warning" });
           },
         );
-      toast.show(doneMessage(ask, verb, actionId, notified), {
+      const entry: LastUndo = {
+        key: askKey(ask),
+        until: Date.now() + UNDO_WINDOW_MS,
+        run: () => {
+          if (typeof close === "function") close();
+          undo();
+        },
+      };
+      const close = toast.show(doneMessage(ask, verb, actionId, notified), {
         variant: notified ? "default" : "warning",
         durationMs: UNDO_WINDOW_MS,
-        action: { label: "Undo", onPress: undo },
+        action: {
+          label: "Undo",
+          onPress: () => {
+            // The header's Undo can't run it a second time; a newer answer's undo stays.
+            if (lastUndo === entry) setLastUndo(null);
+            undo();
+          },
+        },
       });
+      setLastUndo(entry);
     },
     [calls, queryClient, toast],
   );
