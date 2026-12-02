@@ -29,7 +29,7 @@ To tune how often agents ask, set **Settings → Plugins → Asks → How often 
 
 ## Where asks show up
 
-- an **Asks** panel in each workspace, in the main area or the explorer (its **+** menu, or ⌘K: "Open asks for this workspace");
+- an **Asks** panel in each workspace, in the main area or the explorer (its **+** menu, or ⌘K: "Open asks for this workspace"). A child agent's asks show in its own workspace and in its parent agent's, even when the child runs in a background workspace, so a lead's panel holds what its children need from you;
 - an **Asks** screen in the sidebar, covering every workspace, with a count of what's waiting (asks in snoozed workspaces still list but leave the count). On FSH Paseo apps with `getPluginRpc` (fullstackhouse/paseo#347) it covers **every connected host** that runs Asks, and Paseo's host picker leaves its header (see [Several hosts](#several-hosts));
 - on a wide window, that screen is a **split view**: the queue (Needs you, In progress, Other) on the left, the selected ask in full on the right with its buttons, ⋯ menu and reply field. Drag the line between them to resize the queue; the width is kept. Answering an ask selects the next one; **Later** sends it to the back of Needs you, as a swipe left does on the phone. Keys: **J/K** or the arrows move, **1–9** press the ask's buttons, **R** goes to the reply field (Escape leaves it), **L** is Later.
 

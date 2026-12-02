@@ -98,6 +98,11 @@ export const AskSchema = z.object({
   /** The explainer's own workspace. Unset for a side chat in the ask's workspace (the fallback, and asks from before). */
   discussionWorkspaceId: z.string().optional(),
   /**
+   * The workspace of the owner's nearest ancestor agent on this host with a visible workspace: a lead reads its own
+   * panel, not each child's. Unset when the owner has no such ancestor, or it shares the ask's workspace.
+   */
+  parentWorkspaceId: z.string().optional(),
+  /**
    * The human's last act, while it can still be undone: what it was, the fields it changed, as they were, and the
    * messages it queued. Any later change to the ask clears it.
    */
@@ -126,14 +131,17 @@ export type Ask = z.infer<typeof AskSchema>;
 
 export const OPEN_STATUSES: readonly Ask["status"][] = ["open", "in_progress"];
 
-/** The workspaces an ask shows in: its own, and the one it is being explained in, so the human answers it there. */
-export function workspacesOf(ask: Pick<Ask, "workspaceId" | "discussionWorkspaceId">): string[] {
-  return ask.discussionWorkspaceId && ask.discussionWorkspaceId !== ask.workspaceId
-    ? [ask.workspaceId, ask.discussionWorkspaceId]
-    : [ask.workspaceId];
+type Placed = Pick<Ask, "workspaceId" | "discussionWorkspaceId" | "parentWorkspaceId">;
+
+/**
+ * The workspaces an ask shows in: its own, its owner's parent's (see `parentWorkspaceId`), and the one it is being
+ * explained in, so the human answers it there.
+ */
+export function workspacesOf(ask: Placed): string[] {
+  return [...new Set([ask.workspaceId, ask.parentWorkspaceId, ask.discussionWorkspaceId].filter((id): id is string => !!id))];
 }
 
-export function showsIn(ask: Pick<Ask, "workspaceId" | "discussionWorkspaceId">, workspaceId: string): boolean {
+export function showsIn(ask: Placed, workspaceId: string): boolean {
   return workspacesOf(ask).includes(workspaceId);
 }
 
@@ -152,7 +160,7 @@ export function waitingCount(
 
 /** Per workspace: how many asks wait on you and the newest one's id, which changes when a new ask arrives. */
 export function waitingByWorkspace(
-  asks: readonly Pick<Ask, "id" | "status" | "workspaceId" | "discussionWorkspaceId" | "createdAt">[],
+  asks: readonly Pick<Ask, "id" | "status" | "workspaceId" | "discussionWorkspaceId" | "parentWorkspaceId" | "createdAt">[],
 ): Map<string, { count: number; newestId: string }> {
   const result = new Map<string, { count: number; newestId: string; newestAt: string }>();
   for (const ask of asks) {
@@ -295,6 +303,7 @@ export function workspaceAsks(
     | "status"
     | "workspaceId"
     | "discussionWorkspaceId"
+    | "parentWorkspaceId"
     | "createdAt"
     | "updatedAt"
     | "ownerAgentId"

@@ -36,7 +36,7 @@ import { pushAskChanges } from "./server/changes";
 import { askChanges, type AskChangesEvent } from "./shared/changes";
 import { attentionForOpenAsks } from "./server/schedule-attention";
 import { PrWatcher } from "./server/watcher";
-import { activeWorkspaces, isBackground } from "./server/workspaces";
+import { activeWorkspaces, isBackground, parentOnThisHost, parentWorkspace } from "./server/workspaces";
 import { AgentWatches } from "./server/watches";
 import { agentSettings, displaySettings, reviewSettings } from "./shared/settings";
 
@@ -136,6 +136,19 @@ export default function contribute(server: PluginServerContext) {
   if (!ghPath) console.error("[asks] gh not found; review-button checks need it on hosts without the PR service");
   // One Gh for every call, so a spent rate limit pauses them all.
   const gh = ghPath ? new Gh(ghExec(ghPath)) : null;
+  // Without a daemon session nothing can be looked up, so asks stay in their own workspace.
+  const parentWorkspaceOf = (agentId: string, workspaceId: string) =>
+    paseo
+      ? parentWorkspace(
+          {
+            parentOf: (id) => parentOnThisHost(paseo!, id),
+            workspaceOf: (id) => agents.workspaceOf(id),
+            isBackground: (id) => isBackground(paseo!, id),
+          },
+          agentId,
+          workspaceId,
+        )
+      : Promise.resolve(null);
   const service = new AsksService(
     store,
     outbox,
@@ -151,6 +164,7 @@ export default function contribute(server: PluginServerContext) {
       () => (paseo?.changeRequests ? (urls: string[]) => paseo!.changeRequests!.read(urls) : null),
       gh ? ghPrReviewOf((args) => gh.run(args)) : null,
     ),
+    parentWorkspaceOf,
   );
   const lastOutputs = new LastOutputs(dir);
   const humanMessages = new HumanMessages(dir);
@@ -209,7 +223,7 @@ export default function contribute(server: PluginServerContext) {
     const sideChat = service.discussing(agent.id).some((ask) => !ask.discussionWorkspaceId);
     if (outcome.kind !== "completed" || !agent.workspaceId || sideChat) return;
     const workspaceId = agent.workspaceId;
-    if (await isBackground(api, workspaceId)) return;
+    if ((await isBackground(api, workspaceId)) && !(await parentWorkspaceOf(agent.id, workspaceId))) return;
     void service
       .remindStuck(agent.id, workspaceId, quietTurns)
       .then(() => outbox.flush(agent.id))

@@ -1,4 +1,4 @@
-import { OPEN_STATUSES, prUrlOf, type Ask, type PrState } from "../shared/asks";
+import { OPEN_STATUSES, prUrlOf, workspacesOf, type Ask, type PrState } from "../shared/asks";
 import { RateLimited } from "./gh";
 import { changesNewlyRequested, describePrChange, PrReadsPaused, PrReadsUnavailable, watchedAsks, type FetchPrs } from "./github";
 import type { AsksService } from "./service";
@@ -94,7 +94,7 @@ export class PrWatcher {
           console.error("[asks] could not list workspaces; polling all PR asks", error);
           return null;
         });
-    const asks = live ? watched.filter((ask) => live.has(ask.workspaceId)) : watched;
+    const asks = live ? watched.filter((ask) => workspacesOf(ask).some((id) => live.has(id))) : watched;
     if (!only) await this.retain([...new Set(asks.map((ask) => prUrlOf(ask)!))]);
     const owners = new Set(asks.filter(tellsOwner).map((ask) => ask.ownerAgentId));
     this.own?.watches.follow(owners);
