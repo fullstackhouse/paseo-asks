@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeWorkspaces, isBackground } from "../server/workspaces";
+import { activeWorkspaces, isBackground, parentOnThisHost, parentWorkspace, type Ancestry } from "../server/workspaces";
 
 type Api = Parameters<typeof activeWorkspaces>[0];
 
@@ -58,5 +58,46 @@ describe("isBackground", () => {
         "wks_1",
       ),
     ).toBe(false);
+  });
+});
+
+describe("parentWorkspace", () => {
+  // agent → parent: child → lead → boss; agent → workspace; background workspaces.
+  const ancestry = (parents: Record<string, string>, workspaces: Record<string, string>, background: string[]): Ancestry => ({
+    parentOf: async (id) => parents[id] ?? null,
+    workspaceOf: async (id) => workspaces[id] ?? null,
+    isBackground: async (id) => background.includes(id),
+  });
+
+  it("is the parent's workspace when it is visible", async () => {
+    const tree = ancestry({ child: "lead" }, { child: "wks_c", lead: "wks_l" }, ["wks_c"]);
+    expect(await parentWorkspace(tree, "child", "wks_c")).toBe("wks_l");
+  });
+
+  it("climbs past a background parent to the first visible ancestor", async () => {
+    const tree = ancestry({ child: "lead", lead: "boss" }, { child: "wks_c", lead: "wks_l", boss: "wks_b" }, ["wks_c", "wks_l"]);
+    expect(await parentWorkspace(tree, "child", "wks_c")).toBe("wks_b");
+  });
+
+  it("is null without a parent here, for a parent in the same workspace, and on a label cycle", async () => {
+    expect(await parentWorkspace(ancestry({}, { child: "wks_c" }, []), "child", "wks_c")).toBeNull();
+    expect(await parentWorkspace(ancestry({ child: "lead" }, { child: "wks_c" }, []), "child", "wks_c")).toBeNull();
+    expect(await parentWorkspace(ancestry({ child: "lead" }, { child: "wks_c", lead: "wks_c" }, []), "child", "wks_c")).toBeNull();
+    const cycle = ancestry({ a: "b", b: "a" }, { a: "wks_a", b: "wks_b" }, ["wks_a", "wks_b"]);
+    expect(await parentWorkspace(cycle, "a", "wks_a")).toBeNull();
+  });
+});
+
+describe("parentOnThisHost", () => {
+  const apiWith = (agents: Record<string, Record<string, string> | null>) =>
+    ({
+      agents: { ref: (id: string) => ({ refresh: async () => (id in agents ? { agent: { id, labels: agents[id] ?? {} } } : null) }) },
+    }) as unknown as Parameters<typeof parentOnThisHost>[0];
+
+  it("reads the parent label and checks the parent runs here", async () => {
+    expect(await parentOnThisHost(apiWith({ child: { "paseo.parent-agent-id": "lead" }, lead: {} }), "child")).toBe("lead");
+    // A parent on another host isn't known to this daemon.
+    expect(await parentOnThisHost(apiWith({ child: { "paseo.parent-agent-id": "remote" } }), "child")).toBeNull();
+    expect(await parentOnThisHost(apiWith({ child: {} }), "child")).toBeNull();
   });
 });

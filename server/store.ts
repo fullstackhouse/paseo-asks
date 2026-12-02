@@ -7,7 +7,7 @@ interface WorkspaceFile {
   asks: Ask[];
 }
 
-export type NewAsk = Pick<Ask, "workspaceId" | "ownerAgentId" | "kind" | "title" | "body" | "links" | "subscribe" | "heldReview" | "lastCall"> & {
+export type NewAsk = Pick<Ask, "workspaceId" | "parentWorkspaceId" | "ownerAgentId" | "kind" | "title" | "body" | "links" | "subscribe" | "heldReview" | "lastCall"> & {
   actions: Omit<Action, "id">[];
 };
 
@@ -54,6 +54,12 @@ export class AskStore {
       file.asks.push(ask);
       return ask;
     });
+  }
+
+  /** The id the workspace numbered last (A3 when the next is A4), or null before its first ask. */
+  lastId(workspaceId: string): string | null {
+    const next = this.read(workspaceId).nextId;
+    return next > 1 ? `A${next - 1}` : null;
   }
 
   /** Numbers the workspace's next asks after `id` (e.g. A31 after A30), so they can't be mistaken for that ask. */

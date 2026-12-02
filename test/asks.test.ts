@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { isWorking, Outbox, type AgentState, type Courier } from "../server/outbox";
 import { AsksService, BACKGROUND_SKIP } from "../server/service";
 import { AskStore } from "../server/store";
-import { AskSchema } from "../shared/asks";
+import { AskSchema, showsIn } from "../shared/asks";
 
 class FakeCourier implements Courier {
   states = new Map<string, AgentState>();
@@ -118,6 +118,42 @@ describe("asks", () => {
     // The human opened the run's chat, so it isn't background any more.
     background = false;
     expect((await scoped.callTool(AGENT, "ask_create", decision)).text).toMatch(/^A1 /);
+  });
+
+  it("keeps a background child's asks for its parent's panel, numbered apart from the parent's own", async () => {
+    const LEAD = "lead-1";
+    const LEAD_WS = "wks_lead";
+    const CHILD_WS = "wks_child";
+    const lead = new AsksService(store, outbox, async () => LEAD_WS);
+    await lead.callTool(LEAD, "ask_create", decision);
+    await lead.callTool(LEAD, "ask_create", { ...decision, title: "Second?" });
+    const child = new AsksService(
+      store,
+      outbox,
+      async () => CHILD_WS,
+      async () => true,
+      undefined,
+      null,
+      async (agentId, workspaceId) => (agentId === AGENT && workspaceId === CHILD_WS ? LEAD_WS : null),
+    );
+
+    const created = await child.callTool(AGENT, "ask_create", { ...decision, title: "Frozen modules?" });
+
+    expect(created.text).toMatch(/^A3 /);
+    const [ask] = store.list(CHILD_WS);
+    expect(ask).toMatchObject({ id: "A3", workspaceId: CHILD_WS, parentWorkspaceId: LEAD_WS, ownerAgentId: AGENT });
+    expect(showsIn(ask!, LEAD_WS)).toBe(true);
+    // The lead's next ask doesn't reuse the child's id, and its list shows the child's ask so it isn't filed twice.
+    expect((await lead.callTool(LEAD, "ask_create", { ...decision, title: "Third?" })).text).toMatch(/^A4 /);
+    expect((await lead.callTool(LEAD, "ask_list", {})).text).toContain("Frozen modules?");
+    // The child still updates its own ask from the background workspace.
+    expect((await child.callTool(AGENT, "ask_update", { id: "A3", status: "dropped" })).isError).toBeFalsy();
+    expect(store.get(CHILD_WS, "A3")?.status).toBe("dropped");
+  });
+
+  it("still skips a background agent with no visible parent", async () => {
+    const orphan = new AsksService(store, outbox, async () => WS, async () => true, undefined, null, async () => null);
+    expect(await orphan.callTool(AGENT, "ask_create", decision)).toEqual({ text: BACKGROUND_SKIP });
   });
 
   it("rejects a decision without two options, and a call with no agent id", async () => {

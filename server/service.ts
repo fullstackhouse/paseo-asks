@@ -94,6 +94,8 @@ export class AsksService {
     private readonly checkPaths: (workspaceId: string, body: string) => Promise<PathCheck> = async (_, body) => ({ body, notes: [] }),
     /** Live review state of a linked PR; null leaves review buttons unchecked (no gh). */
     private readonly prReview: PrReviewOf | null = null,
+    /** See `parentWorkspace` in workspaces.ts. */
+    private readonly parentWorkspaceOf: (agentId: string, workspaceId: string) => Promise<string | null> = async () => null,
   ) {}
 
   async callTool(agentId: string | null, name: string, args: unknown): Promise<ToolResult> {
@@ -101,14 +103,18 @@ export class AsksService {
       if (!agentId) throw new Error("PASEO_AGENT_ID is not set for this agent, so the ask has no owner");
       const workspaceId = await this.workspaceOf(agentId);
       if (!workspaceId) throw new Error(`Agent ${agentId} has no workspace`);
-      if (await this.isBackground(workspaceId)) return { text: BACKGROUND_SKIP };
+      // A child of a visible agent keeps its asks even in a background workspace: they show in the parent's panel.
+      const background = await this.isBackground(workspaceId);
+      const parentWorkspaceId = background || name === "ask_create" ? await this.parentWorkspaceOf(agentId, workspaceId) : null;
+      if (background && !parentWorkspaceId) return { text: BACKGROUND_SKIP };
       switch (name) {
         case "ask_create": {
           const input = CreateInput.parse(args);
           await this.checkReviewButtons(input, input.actions);
           const paths = await this.paths(workspaceId, input.body);
           const lastCall = callKey("create", args);
-          return render(await this.create(workspaceId, agentId, { ...input, body: paths.body }, lastCall), paths.notes);
+          const ask = await this.create(workspaceId, agentId, { ...input, body: paths.body }, lastCall, parentWorkspaceId);
+          return render(ask, paths.notes);
         }
         case "ask_update": {
           const { id, ...patch } = UpdateInput.parse(args);
@@ -166,7 +172,9 @@ export class AsksService {
           const { status, scope } = ListInput.parse(args);
           // An explainer in its own workspace also sees the ask it discusses.
           const linked = this.discussing(agentId).filter((ask) => ask.workspaceId !== workspaceId);
-          const asks = [...linked, ...this.store.list(workspaceId)]
+          // A lead sees its children's asks, which its panel shows too, so it doesn't file them again.
+          const children = this.store.list().filter((ask) => ask.parentWorkspaceId === workspaceId);
+          const asks = [...linked, ...children, ...this.store.list(workspaceId)]
             .filter((ask) => status === "all" || OPEN_STATUSES.includes(ask.status))
             .filter((ask) => scope === "workspace" || ask.ownerAgentId === agentId);
           return { text: asks.length ? asks.map(summary).join("\n") : "No asks." };
@@ -403,14 +411,26 @@ export class AsksService {
     });
   }
 
-  private async create(workspaceId: string, agentId: string, input: z.output<typeof CreateInput>, lastCall: string): Promise<Ask> {
+  private async create(
+    workspaceId: string,
+    agentId: string,
+    input: z.output<typeof CreateInput>,
+    lastCall: string,
+    parentWorkspaceId: string | null,
+  ): Promise<Ask> {
     checkActions(input.actions);
     checkNotBundled(input.title, input.actions.map((action) => action.label));
     if (input.kind === "decision" && input.actions.filter((action) => action.kind === "resolve").length < 2) {
       throw new Error('A decision needs at least two "resolve" actions, one per option');
     }
-    const ask: NewAsk = { ...input, workspaceId, ownerAgentId: agentId, lastCall };
-    return this.store.create(ask);
+    const ask: NewAsk = { ...input, workspaceId, ownerAgentId: agentId, lastCall, ...(parentWorkspaceId ? { parentWorkspaceId } : {}) };
+    if (!parentWorkspaceId) return this.store.create(ask);
+    // Both panels list it, so its id must be new in both: A4 here can't sit beside the parent's own A4.
+    const parentLast = this.store.lastId(parentWorkspaceId);
+    if (parentLast) await this.store.reserveAfter(workspaceId, parentLast);
+    const created = await this.store.create(ask);
+    await this.store.reserveAfter(parentWorkspaceId, created.id);
+    return created;
   }
 
   /**

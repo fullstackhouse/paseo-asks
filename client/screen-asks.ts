@@ -40,7 +40,7 @@ function useOneHost(): ScreenAsks {
       error: asks.isError ? asks.error.message : undefined,
       asks: asks.data?.asks ?? [],
       readAtOf: () => asks.dataUpdatedAt,
-      workspaceName: (ask: Ask) => asks.data?.workspaceNames?.[ask.workspaceId] ?? ask.workspaceId,
+      workspaceName: (ask: Ask) => nameOf(asks.data?.workspaceNames, ask),
       snoozed,
       stale: () => false,
       notices: [],
@@ -69,7 +69,7 @@ function useAllHosts(): ScreenAsks {
       },
       workspaceName: (ask: Ask) => {
         const host = hostOf(ask);
-        return (host && byId.get(host.serverId)?.workspaceNames[ask.workspaceId]) ?? ask.workspaceId;
+        return nameOf(host ? byId.get(host.serverId)?.workspaceNames : undefined, ask);
       },
       snoozed,
       stale: (ask: Ask) => {
@@ -103,4 +103,9 @@ export function afterAnswer(ask: Ask, queryClient: ReturnType<typeof useQueryCli
   if (host) hostStore().refresh(host.serverId);
   void queryClient.invalidateQueries({ queryKey: ["asks"] });
   asksChanged();
+}
+
+/** A background child's workspace has no name in the list, so its ask goes by its parent's (`parentWorkspaceId`). */
+function nameOf(names: Readonly<Record<string, string>> | undefined, ask: Ask): string {
+  return names?.[ask.workspaceId] ?? (ask.parentWorkspaceId && names?.[ask.parentWorkspaceId]) ?? ask.workspaceId;
 }
