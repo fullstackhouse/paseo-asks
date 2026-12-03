@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { instructions } from "../shared/instructions";
+import { ASK_FREQUENCIES, instructions } from "../shared/instructions";
 import { agentSettings } from "../shared/settings";
 
 describe("agent instructions", () => {
@@ -18,6 +18,19 @@ describe("agent instructions", () => {
     // Only that line changes.
     const others = (text: string) => text.split("\n").filter((line) => !line.startsWith("- Follow-ups") && !line.startsWith("- Ask less"));
     expect(others(fewer)).toEqual(others(instructions()));
+  });
+
+  it("lets one approval cover every step of its goal, hard stops still apply", () => {
+    for (const frequency of ASK_FREQUENCIES)
+      for (const actOnReviewChanges of [true, false]) {
+        const rules = instructions({ frequency, actOnReviewChanges });
+        expect(rules).toContain("Merge, deploy, delete, publish, spend wait for a click");
+        expect(rules).toContain("its prompt and the ask body list them all");
+        expect(rules).toContain("approves them all: never write that a step needs separate approval");
+        expect(rules).toContain("quote the approval verbatim to subagents");
+        expect(rules).toContain("A click never overrides the review stop, red CI or a blocking label");
+        expect(rules).toContain("Start once #12 is merged");
+      }
   });
 
   it("defaults a missing settings document to Default", () => {
