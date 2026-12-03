@@ -89,6 +89,8 @@ export const AskSchema = z.object({
     .optional(),
   /** When the owner was last reminded about this ask in progress: at the end of its turn, or by the human (Remind agent). */
   remindedAt: z.string().optional(),
+  /** When the human put it off on the cards (swipe left, Later): the cards leave it out, the list keeps it at the back. */
+  putOffAt: z.string().optional(),
   /** In progress only: what the owner says the ask waits on ("CI on #12", "next release"). Cleared when it leaves in progress. */
   waitingOn: z.string().optional(),
   /** In progress only: when it last went in progress. Cleared when it leaves in progress. */
@@ -364,6 +366,16 @@ export const actOnAsk = defineRpc({
     spoken: z.boolean().optional(),
   }),
   output: z.object({ ask: AskSchema, notified: z.boolean() }),
+});
+
+/**
+ * The human puts an ask off (`putOff: true`, swipe left or Later) or takes that back (Undo). Only the human's queue
+ * changes: the agent isn't told and the ask's age stays.
+ */
+export const putOffAsk = defineRpc({
+  name: "asks.put_off",
+  input: z.object({ workspaceId: z.string(), id: z.string(), putOff: z.boolean() }),
+  output: z.object({ ask: AskSchema }),
 });
 
 /**

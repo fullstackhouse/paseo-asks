@@ -12,7 +12,7 @@ export type NewAsk = Pick<Ask, "workspaceId" | "parentWorkspaceId" | "ownerAgent
 };
 
 export type AskPatch = Partial<
-  Pick<Ask, "title" | "body" | "links" | "status" | "outcome" | "orphaned" | "ownerAgentId" | "subscribe" | "pr" | "watchedPr" | "pendingClose" | "discussionAgentId" | "discussionWorkspaceId" | "remindedAt" | "lastCall" | "waitingOn" | "undo">
+  Pick<Ask, "title" | "body" | "links" | "status" | "outcome" | "orphaned" | "ownerAgentId" | "subscribe" | "pr" | "watchedPr" | "pendingClose" | "discussionAgentId" | "discussionWorkspaceId" | "remindedAt" | "lastCall" | "waitingOn" | "undo" | "putOffAt">
 > & {
   actions?: Omit<Action, "id">[];
 };

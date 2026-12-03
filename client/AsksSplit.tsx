@@ -1,6 +1,6 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon, ScrollView, TextInput } from "@getpaseo/plugin/client/react-native";
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { PanResponder, Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import type { Ask } from "../shared/asks";
 import {
@@ -17,7 +17,8 @@ import {
   type Answer,
   type Styles,
 } from "./AsksView";
-import { askKey, putOff, putOffAsks, queueOrder } from "./deck";
+import { askKey, queueOrder } from "./deck";
+import { usePutOff } from "./put-off";
 import { snoozeKey } from "./hosted";
 import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
 import { useAnswered, useScreenAsks } from "./screen-asks";
@@ -43,6 +44,7 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
   const [hidden, hide] = useAnswered(asks);
   // Bumped when an ask is put off, which reorders Needs you.
   const [, setPutOffCount] = useState(0);
+  const putOff = usePutOff(useCallback(() => setPutOffCount((count) => count + 1), []));
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   // Where the selection was, so it stays in place when its ask leaves the queue.
   const lastIndex = useRef(0);
@@ -57,8 +59,8 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
   const shownQueueWidth = screenWidth ? clampQueueWidth(queueWidth, screenWidth) : queueWidth;
 
   const queue = askQueue(asks.asks, snoozed, asks.stale);
-  // Needs you keeps asks put off in the last hour at the back; the phone's deck leaves them out.
-  const rows = filter === "needs_you" ? queueOrder(queue.needs_you, putOffAsks(), Date.now(), hidden) : queue[filter];
+  // Needs you keeps put-off asks at the back; the phone's deck leaves them out.
+  const rows = filter === "needs_you" ? queueOrder(queue.needs_you, hidden) : queue[filter];
   const found = rows.findIndex((ask) => askKey(ask) === selectedKey);
   const index = found === -1 ? Math.min(lastIndex.current, rows.length - 1) : found;
   const selected = index >= 0 ? rows[index] : undefined;
@@ -81,8 +83,7 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
     filter === "needs_you" && rows.length > 1
       ? (ask: Ask) => {
           const next = neighbour(ask);
-          putOff(ask);
-          setPutOffCount((count) => count + 1);
+          putOff(ask, true);
           select(next, true);
         }
       : undefined;

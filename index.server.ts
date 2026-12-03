@@ -1,7 +1,7 @@
 import type { PaseoApi } from "@getpaseo/client";
 import * as host from "@getpaseo/plugin/server";
 import { latestTurn, type PluginServerContext } from "@getpaseo/plugin/server";
-import { actOnAsk, discussAsk, listAsks, locateAsk, OPEN_STATUSES, oldestFirst, refreshAsks, showsIn } from "./shared/asks";
+import { actOnAsk, discussAsk, listAsks, locateAsk, OPEN_STATUSES, oldestFirst, putOffAsk, refreshAsks, showsIn } from "./shared/asks";
 import { AgentDirectory, pickCaller } from "./server/agents";
 import { installBridge } from "./server/bridge";
 import { Discussions } from "./server/discuss";
@@ -306,6 +306,10 @@ export default function contribute(server: PluginServerContext) {
   server.handle(actOnAsk, (input, { paseo: api }) => {
     capture(api);
     return service.act(input);
+  });
+  server.handle(putOffAsk, (input, { paseo: api }) => {
+    capture(api);
+    return service.putOff(input);
   });
   // COMPAT(pluginSubscriptions): the npm SDK pin types only RPC handlers; hosts from Paseo 0.15 serve this contract
   // (it has `event`) as a subscription and pass `push` and `signal`.

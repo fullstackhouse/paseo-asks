@@ -2,15 +2,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   askKey,
   deckCards,
-  nextReturn,
-  putOff,
-  putOffAsks,
+  markPutOff,
   putOffCount,
   queueOrder,
   readKey,
   releasedSwipe,
-  resetLater,
-  restoreLater,
+  resetPutOff,
   swipeAction,
   withHeld,
 } from "../client/deck";
@@ -33,63 +30,48 @@ const ask = (id: string, fields: Partial<Ask> = {}): Ask => ({
 const action = (id: string, fields: Partial<Action> = {}): Action => ({ id, label: id, kind: "resolve", ...fields });
 
 describe("ask deck", () => {
-  beforeEach(() => resetLater());
+  beforeEach(() => resetPutOff());
 
   const queue = [ask("A1"), ask("A2"), ask("A3")];
   const ids = (asks: Ask[]) => asks.map((item) => item.id);
 
-  const HOUR = 60 * 60 * 1000;
-  const t0 = Date.parse("2026-12-02T10:00:00Z");
+  const put = (item: Ask, at: string) => ({ ...item, putOffAt: at });
 
   it("keeps the queue's order until something is put off", () => {
-    expect(ids(deckCards(queue, putOffAsks(), t0))).toEqual(["A1", "A2", "A3"]);
-    expect(ids(queueOrder(queue, putOffAsks(), t0))).toEqual(["A1", "A2", "A3"]);
+    expect(ids(deckCards(queue))).toEqual(["A1", "A2", "A3"]);
+    expect(ids(queueOrder(queue))).toEqual(["A1", "A2", "A3"]);
   });
 
-  it("leaves a put-off ask out of the deck for an hour, then brings it back in its place", () => {
-    putOff(queue[0], t0);
-    expect(ids(deckCards(queue, putOffAsks(), t0 + 1))).toEqual(["A2", "A3"]);
-    expect(putOffCount(queue, putOffAsks(), t0 + 1)).toBe(1);
-    expect(nextReturn(putOffAsks(), t0 + 1)).toBe(t0 + HOUR);
-    expect(ids(deckCards(queue, putOffAsks(), t0 + HOUR - 1))).toEqual(["A2", "A3"]);
-    expect(ids(deckCards(queue, putOffAsks(), t0 + HOUR))).toEqual(["A1", "A2", "A3"]);
-    expect(putOffCount(queue, putOffAsks(), t0 + HOUR)).toBe(0);
-    expect(nextReturn(putOffAsks(), t0 + HOUR)).toBeUndefined();
+  it("leaves put-off asks out of the deck for good, here or from another device", () => {
+    markPutOff(queue[0], true);
+    const fromElsewhere = put(queue[1], "2026-12-01T00:00:00Z");
+    const asks = [queue[0], fromElsewhere, queue[2]];
+    expect(ids(deckCards(asks))).toEqual(["A3"]);
+    expect(putOffCount(asks)).toBe(2);
   });
 
-  it("empties the deck when every card is put off", () => {
-    for (const item of queue) putOff(item, t0);
-    expect(deckCards(queue, putOffAsks(), t0 + 1)).toEqual([]);
-    expect(putOffCount(queue, putOffAsks(), t0 + 1)).toBe(3);
+  it("keeps put-off asks in the list, at the back in the order they were put off; one put off here is last", () => {
+    markPutOff(queue[0], true);
+    const asks = [queue[0], put(queue[1], "2026-12-02T00:00:00Z"), put(queue[2], "2026-12-01T00:00:00Z"), ask("A4")];
+    expect(ids(queueOrder(asks))).toEqual(["A4", "A3", "A2", "A1"]);
   });
 
-  it("keeps put-off asks in the list, at the back in the order they were put off, for the hour", () => {
-    putOff(queue[1], t0);
-    putOff(queue[0], t0 + 5);
-    expect(ids(queueOrder(queue, putOffAsks(), t0 + 10))).toEqual(["A3", "A2", "A1"]);
-    expect(ids(queueOrder(queue, putOffAsks(), t0 + HOUR + 1))).toEqual(["A2", "A3", "A1"]);
-    expect(ids(queueOrder(queue, putOffAsks(), t0 + HOUR + 5))).toEqual(["A1", "A2", "A3"]);
-  });
-
-  it("undoes a Later by putting the put-off asks back", () => {
-    putOff(queue[1], t0);
-    const before = putOffAsks();
-    putOff(queue[0], t0 + 1);
-    expect(ids(deckCards(queue, putOffAsks(), t0 + 2))).toEqual(["A3"]);
-    restoreLater(before);
-    expect(ids(deckCards(queue, putOffAsks(), t0 + 2))).toEqual(["A1", "A3"]);
+  it("brings a card back on Undo before the server shows it", () => {
+    const shown = put(queue[0], "2026-12-01T00:00:00Z");
+    markPutOff(shown, false);
+    expect(ids(deckCards([shown, queue[1]]))).toEqual(["A1", "A2"]);
   });
 
   it("leaves out answered asks until the refetch moves them out", () => {
     const answered = new Set([askKey(queue[1])]);
-    expect(ids(deckCards(queue, putOffAsks(), t0, answered))).toEqual(["A1", "A3"]);
-    expect(ids(queueOrder(queue, putOffAsks(), t0, answered))).toEqual(["A1", "A3"]);
+    expect(ids(deckCards(queue, answered))).toEqual(["A1", "A3"]);
+    expect(ids(queueOrder(queue, answered))).toEqual(["A1", "A3"]);
   });
 
   it("tells same-numbered asks in different workspaces apart", () => {
     const other = ask("A1", { workspaceId: "other" });
-    putOff(other, t0);
-    expect(deckCards([other, queue[0]], putOffAsks(), t0 + 1).map(askKey)).toEqual(["workspace/A1"]);
+    markPutOff(other, true);
+    expect(deckCards([other, queue[0]]).map(askKey)).toEqual(["workspace/A1"]);
   });
 
   it("swipes right to the recommended button, never to a link or a closed ask", () => {

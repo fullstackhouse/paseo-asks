@@ -2,7 +2,7 @@ import { useRpc } from "@getpaseo/plugin/client";
 import { focusManager } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
-import { actOnAsk, discussAsk, locateAsk, type Ask } from "../shared/asks";
+import { actOnAsk, discussAsk, locateAsk, putOffAsk, type Ask } from "../shared/asks";
 import { isCurrent, isLocking, sendFailure, type HostAsks, type SendFailure, type SendVerb, type UnknownOutcome } from "./all-hosts";
 import { HostAsksStore, type FocusSource, type HostClients, type HostRpc, type HostsSnapshot } from "./host-store";
 import { askKey, hostOf, sendFor } from "./hosted";
@@ -128,7 +128,7 @@ export const EveryHostContext = createContext(false);
 function callHost<Input>(
   ask: object,
   everyHost: boolean,
-  contract: typeof actOnAsk | typeof discussAsk | typeof locateAsk,
+  contract: typeof actOnAsk | typeof discussAsk | typeof locateAsk | typeof putOffAsk,
   local: (input: Input) => Promise<unknown>,
   input: Input,
 ): Promise<unknown> {
@@ -143,6 +143,7 @@ export function useAskCalls() {
   const act = useRpc(actOnAsk);
   const discuss = useRpc(discussAsk);
   const locate = useRpc(locateAsk);
+  const putOffRpc = useRpc(putOffAsk);
   const everyHost = useContext(EveryHostContext);
   return useMemo(
     () => ({
@@ -160,8 +161,13 @@ export function useAskCalls() {
         ),
       locate: (ask: Ask) =>
         callHost(ask, everyHost, locateAsk, locate, { workspaceId: ask.workspaceId, id: ask.id }) as ReturnType<typeof locate>,
+      // Not an answer: it changes only the human's queue, so it skips the answer guard.
+      putOff: (ask: Ask, putOff: boolean) =>
+        callHost(ask, everyHost, putOffAsk, putOffRpc, { workspaceId: ask.workspaceId, id: ask.id, putOff }) as ReturnType<
+          typeof putOffRpc
+        >,
     }),
-    [act, discuss, locate, everyHost],
+    [act, discuss, locate, putOffRpc, everyHost],
   );
 }
 

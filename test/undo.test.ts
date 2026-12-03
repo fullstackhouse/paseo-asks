@@ -141,4 +141,19 @@ describe("undo", () => {
     await outbox.flush();
     expect(courier.sent).toEqual(['[asks] A1 (Squash-only merges?) reply from the human: "first". Update or resolve A1 accordingly.']);
   });
+
+  it("puts an ask off and back without telling the agent, changing its age or losing its undo", async () => {
+    await service.callTool(AGENT, "ask_create", decision);
+    await service.act({ workspaceId: WS, id: "A1", verb: "reply", note: "hm" });
+    const before = store.get(WS, "A1")!;
+    const { ask } = await service.putOff({ workspaceId: WS, id: "A1", putOff: true });
+    expect(ask.putOffAt).toBeDefined();
+    expect(ask.updatedAt).toBe(before.updatedAt);
+    expect(ask.undo).toEqual(before.undo);
+    // A second Later keeps when it was first put off.
+    expect((await service.putOff({ workspaceId: WS, id: "A1", putOff: true })).ask.putOffAt).toBe(ask.putOffAt);
+    expect((await service.putOff({ workspaceId: WS, id: "A1", putOff: false })).ask.putOffAt).toBeUndefined();
+    await outbox.flush();
+    expect(courier.sent.filter((text) => !text.includes("reply from the human"))).toEqual([]);
+  });
 });

@@ -274,6 +274,13 @@ export class AsksService {
     return { ask: next, notified: !ask.orphaned };
   }
 
+  /** The human puts the ask off on the cards, or takes that back. Nobody is told, and its age and Undo stay. */
+  async putOff(input: { workspaceId: string; id: string; putOff: boolean }): Promise<{ ask: Ask }> {
+    const ask = this.require(input.workspaceId, input.id);
+    const putOffAt = input.putOff ? (ask.putOffAt ?? new Date().toISOString()) : undefined;
+    return { ask: await this.store.update(ask.workspaceId, ask.id, { putOffAt }, { touch: false }) };
+  }
+
   /**
    * Takes the human's last act back: the ask is as it was. A message about it that has not gone out is dropped; an
    * agent that already got one is told, steered into its running turn when it can take that, to stop and undo what it
