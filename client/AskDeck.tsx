@@ -321,7 +321,9 @@ function DeckCard(props: {
                   {status}
                 </Text>
               )}
-              <ReplyField
+              {/* ReplyField fills a row; straight in this column its flex basis of 0 collapses it on native. */}
+              <View style={styles.replyRow}>
+                <ReplyField
                 note={answer.note}
                 setNote={answer.setNote}
                 busy={busy}
@@ -343,7 +345,8 @@ function DeckCard(props: {
                     />
                   ) : undefined
                 }
-              />
+                />
+              </View>
             </View>
           )}
           {/* What letting go does, shown while the card is dragged. */}
@@ -596,10 +599,20 @@ function makeDeckStyles(theme: PluginTheme, compact: boolean) {
       borderTopColor: colors.border,
       backgroundColor: colors.surface1,
     },
-    replyInput: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9, minHeight: 40, paddingRight: 44 },
+    // Filled and at body size, so the field reads as a field against the card.
+    replyInput: {
+      borderRadius: 20,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      minHeight: 44,
+      paddingRight: 48,
+      fontSize: 16,
+      lineHeight: 22,
+      backgroundColor: colors.surface2,
+    },
     status: { color: colors.foregroundMuted, fontSize: 13, paddingHorizontal: 4 },
     heard: { color: colors.foreground, fontStyle: "italic" as const },
-    mic: { width: 36, height: 36, borderRadius: 18, alignItems: "center" as const, justifyContent: "center" as const },
+    mic: { width: 38, height: 38, borderRadius: 19, alignItems: "center" as const, justifyContent: "center" as const },
     micActive: { backgroundColor: colors.accent },
     micDisabled: { opacity: 0.5 },
     stamp: {
