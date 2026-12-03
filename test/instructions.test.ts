@@ -20,6 +20,16 @@ describe("agent instructions", () => {
     expect(others(fewer)).toEqual(others(instructions()));
   });
 
+  it("lets one approval cover every step of its goal", () => {
+    for (const frequency of ["fewer", "default", "more"] as const) {
+      const rules = instructions({ frequency });
+      expect(rules).toContain("approves them all");
+      expect(rules).toContain("Never write that a step needs separate approval");
+      expect(rules).toContain("Quote the approval verbatim to subagents");
+      expect(rules).not.toContain("what you must leave to them");
+    }
+  });
+
   it("defaults a missing settings document to Default", () => {
     expect(agentSettings.schema.parse({})).toEqual({ frequency: "default" });
   });
