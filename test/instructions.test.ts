@@ -25,7 +25,7 @@ describe("agent instructions", () => {
       for (const actOnReviewChanges of [true, false]) {
         const rules = instructions({ frequency, actOnReviewChanges });
         expect(rules).toContain("Merge, deploy, delete, publish, spend wait for a click");
-        expect(rules).toContain("its body lists every step");
+        expect(rules).toContain("its body and prompt list every step");
         expect(rules).toContain("approves them all: never write that a step needs separate approval");
         expect(rules).toContain("quote the approval verbatim to subagents");
         expect(rules).toContain("The review stop, red CI and blocking labels still stop a step");
