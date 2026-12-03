@@ -3,72 +3,44 @@ import { askKey } from "./hosted";
 
 export { askKey };
 
-/** How long Later keeps an ask out of the deck. */
-export const PUT_OFF_MS = 60 * 60 * 1000;
-
-/** Asks put off with Later: `askKey` to when (ms). */
-export type PutOff = ReadonlyMap<string, number>;
-
 /**
- * Asks swiped away as "later". Kept for the plugin's lifetime like reply drafts; nothing is stored on the server, the
- * ask still waits on you. Replaced on every change, so a value taken for Undo stays as it was.
+ * Later and Undo made on this device that its asks may not show yet: `askKey` to put off or not. The server's
+ * `putOffAt` decides once it agrees; until then this keeps the card from coming back between the call and the read.
  */
-let later: PutOff = new Map();
+let pending: ReadonlyMap<string, boolean> = new Map();
 
-export function putOffAsks(): PutOff {
-  return later;
-}
-
-/** Takes the ask out of the deck for `PUT_OFF_MS`; the list moves it to the back of Needs you meanwhile. */
-export function putOff(ask: Pick<Ask, "workspaceId" | "id">, now = Date.now()): void {
-  const next = new Map(later);
-  next.set(askKey(ask), now);
-  later = next;
-}
-
-/** Puts the put-off asks back as they were, for Undo after a Later. */
-export function restoreLater(previous: PutOff): void {
-  later = previous;
+/** Records a Later (`true`) or its Undo (`false`) before the server's answer. */
+export function markPutOff(ask: Pick<Ask, "workspaceId" | "id">, putOff: boolean): void {
+  pending = new Map(pending).set(askKey(ask), putOff);
 }
 
 /** For tests. */
-export function resetLater(): void {
-  later = new Map();
+export function resetPutOff(): void {
+  pending = new Map();
 }
 
-/** Whether `key` was put off less than `PUT_OFF_MS` ago. */
-function isPutOff(putOffs: PutOff, key: string, now: number): boolean {
-  const at = putOffs.get(key);
-  return at !== undefined && now - at < PUT_OFF_MS;
+/** Put off with a swipe left or Later, here or on another device, and not taken back. */
+export function isPutOff(ask: Pick<Ask, "workspaceId" | "id" | "putOffAt">): boolean {
+  return pending.get(askKey(ask)) ?? Boolean(ask.putOffAt);
 }
 
-/** The deck: `queue` (asks waiting on you, oldest first) without asks put off in the last hour or `hidden` (answered, waiting for the refetch to move them out). */
-export function deckCards(queue: readonly Ask[], putOffs: PutOff, now: number, hidden: ReadonlySet<string> = new Set()): Ask[] {
-  return queue.filter((ask) => !hidden.has(askKey(ask)) && !isPutOff(putOffs, askKey(ask), now));
+/** The deck: `queue` (asks waiting on you, oldest first) without put-off asks or `hidden` (answered, waiting for the refetch to move them out). */
+export function deckCards(queue: readonly Ask[], hidden: ReadonlySet<string> = new Set()): Ask[] {
+  return queue.filter((ask) => !hidden.has(askKey(ask)) && !isPutOff(ask));
 }
 
-/** Asks in `queue` put off in the last hour, the ones the deck leaves out. */
-export function putOffCount(queue: readonly Ask[], putOffs: PutOff, now: number, hidden: ReadonlySet<string> = new Set()): number {
-  return queue.filter((ask) => !hidden.has(askKey(ask)) && isPutOff(putOffs, askKey(ask), now)).length;
+/** Put-off asks in `queue`, the ones the deck leaves out. */
+export function putOffCount(queue: readonly Ask[], hidden: ReadonlySet<string> = new Set()): number {
+  return queue.filter((ask) => !hidden.has(askKey(ask)) && isPutOff(ask)).length;
 }
 
-/** When the next ask put off in the last hour comes back to the deck. */
-export function nextReturn(putOffs: PutOff, now: number): number | undefined {
-  const returns = [...putOffs.values()].map((at) => at + PUT_OFF_MS).filter((at) => at > now);
-  return returns.length > 0 ? Math.min(...returns) : undefined;
-}
-
-/**
- * Needs you in the list: `queue` with asks put off in the last hour moved to the back in the order they were put
- * off, and `hidden` left out.
- */
-export function queueOrder(queue: readonly Ask[], putOffs: PutOff, now: number, hidden: ReadonlySet<string> = new Set()): Ask[] {
+/** Needs you in the list: `queue` with put-off asks at the back in the order they were put off, and `hidden` left out. */
+export function queueOrder(queue: readonly Ask[], hidden: ReadonlySet<string> = new Set()): Ask[] {
   const shown = queue.filter((ask) => !hidden.has(askKey(ask)));
-  const fresh = shown.filter((ask) => !isPutOff(putOffs, askKey(ask), now));
-  const deferred = shown
-    .filter((ask) => isPutOff(putOffs, askKey(ask), now))
-    .sort((a, b) => putOffs.get(askKey(a))! - putOffs.get(askKey(b))!);
-  return [...fresh, ...deferred];
+  // One put off here that the server doesn't show yet is the latest.
+  const at = (ask: Ask) => ask.putOffAt ?? "\uffff";
+  const deferred = shown.filter(isPutOff).sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0));
+  return [...shown.filter((ask) => !isPutOff(ask)), ...deferred];
 }
 
 /**
