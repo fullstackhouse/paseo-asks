@@ -115,9 +115,14 @@ export default function contribute(server: PluginServerContext) {
       // COMPAT(supportsSteering): hosts before fullstackhouse/paseo#115 omit it; those wait for the turn to end.
       return handle.capabilities?.supportsSteering ? "steerable" : "running";
     },
-    async send(agentId, text, messageId, automated) {
+    async send(agentId, text, messageId, automated, images) {
       // `automated` is not in the npm SDK's type yet.
-      const options = { messageId, activeTurnBehavior: "steer" as const, ...(automated && quietTurns ? { automated } : {}) };
+      const options = {
+        messageId,
+        activeTurnBehavior: "steer" as const,
+        ...(automated && quietTurns ? { automated } : {}),
+        ...(images.length ? { images } : {}),
+      };
       await requirePaseo().agents.ref(agentId).send(text, options);
     },
   };

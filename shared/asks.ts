@@ -1,5 +1,6 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
+import { ImageSchema, MAX_IMAGES } from "./images";
 
 export const ASK_KINDS = ["decision", "review", "pr", "followup", "action", "question"] as const;
 export const ASK_STATUSES = ["open", "in_progress", "done", "dropped"] as const;
@@ -364,6 +365,8 @@ export const actOnAsk = defineRpc({
     note: z.string().optional(),
     /** A reply dictated on an ask card: the human hears the ask read aloud instead of reading the chat. */
     spoken: z.boolean().optional(),
+    /** Pasted or picked with the note; they go to the owner with its message. */
+    images: z.array(ImageSchema).max(MAX_IMAGES).optional(),
   }),
   output: z.object({ ask: AskSchema, notified: z.boolean() }),
 });

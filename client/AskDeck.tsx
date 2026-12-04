@@ -282,9 +282,6 @@ function DeckCard(props: {
   const rotate = pan.interpolate({ inputRange: [-width, 0, width], outputRange: ["-6deg", "0deg", "6deg"] });
   const laterOpacity = pan.interpolate({ inputRange: [-reach, 0], outputRange: [1, 0], extrapolate: "clamp" });
   const pressOpacity = pan.interpolate({ inputRange: [0, reach], outputRange: [0, 1], extrapolate: "clamp" });
-  const reply = () => {
-    if (!busy && answer.note.trim()) answer.mutation.mutate({ verb: "reply" });
-  };
   const status = heard ?? (waiting ? "Waiting for the agent…" : null);
 
   return (
@@ -339,8 +336,11 @@ function DeckCard(props: {
                 <ReplyField
                 note={answer.note}
                 setNote={answer.setNote}
+                images={answer.images}
+                onAddImages={answer.attach}
+                onRemoveImage={answer.removeImage}
                 busy={busy}
-                onSend={reply}
+                onSend={answer.reply}
                 styles={styles}
                 theme={theme}
                 placeholder="Reply to the agent"

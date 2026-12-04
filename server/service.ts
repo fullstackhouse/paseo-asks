@@ -6,6 +6,7 @@ import { isStale, needsReminder } from "./stuck";
 import { checkNotBundled } from "./bundle";
 import { isPrMove, reviewButtonsProblem, reviewButtonsRefusal, type PrReviewOf } from "./review-buttons";
 import { callKey } from "../shared/timeline";
+import { imagesText, type AskImage } from "../shared/images";
 import type { Delivery, Outbox } from "./outbox";
 import type { AskStore, NewAsk } from "./store";
 import type { PathCheck } from "./file-paths";
@@ -196,10 +197,12 @@ export class AsksService {
     actionId?: string;
     note?: string;
     spoken?: boolean;
+    images?: AskImage[];
   }): Promise<{ ask: Ask; notified: boolean }> {
     const ask = this.require(input.workspaceId, input.id);
     if (input.verb === "undo") return this.undo(ask);
     const note = input.note?.trim() || undefined;
+    const images = input.images ?? [];
     const at = new Date().toISOString();
     const head = `[asks] ${ask.id} (${ask.title})`;
     const noted = note ? ` Note from the human: "${note}"` : "";
@@ -238,7 +241,7 @@ export class AsksService {
         what = "dropped it";
         break;
       case "reply":
-        if (!note) throw new Error("A reply needs text");
+        if (!note && !images.length) throw new Error("A reply needs text or an image");
         // Answered, so the next move is the agent's: leave "waiting on you" now rather than when the agent gets to it.
         // New options from the agent set it back to open. A reply to an ask nobody waits on leaves its status alone.
         next = await this.store.update(
@@ -246,8 +249,10 @@ export class AsksService {
           ask.id,
           ask.status === "open" ? { status: "in_progress", outcome: { note, by: "human", at } } : {},
         );
-        message = `${head} reply from the human: "${note}". Update or resolve ${ask.id} accordingly.${input.spoken ? ` They dictated it on the ask's card and hear ${ask.id} read aloud when it changes, not the chat: put your answer in its body's first sentences, in plain words that read well aloud, and keep its buttons current.` : ""}`;
-        what = `replied "${note}"`;
+        message = note
+          ? `${head} reply from the human: "${note}". Update or resolve ${ask.id} accordingly.${input.spoken ? ` They dictated it on the ask's card and hear ${ask.id} read aloud when it changes, not the chat: put your answer in its body's first sentences, in plain words that read well aloud, and keep its buttons current.` : ""}`
+          : `${head} reply from the human: ${imagesText(images.length)}, attached. Update or resolve ${ask.id} accordingly.`;
+        what = note ? `replied "${note}"` : `sent ${imagesText(images.length)}`;
         break;
       case "reopen":
         // Taken back from the owner: open again with the buttons it had, so the human answers it.
@@ -266,7 +271,8 @@ export class AsksService {
         break;
     }
     const told = this.tellDiscussion(ask, input.verb, input.actionId);
-    const owner = ask.orphaned ? undefined : this.notify(ask, message);
+    // Images go to the owner only: an explainer is told about buttons, never the note they came with.
+    const owner = ask.orphaned ? undefined : this.notify(ask, message, { images });
     const deliveryIds = [told, owner].flatMap((delivery) => (delivery ? [delivery.id] : []));
     const { status, outcome, remindedAt, waitingOn, takenAt, updatedAt } = ask;
     const prev = { status, outcome, remindedAt, waitingOn, takenAt, updatedAt };
@@ -332,8 +338,8 @@ export class AsksService {
   }
 
   /** Queue a message for the ask's owner; it goes out once the owner is between turns. */
-  notify(ask: Ask, text: string, { automated }: { automated?: boolean } = {}): Delivery {
-    const delivery = this.outbox.enqueue({ agentId: ask.ownerAgentId, workspaceId: ask.workspaceId, askId: ask.id, text, automated });
+  notify(ask: Ask, text: string, { automated, images }: { automated?: boolean; images?: AskImage[] } = {}): Delivery {
+    const delivery = this.outbox.enqueue({ agentId: ask.ownerAgentId, workspaceId: ask.workspaceId, askId: ask.id, text, automated, images });
     void this.outbox.flush(ask.ownerAgentId);
     return delivery;
   }

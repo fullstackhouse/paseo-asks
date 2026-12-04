@@ -172,7 +172,7 @@ export function useAskCalls() {
 }
 
 /** `sendChange` for an ask from another host; asks without a host go straight through and never create the store. */
-function guarded<T>(ask: Ask, answer: { verb: SendVerb; actionId?: string; note?: string }, send: () => Promise<T>): Promise<T> {
+function guarded<T>(ask: Ask, answer: { verb: SendVerb; actionId?: string; note?: string; images?: readonly unknown[] }, send: () => Promise<T>): Promise<T> {
   const host = hostOf(ask);
   return host ? sendChange(hostStore(), hostLabel(host.serverId), ask, answer, send) : send();
 }

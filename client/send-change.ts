@@ -13,7 +13,7 @@ export function sendChange<T>(
   hosts: Pick<HostAsksStore, "guardSend" | "sent" | "markUnknown">,
   label: string,
   ask: Ask,
-  answer: { verb: SendVerb; actionId?: string; note?: string },
+  answer: { verb: SendVerb; actionId?: string; note?: string; images?: readonly unknown[] },
   send: () => Promise<T>,
 ): Promise<T> {
   if (!hostOf(ask)) return send();

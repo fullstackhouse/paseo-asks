@@ -263,7 +263,10 @@ export class HostAsksStore {
    * An answer to this ask may or may not have run on its host: lock the ask until a read settles it, or until the
    * human confirms they checked (`confirmChecked`).
    */
-  markUnknown(ask: HostedAsk, answer: { verb: SendVerb; reason: UnknownReason; actionId?: string; note?: string }): void {
+  markUnknown(
+    ask: HostedAsk,
+    answer: { verb: SendVerb; reason: UnknownReason; actionId?: string; note?: string; images?: readonly unknown[] },
+  ): void {
     const host = hostOf(ask);
     if (!host) return;
     const note = trimmedNote(answer.note);
@@ -272,7 +275,7 @@ export class HostAsksStore {
       verb: answer.verb,
       reason: answer.reason,
       before: seen(ask),
-      what: answerWhat(ask, answer.verb, answer.actionId, note),
+      what: answerWhat(ask, answer.verb, answer.actionId, note, answer.images?.length),
       note,
       phase: "pending",
       askId: ask.id,

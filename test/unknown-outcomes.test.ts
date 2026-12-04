@@ -107,6 +107,15 @@ describe("settle against the real AsksService", () => {
     expect(settle(pending(before, "reply", undefined, "ship it later"), store.get(WS, "A1"))).toBe("changed");
   });
 
+  it("matches a reply of images alone by their count", async () => {
+    const before = store.get(WS, "A1")!;
+    const image = { data: "aGk=", mimeType: "image/png" };
+    await service.act({ workspaceId: WS, id: "A1", verb: "reply", images: [image, image] });
+    const sent = (images: number) => ({ verb: "reply" as const, before: seen(before), what: answerWhat(before, "reply", undefined, undefined, images) });
+    expect(settle(sent(2), store.get(WS, "A1"))).toBe("reached");
+    expect(settle(sent(1), store.get(WS, "A1"))).toBe("changed");
+  });
+
   it("matches done, drop, reopen and remind", async () => {
     const before = store.get(WS, "A1")!;
     await service.act({ workspaceId: WS, id: "A1", verb: "done" });

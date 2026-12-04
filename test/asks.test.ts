@@ -1,26 +1,27 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { isWorking, Outbox, type AgentState, type Courier } from "../server/outbox";
 import { AsksService, BACKGROUND_SKIP } from "../server/service";
 import { AskStore } from "../server/store";
-import { AskSchema, showsIn } from "../shared/asks";
+import { AskSchema, actOnAsk, showsIn } from "../shared/asks";
+import { addImages, MAX_IMAGE_BYTES, skippedText, type AskImage } from "../shared/images";
 
 class FakeCourier implements Courier {
   states = new Map<string, AgentState>();
-  sent: { agentId: string; text: string; messageId: string }[] = [];
+  sent: { agentId: string; text: string; messageId: string; images?: AskImage[] }[] = [];
   failNext = false;
   failAlways = false;
   async state(agentId: string) {
     return this.states.get(agentId) ?? "idle";
   }
-  async send(agentId: string, text: string, messageId: string) {
+  async send(agentId: string, text: string, messageId: string, _automated: boolean, images: AskImage[] = []) {
     if (this.failNext || this.failAlways) {
       this.failNext = false;
       throw new Error("daemon said no");
     }
-    this.sent.push({ agentId, text, messageId });
+    this.sent.push({ agentId, text, messageId, ...(images.length ? { images } : {}) });
   }
 }
 
@@ -355,6 +356,69 @@ describe("asks", () => {
     await service.callTool(AGENT, "ask_update", { id: "A1", status: "done" });
     await service.act({ workspaceId: WS, id: "A1", verb: "reply", note: "One more thing" });
     expect(store.get(WS, "A1")!.status).toBe("done");
+  });
+
+  describe("images", () => {
+    const png = (data: string): AskImage => ({ data, mimeType: "image/png" });
+    const kept = () => JSON.parse(readFileSync(join(dir, "outbox.json"), "utf8")) as { images?: AskImage[] }[];
+
+    it("ride with the batch to the owner, all of them, and leave the outbox once sent", async () => {
+      await service.callTool(AGENT, "ask_create", decision);
+      await service.callTool(AGENT, "ask_create", { kind: "question", title: "Which logo?" });
+      courier.states.set(AGENT, "running");
+      await service.act({ workspaceId: WS, id: "A1", verb: "reply", note: "like this", images: [png("aaaa")] });
+      await service.act({ workspaceId: WS, id: "A2", verb: "reply", images: [png("bbbb"), png("cccc")] });
+      expect(kept().flatMap((entry) => entry.images ?? [])).toHaveLength(3);
+      courier.states.set(AGENT, "idle");
+      await outbox.flush();
+      expect(courier.sent).toHaveLength(1);
+      expect(courier.sent[0]!.images).toEqual([png("aaaa"), png("bbbb"), png("cccc")]);
+      expect(courier.sent[0]!.text).toContain('[asks] A1 (Squash-only merges?) reply from the human: "like this".');
+      expect(courier.sent[0]!.text).toContain("[asks] A2 (Which logo?) reply from the human: 2 images, attached.");
+      expect(kept().some((entry) => "images" in entry)).toBe(false);
+    });
+
+    it("leave the outbox when the agent is gone", async () => {
+      await service.callTool(AGENT, "ask_create", decision);
+      courier.states.set(AGENT, "gone");
+      await service.act({ workspaceId: WS, id: "A1", verb: "done", images: [png("aaaa")] });
+      await outbox.flush();
+      expect(kept().some((entry) => "images" in entry)).toBe(false);
+    });
+
+    it("are dropped with a pending answer that is undone", async () => {
+      await service.callTool(AGENT, "ask_create", decision);
+      courier.states.set(AGENT, "running");
+      await service.act({ workspaceId: WS, id: "A1", verb: "reply", images: [png("aaaa")] });
+      await service.act({ workspaceId: WS, id: "A1", verb: "undo" });
+      expect(kept()).toEqual([]);
+    });
+
+    it("make a reply on their own, but a reply needs text or one", async () => {
+      await service.callTool(AGENT, "ask_create", decision);
+      await expect(service.act({ workspaceId: WS, id: "A1", verb: "reply" })).rejects.toThrow("A reply needs text or an image");
+      await service.act({ workspaceId: WS, id: "A1", verb: "reply", images: [png("aaaa")] });
+      expect(store.get(WS, "A1")!.undo?.what).toBe("sent 1 image");
+    });
+
+    it("are capped at five per answer", () => {
+      const input = { workspaceId: WS, id: "A1", verb: "reply" as const };
+      expect(actOnAsk.input.safeParse({ ...input, images: Array(5).fill(png("aaaa")) }).success).toBe(true);
+      expect(actOnAsk.input.safeParse({ ...input, images: Array(6).fill(png("aaaa")) }).success).toBe(false);
+      expect(actOnAsk.input.safeParse({ ...input, images: [{ data: "aaaa" }] }).success).toBe(false);
+    });
+
+    it("are added up to five, skipping any over 5 MB decoded, and say what they left out", () => {
+      const big = png("A".repeat(Math.ceil((MAX_IMAGE_BYTES + 3) / 3) * 4));
+      const added = addImages(Array(3).fill(png("aaaa")), [big, png("bbbb"), png("cccc"), png("dddd")]);
+      expect(added.images).toHaveLength(5);
+      expect(added.images.slice(3)).toEqual([png("bbbb"), png("cccc")]);
+      expect(skippedText(added)).toBe("Left out 2 images: 1 over 5 MB, 1 past the limit of 5.");
+      expect(skippedText(addImages([], [png("aaaa")]))).toBeUndefined();
+      // Exactly 5 MB decoded still fits.
+      const atLimit = png(`${"A".repeat(Math.ceil(MAX_IMAGE_BYTES / 3) * 4 - 1)}=`);
+      expect(addImages([], [atLimit]).images).toHaveLength(1);
+    });
   });
 
   it("survives a restart with messages still pending", async () => {

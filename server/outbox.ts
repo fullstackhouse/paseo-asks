@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { AskImage } from "../shared/images";
 
 export interface Delivery {
   id: string;
@@ -10,6 +11,8 @@ export interface Delivery {
   text: string;
   /** No human is behind it: a reminder or a PR change. The agent may answer it with no update. */
   automated?: boolean;
+  /** What the human pasted or picked with it. Kept only while pending: dropped once the entry settles. */
+  images?: AskImage[];
   createdAt: string;
   state: "pending" | "sent" | "failed";
   attempts: number;
@@ -25,7 +28,7 @@ export const isWorking = (state: AgentState): boolean => state === "running" || 
 export interface Courier {
   state(agentId: string): Promise<AgentState>;
   /** `automated`: nothing in the message comes from the human, so its turn may fold. */
-  send(agentId: string, text: string, messageId: string, automated: boolean): Promise<void>;
+  send(agentId: string, text: string, messageId: string, automated: boolean, images: AskImage[]): Promise<void>;
 }
 
 const MAX_ATTEMPTS = 5;
@@ -61,9 +64,11 @@ export class Outbox {
     return this.entries.filter((entry) => entry.state === "pending" && (!agentId || entry.agentId === agentId));
   }
 
-  enqueue(input: Pick<Delivery, "agentId" | "workspaceId" | "askId" | "text" | "automated">): Delivery {
+  enqueue(input: Pick<Delivery, "agentId" | "workspaceId" | "askId" | "text" | "automated" | "images">): Delivery {
+    const { images, ...rest } = input;
     const delivery: Delivery = {
-      ...input,
+      ...rest,
+      ...(images?.length ? { images } : {}),
       id: `${this.now().getTime().toString(36)}-${(this.seq++).toString(36)}`,
       createdAt: this.now().toISOString(),
       state: "pending",
@@ -114,7 +119,8 @@ export class Outbox {
       try {
         // A click batched with a reminder is the human's message, so the whole batch is.
         const automated = batch.every((entry) => entry.automated === true);
-        await this.courier.send(target, batch.map((entry) => entry.text).join("\n"), batch[0]!.id, automated);
+        const images = batch.flatMap((entry) => entry.images ?? []);
+        await this.courier.send(target, batch.map((entry) => entry.text).join("\n"), batch[0]!.id, automated, images);
         for (const entry of batch) entry.state = "sent";
       } catch (error) {
         for (const entry of batch) {
@@ -136,6 +142,8 @@ export class Outbox {
   private save(): void {
     const pending = this.entries.filter((entry) => entry.state === "pending");
     const settled = this.entries.filter((entry) => entry.state !== "pending").slice(-KEEP_DELIVERED);
+    // The kept history would otherwise hold every image ever sent.
+    for (const entry of settled) delete entry.images;
     this.entries = [...settled, ...pending].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     writeFileSync(`${this.path}.tmp`, JSON.stringify(this.entries, null, 2));
     renameSync(`${this.path}.tmp`, this.path);

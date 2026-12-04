@@ -55,6 +55,12 @@ describe("parseAsksMessage", () => {
     expect(await last()).toEqual({ askId: "A1", title: TITLE, event: "replied", note });
   });
 
+  it("reads a reply of images alone", async () => {
+    await create();
+    await service.act({ workspaceId: WS, id: "A1", verb: "reply", images: [{ data: "aGk=", mimeType: "image/png" }] });
+    expect(await last()).toEqual({ askId: "A1", title: TITLE, event: "sent 1 image" });
+  });
+
   it("reads a dictated reply, which tells the agent to answer in the ask", async () => {
     await create();
     await service.act({ workspaceId: WS, id: "A1", verb: "reply", note, spoken: true });
