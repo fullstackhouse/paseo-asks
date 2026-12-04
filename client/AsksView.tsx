@@ -12,7 +12,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Image, Platform, Pressable, Text, View } from "react-native";
 import { emptyText, settlementText } from "./all-hosts";
 import { useAsks } from "./asks-query";
 import { asksChanged } from "./changes";
@@ -46,6 +46,8 @@ import { hostOf, snoozeKey } from "./hosted";
 import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
 import { afterAnswer, useScreenAsks } from "./screen-asks";
 import { useUndoToast } from "./undo";
+import { imageUri, PasteTextInput, useOptionalImagePicker } from "./images";
+import { addImages, skippedText, type AskImage } from "../shared/images";
 
 export { POLL_MS, useAsks } from "./asks-query";
 
@@ -893,16 +895,19 @@ export function useAnswer(ask: Ask, onAnswered?: () => void) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [note, setNote] = useDraft(ask.workspaceId, ask.id, hostOf(ask)?.serverId);
+  // Held in memory only, unlike the text: a draft store of images would outgrow what it is for.
+  const [images, setImages] = useState<AskImage[]>([]);
   const undoToast = useUndoToast();
   const host = useAskHostState(ask);
   const mutation = useMutation({
     mutationFn: (input: { verb: "action" | "done" | "drop" | "reply"; actionId?: string }) =>
-      calls.act(ask, { note, ...input }),
+      calls.act(ask, { note, ...(images.length ? { images } : {}), ...input }),
     // An answer is sent once: a retry could act twice.
     retry: false,
     onSuccess: ({ notified, ask: after }, { verb, actionId }) => {
       undoToast(ask, verb, { actionId, note, notified, after });
       setNote("");
+      setImages([]);
       onAnswered?.();
       afterAnswer(ask, queryClient);
     },
@@ -912,7 +917,20 @@ export function useAnswer(ask: Ask, onAnswered?: () => void) {
   });
   /** Out of date, or an earlier answer's outcome is still unknown: nothing may be sent. */
   const locked = host.locked;
-  return { note, setNote, mutation, locked, host };
+  const attach = (incoming: AskImage[]) => {
+    if (!incoming.length) return;
+    const added = addImages(images, incoming);
+    setImages(added.images);
+    const skipped = skippedText(added);
+    if (skipped) toast.show(skipped, { variant: "warning" });
+  };
+  const removeImage = (index: number) => setImages(images.filter((_, at) => at !== index));
+  const canReply = Boolean(note.trim()) || images.length > 0;
+  /** Sends the text and images as a reply, when there is something to send and nothing blocks it. */
+  const reply = () => {
+    if (!mutation.isPending && !locked && canReply) mutation.mutate({ verb: "reply" });
+  };
+  return { note, setNote, images, attach, removeImage, canReply, reply, mutation, locked, host };
 }
 
 function AskDetail(props: Omit<AskDetailProps, "answer"> & { onAnswered?(): void }) {
@@ -982,7 +1000,7 @@ export function AskDetailBody({
     mutation.mutate({ verb: "action", actionId: action.id });
   };
   const reply = () => {
-    if (!busy && note.trim()) mutation.mutate({ verb: "reply" });
+    if (!discussion.isPending) answer.reply();
   };
 
   const closed = ask.status === "done" || ask.status === "dropped";
@@ -1109,6 +1127,9 @@ export function AskDetailBody({
           <ReplyField
             note={note}
             setNote={setNote}
+            images={answer.images}
+            onAddImages={answer.attach}
+            onRemoveImage={answer.removeImage}
             busy={busy}
             onSend={reply}
             styles={styles}
@@ -1123,10 +1144,17 @@ export function AskDetailBody({
   );
 }
 
-/** The reply box: grows with its text, Enter sends on web, a send button once there is text. `trailing` sits inside it, at the right. */
+/**
+ * The reply box: grows with its text, Enter sends on web, a send button once there is text or an image. `trailing`
+ * sits inside it, at the right. With `onAddImages`, pasted images and (where the host has a picker) picked ones show
+ * as thumbnails above it.
+ */
 export function ReplyField(props: {
   note: string;
   setNote(note: string): void;
+  images?: AskImage[];
+  onAddImages?(images: AskImage[]): void;
+  onRemoveImage?(index: number): void;
   busy: boolean;
   onSend(): void;
   styles: Styles;
@@ -1138,7 +1166,15 @@ export function ReplyField(props: {
   /** Shown at the field's right while it is empty (the deck's mic). */
   trailing?: ReactNode;
 }) {
-  const { note, setNote, busy, onSend, styles, theme } = props;
+  const { note, setNote, busy, onSend, styles, theme, onAddImages } = props;
+  const images = props.images ?? [];
+  const picker = useOptionalImagePicker();
+  const toast = useToast();
+  const pick = () =>
+    void picker!.pickImages().then(
+      (picked) => onAddImages!(picked),
+      (error: unknown) => toast.error(error instanceof Error ? error.message : String(error)),
+    );
   // One line when empty, then the field follows its text up to about six lines and scrolls.
   // The height comes from a hidden copy of the text at the field's width. The field's own
   // content size can't be used: on web it is the textarea's scroll height, which never drops
@@ -1152,49 +1188,86 @@ export function ReplyField(props: {
   // `thin` (11px in Chromium); native scrollbars overlay the text, so the button stays put there.
   const sendRight = Platform.OS === "web" && inputOverflow === undefined ? 15 : 4;
   return (
-    <View style={styles.replyField}>
-      <Text
-        accessible={false}
-        aria-hidden
-        pointerEvents="none"
-        style={[styles.input, props.inputStyle, styles.inputMeasure]}
-        onLayout={(event) => setTextHeight(event.nativeEvent.layout.height)}
-      >
-        {`${note}\u200b`}
-      </Text>
-      <TextInput
-        ref={props.replyRef}
-        value={note}
-        onChangeText={setNote}
-        placeholder={props.placeholder ?? "Reply to the agent…"}
-        placeholderTextColor={styles.placeholder.color}
-        style={[styles.input, props.inputStyle, { height: inputHeight, overflow: inputOverflow }]}
-        multiline
-        numberOfLines={1}
-        onKeyPress={(event) => {
-          // Desktop/web: Enter sends the reply, Shift+Enter adds a line. Native keeps Return as newline.
-          const e = event.nativeEvent as typeof event.nativeEvent & {
-            shiftKey?: boolean;
-            isComposing?: boolean;
-          };
-          if (Platform.OS !== "web" || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
-          event.preventDefault();
-          onSend();
-        }}
-      />
-      {note.trim() ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Send reply"
-          disabled={busy}
-          onPress={onSend}
-          style={[styles.send, { right: sendRight }]}
-        >
-          <Icon name="SendHorizontal" size={16} color={theme.colors.accentForeground} />
-        </Pressable>
-      ) : props.trailing ? (
-        <View style={[styles.trailing, { right: sendRight }]}>{props.trailing}</View>
-      ) : null}
+    <View style={styles.replyBox}>
+      {images.length > 0 && (
+        <View style={styles.thumbs}>
+          {images.map((image, index) => (
+            <View key={`${index}-${image.data.length}`} style={styles.thumb}>
+              <Image source={{ uri: imageUri(image) }} style={styles.thumbImage} accessibilityLabel={`Image ${index + 1}`} />
+              {props.onRemoveImage && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove image ${index + 1}`}
+                  disabled={busy}
+                  onPress={() => props.onRemoveImage!(index)}
+                  hitSlop={6}
+                  style={styles.thumbRemove}
+                >
+                  <Icon name="X" size={10} color={theme.colors.foreground} />
+                </Pressable>
+              )}
+            </View>
+          ))}
+        </View>
+      )}
+      <View style={styles.replyLine}>
+        {picker && onAddImages && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Attach images"
+            disabled={busy}
+            onPress={pick}
+            style={[styles.attach, busy && styles.buttonDisabled]}
+          >
+            <Icon name="ImagePlus" size={16} color={theme.colors.foregroundMuted} />
+          </Pressable>
+        )}
+        <View style={styles.replyField}>
+          <Text
+            accessible={false}
+            aria-hidden
+            pointerEvents="none"
+            style={[styles.input, props.inputStyle, styles.inputMeasure]}
+            onLayout={(event) => setTextHeight(event.nativeEvent.layout.height)}
+          >
+            {`${note}\u200b`}
+          </Text>
+          <PasteTextInput
+            ref={props.replyRef}
+            value={note}
+            onChangeText={setNote}
+            onPasteImages={onAddImages}
+            placeholder={props.placeholder ?? "Reply to the agent…"}
+            placeholderTextColor={styles.placeholder.color}
+            style={[styles.input, props.inputStyle, { height: inputHeight, overflow: inputOverflow }]}
+            multiline
+            numberOfLines={1}
+            onKeyPress={(event) => {
+              // Desktop/web: Enter sends the reply, Shift+Enter adds a line. Native keeps Return as newline.
+              const e = event.nativeEvent as typeof event.nativeEvent & {
+                shiftKey?: boolean;
+                isComposing?: boolean;
+              };
+              if (Platform.OS !== "web" || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+              event.preventDefault();
+              onSend();
+            }}
+          />
+          {note.trim() || images.length ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Send reply"
+              disabled={busy}
+              onPress={onSend}
+              style={[styles.send, { right: sendRight }]}
+            >
+              <Icon name="SendHorizontal" size={16} color={theme.colors.accentForeground} />
+            </Pressable>
+          ) : props.trailing ? (
+            <View style={[styles.trailing, { right: sendRight }]}>{props.trailing}</View>
+          ) : null}
+        </View>
+      </View>
     </View>
   );
 }
@@ -1461,7 +1534,26 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
     buttons: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 8, flex: 1 },
     actionRow: { flexDirection: "row" as const, alignItems: "flex-end" as const, gap: 8 },
     replyRow: { flexDirection: "row" as const, alignItems: "flex-end" as const, gap: 8 },
+    replyBox: { flex: 1, gap: 6 },
+    replyLine: { flexDirection: "row" as const, alignItems: "flex-end" as const, gap: 6 },
     replyField: { flex: 1, flexDirection: "row" as const, alignItems: "flex-end" as const },
+    attach: { padding: 8, borderRadius: 6, borderWidth: 1, borderColor: colors.border },
+    thumbs: { flexDirection: "row" as const, flexWrap: "wrap" as const, gap: 6 },
+    thumb: { width: 48, height: 48 },
+    thumbImage: { width: 48, height: 48, borderRadius: 6, borderWidth: 1, borderColor: colors.border },
+    thumbRemove: {
+      position: "absolute" as const,
+      top: -5,
+      right: -5,
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+      backgroundColor: colors.surface2,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
     trailing: { position: "absolute" as const, bottom: 2 },
     menuRow: { flexDirection: "row" as const, justifyContent: "flex-end" as const },
     send: {

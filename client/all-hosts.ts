@@ -1,5 +1,6 @@
 import { awaitsYou, type ActVerb, type Ask } from "../shared/asks";
 import type { HostedAsk } from "./hosted";
+import { imagesText } from "../shared/images";
 
 /**
  * The every-host Asks screen and sidebar count, as pure functions: what each host's read left, what the count says,
@@ -248,7 +249,13 @@ export function isLocking(pending: Pick<UnknownOutcome, "phase"> | undefined): b
  * The `what` `AsksService.act` records in the ask's undo record for this answer (server/service.ts); undefined for
  * verbs without one. Kept in step by test/all-hosts.test.ts, which settles against the real service.
  */
-export function answerWhat(ask: Pick<Ask, "actions">, verb: SendVerb, actionId?: string, note?: string): string | undefined {
+export function answerWhat(
+  ask: Pick<Ask, "actions">,
+  verb: SendVerb,
+  actionId?: string,
+  note?: string,
+  images = 0,
+): string | undefined {
   switch (verb) {
     case "action": {
       const label = ask.actions.find((action) => action.id === actionId)?.label;
@@ -259,7 +266,7 @@ export function answerWhat(ask: Pick<Ask, "actions">, verb: SendVerb, actionId?:
     case "drop":
       return "dropped it";
     case "reply":
-      return note ? `replied "${note}"` : undefined;
+      return note ? `replied "${note}"` : images ? `sent ${imagesText(images)}` : undefined;
     case "reopen":
       return "took it over";
     case "remind":
