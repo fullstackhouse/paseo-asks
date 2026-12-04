@@ -24,6 +24,7 @@ import {
 import {
   askKey,
   deckCards,
+  keepCurrent,
   putOffCount,
   readKey,
   releasedSwipe,
@@ -55,7 +56,7 @@ const KIND_LABELS: Record<Ask["kind"], string> = {
 };
 
 /** The deck's last move, for the header's Undo: a Later brings the card back, an answer runs the answer's undo. */
-type LastMove = { kind: "later"; ask: Ask } | { kind: "answer" };
+type LastMove = { kind: "later" | "answer"; ask: Ask };
 
 /**
  * The asks waiting on you as a deck of cards, one at a time, for a phone, laid out like Slack's catch-up cards:
@@ -81,11 +82,20 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   const lastUndo = useLastUndo();
   // Needs you leaves out asks from hosts that can't be read now: a card you can't answer, or one read aloud out of date.
   const queue = askQueue(asks.asks, asks.snoozed, asks.stale).needs_you;
+  // The card on top stays there while you read it; asks that arrive meanwhile go under it. A card Undo brings back
+  // goes on top again once it is back in the deck.
+  const current = useRef<string | null>(null);
+  const restoring = useRef<string | null>(null);
   const deck = withHeld(
-    deckCards(queue, hidden),
+    keepCurrent(keepCurrent(deckCards(queue, hidden), current.current), restoring.current),
     asks.asks.filter((ask) => !asks.stale(ask)),
     held,
   );
+  const topKey = deck[0] ? askKey(deck[0]) : null;
+  useEffect(() => {
+    current.current = topKey;
+    if (topKey === restoring.current) restoring.current = null;
+  }, [topKey]);
   const putOffNow = putOffCount(queue, hidden);
   const unsure = asks.unknown.length > 0;
   const [reading, setReading] = useState(readingAloud);
@@ -95,6 +105,7 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   });
   const canUndo = lastMove?.kind === "later" || (lastMove?.kind === "answer" && lastUndo !== null);
   const undo = () => {
+    if (lastMove) restoring.current = askKey(lastMove.ask);
     if (lastMove?.kind === "later") {
       putOff(lastMove.ask, false);
     } else {
@@ -159,16 +170,18 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
           openAgent={openAgent}
           onPutOff={() => {
             if (askKey(top) === held) setHeld(null);
+            restoring.current = null;
             setLastMove({ kind: "later", ask: top });
             putOff(top, true);
           }}
           onAnswered={() => {
             if (askKey(top) === held) setHeld(null);
-            setLastMove({ kind: "answer" });
+            restoring.current = null;
+            setLastMove({ kind: "answer", ask: top });
             hide(top);
           }}
           onSpokenReply={() => {
-            setLastMove({ kind: "answer" });
+            setLastMove({ kind: "answer", ask: top });
             setHeld(askKey(top));
           }}
         />
