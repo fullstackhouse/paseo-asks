@@ -20,6 +20,7 @@ import { useDraft } from "./drafts";
 import { MoreMenu, type MenuEntry } from "./menu";
 import type { OpenAgent } from "./navigation";
 import {
+  attentionOrder,
   awaitsYou,
   discussionTitle,
   prLinkOf,
@@ -283,7 +284,7 @@ function WorkspaceAsks({ theme, compact, workspaceId, openAgent }: ViewProps) {
   const styles = useMemo(() => makeStyles(theme, compact), [theme, compact]);
   const asks = useAsks(workspaceId);
   const groups = useMemo(() => {
-    const all = asks.data?.asks ?? [];
+    const all = [...(asks.data?.asks ?? [])].sort(attentionOrder);
     return workspaceId ? [[workspaceId, all] as const] : [...groupBy(all, (ask) => ask.workspaceId)];
   }, [asks.data, workspaceId]);
   // The order rows render in: by workspace, then waiting before in progress.
@@ -404,10 +405,10 @@ export function AgentAsks(props: {
   const { theme, compact, workspaceId, agentId, openAgent } = props;
   const styles = useMemo(() => makeStyles(theme, compact), [theme, compact]);
   const asks = useAsks(workspaceId);
-  // This agent's asks first, the one it discusses included.
+  // This agent's asks first, the one it discusses included; each in `attentionOrder`.
   const ordered = useMemo(() => {
     const own = (ask: Ask) => (ask.ownerAgentId === agentId || ask.discussionAgentId === agentId ? 0 : 1);
-    return [...(asks.data?.asks ?? [])].sort((a, b) => own(a) - own(b));
+    return [...(asks.data?.asks ?? [])].sort((a, b) => own(a) - own(b) || attentionOrder(a, b));
   }, [asks.data, agentId]);
   const rows = useMemo(() => statusOrder(ordered), [ordered]);
   const open = useOpenAsk(rows);

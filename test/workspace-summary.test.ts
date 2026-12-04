@@ -88,6 +88,26 @@ describe("workspaceAsks", () => {
     });
   });
 
+  it("lists the owner's current ask first, marked Now, and keeps the newest id by creation", () => {
+    const result = workspaceAsks(
+      [
+        ask("A1", "w1", "open", "2026-11-11T10:00:00Z", { kind: "followup" }),
+        ask("A2", "w1", "open", "2026-11-11T11:00:00Z"),
+        ask("A3", "w1", "open", "2026-11-11T09:00:00Z", { kind: "action", currentAt: "2026-11-11T12:00:00Z" }),
+      ],
+      new Set(),
+    );
+    expect(result.get("w1")).toMatchObject({
+      count: 3,
+      newestId: "A2",
+      entries: [
+        { id: "A3", detail: "Now · Action" },
+        { id: "A2", detail: "Question" },
+        { id: "A1", detail: "Follow-up" },
+      ],
+    });
+  });
+
   it("names the ask's owner on its entry, also where the ask is shown outside its own workspace", () => {
     const result = workspaceAsks(
       [ask("A1", "w1", "open", "2026-11-11T10:00:00Z", { ownerAgentId: "agent-7", discussionWorkspaceId: "w2" })],

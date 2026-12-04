@@ -1,4 +1,4 @@
-import { awaitsYou, oldestFirst, type Ask } from "../shared/asks";
+import { attentionOrder, awaitsYou, oldestFirst, type Ask } from "../shared/asks";
 import { askKey, snoozeKey } from "./hosted";
 
 export type QueueFilter = "needs_you" | "in_progress" | "other";
@@ -18,7 +18,10 @@ export function askQueue<A extends Ask>(
     const filter = snoozed.has(snoozeKey(ask)) || stale(ask) ? "other" : awaitsYou(ask) ? "needs_you" : "in_progress";
     queue[filter].push(ask);
   }
-  for (const rows of Object.values(queue)) rows.sort(oldestFirst);
+  // Needs you leads with the asks their owners work on now; the other lists are information, oldest first.
+  queue.needs_you.sort(attentionOrder);
+  queue.in_progress.sort(oldestFirst);
+  queue.other.sort(oldestFirst);
   return queue;
 }
 
