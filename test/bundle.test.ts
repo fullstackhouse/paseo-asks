@@ -26,6 +26,9 @@ const SINGLES: [string, string[]][] = [
   ["Merge PR #30 when green", ["Merge when green"]],
   ["Approve deploying 1.2.3 to production?", ["Approve", "Not yet"]],
   ["Review the time & attendance spec", ["Approve", "Uwagi w czacie"]],
+  // The closing assumptions ask and a stack's single delivery ask are one item each (shared/instructions.ts).
+  ["Assumptions I made: overturn any?", ["Keep them"]],
+  ["Deliver PRs #41–#46 in order", ["Deliver all six in order", "Only #41 for now"]],
 ];
 
 describe("bundleReason", () => {
