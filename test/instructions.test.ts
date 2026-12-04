@@ -34,7 +34,7 @@ describe("agent instructions", () => {
       }
   });
 
-  // A casteo session raised 22 asks in 1.5 days: 10 of 13 decisions confirmed the agent's own pick, each of 6 stacked
+  // One session raised 22 asks in 1.5 days: 10 of 13 decisions confirmed the agent's own pick, each of 6 stacked
   // PRs got its own QA and merge ask, and steps the owner had approved got a new ask when a permission check blocked them.
   const variants = ASK_FREQUENCIES.flatMap((frequency) => [true, false].map((actOnReviewChanges) => instructions({ frequency, actOnReviewChanges })));
 
