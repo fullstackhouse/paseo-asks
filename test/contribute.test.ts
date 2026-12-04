@@ -22,6 +22,8 @@ vi.mock("@getpaseo/plugin/client/react-native", () => ({
   ScrollView: "ScrollView",
   TextInput: "TextInput",
   useToast: () => ({ show() {}, error() {} }),
+  // A host without image picking: the reply box leaves its image button out.
+  useImagePicker: undefined,
 }));
 
 const sdk: Record<string, unknown> = {};
