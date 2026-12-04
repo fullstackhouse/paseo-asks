@@ -14,7 +14,8 @@ describe("agent instructions", () => {
   it("swaps the follow-up rule for an ask-less rule on Fewer", () => {
     const fewer = instructions({ frequency: "fewer" });
     expect(fewer).not.toContain("Follow-ups count");
-    expect(fewer).toContain("Make reversible choices with a clear default yourself");
+    expect(fewer).toContain("Ask less: only when you're blocked");
+    expect(fewer).toContain("the assumptions ask stays");
     // Only that line changes.
     const others = (text: string) => text.split("\n").filter((line) => !line.startsWith("- Follow-ups") && !line.startsWith("- Ask less"));
     expect(others(fewer)).toEqual(others(instructions()));
@@ -28,9 +29,51 @@ describe("agent instructions", () => {
         expect(rules).toContain("its prompt and the ask body list them all");
         expect(rules).toContain("approves them all: never write that a step needs separate approval");
         expect(rules).toContain("quote the approval verbatim to subagents");
-        expect(rules).toContain("A click never overrides the review stop, red CI or a blocking label");
+        expect(rules).toContain("A click never overrides the hard stops: the review stop, red CI, a blocking label");
         expect(rules).toContain("Start once #12 is merged");
       }
+  });
+
+  // One session raised 22 asks in 1.5 days: 10 of 13 decisions confirmed the agent's own pick, each of 6 stacked
+  // PRs got its own QA and merge ask, and steps the owner had approved got a new ask when a permission check blocked them.
+  const variants = ASK_FREQUENCIES.flatMap((frequency) => [true, false].map((actOnReviewChanges) => instructions({ frequency, actOnReviewChanges })));
+
+  it("decides reversible choices with a clear pick and lists them in one closing ask, in every variant", () => {
+    for (const rules of variants) {
+      const line = rules.split("\n").find((candidate) => candidate.startsWith("- Reversible choice with a clear pick the human didn't reserve:"));
+      expect(line, "the reversible-choice line").toBeDefined();
+      // A review ask: a decision needs two resolves. Open from the first pick, so its id stops the nudge.
+      expect(line).toContain('decide, go on, list it in one review ask "Assumptions I made"');
+      // "Keep them" closes it; a later pick must reopen it or the human never sees it.
+      expect(line).toContain('(update, reopen if resolved; resolve "Keep them"; replies overturn)');
+      expect(line).toContain("Ask first without a clear pick, or if it can't be undone or leaves the repo");
+    }
+  });
+
+  it("gives a stack of PRs one ask whose click runs the repo's own move on each, naming no process, in every variant", () => {
+    for (const rules of variants) {
+      const line = rules.split("\n").find((candidate) => candidate.startsWith("  - Several PRs through one process:"));
+      expect(line, "the stack line").toBeDefined();
+      // The watcher follows the first PR link only.
+      expect(line).toContain("one ask, PR URLs in links (next unmerged first)");
+      expect(line).toContain(`one send action ("Deliver all in order") running the process's move on each`);
+      expect(line).toContain("Its click approves every PR's move: stop only at the process's stops and the hard stops");
+      expect(line).toContain("re-ask only if a PR's behavior changed since (a conflict fix changing logic), not for a rebase");
+      // Every project's delivery process differs: the rule names none of its steps.
+      expect(line).not.toMatch(/\bQA\b|retarget|merge main|deploy/i);
+      // It sits under the PR rule, before the review stop it defers to.
+      const lines = rules.split("\n");
+      expect(lines.indexOf(line!)).toBe(lines.findIndex((candidate) => candidate.startsWith("- PRs:")) + 1);
+    }
+  });
+
+  it("reports a step blocked by a permission check instead of asking again, in every variant", () => {
+    for (const rules of variants) {
+      // Naming the approved ask's id keeps the turn-end nudge from asking for a new one.
+      expect(rules).toContain("- A tool or permission check blocks an approved step: name its ask's id in status and reply, work on; no new ask.");
+      // A body-only ask_update leaves an in-progress ask hidden: reopening shows the command.
+      expect(rules).toContain("Nothing else can move: reopen it with the exact command to run.");
+    }
   });
 
   it("defaults a missing settings document to Default", () => {

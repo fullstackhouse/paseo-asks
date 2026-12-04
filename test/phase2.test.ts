@@ -95,6 +95,14 @@ describe("phase 2", () => {
     expect(sent).toEqual(["[asks] A1 (Merge PR #30) marked dropped in a side chat."]);
   });
 
+  // The ask-less rule's shape (shared/instructions.ts): a review ask with one resolve. As a decision it would be refused.
+  it("saves the one assumptions ask the instructions describe", async () => {
+    const ask = { kind: "review", title: "Assumptions I made", body: "- Kept the deals edits", actions: [{ label: "Keep them", kind: "resolve" }] };
+    expect((await service.callTool(OWNER, "ask_create", ask)).isError).toBeFalsy();
+    expect(store.list(WS).map((saved) => saved.title)).toContain("Assumptions I made");
+    expect(await service.callTool(OWNER, "ask_create", { ...ask, kind: "decision" })).toMatchObject({ isError: true, text: expect.stringMatching(/two "resolve" actions/) });
+  });
+
   it("finds the PR url in links, trimming sub-pages", () => {
     expect(prUrlOf({ links: [{ label: "x", url: "https://github.com/o/r/pull/30/files" }] })).toBe("https://github.com/o/r/pull/30");
     expect(prUrlOf({ links: [{ label: "x", url: "https://github.com/o/r/issues/30" }] })).toBeUndefined();
