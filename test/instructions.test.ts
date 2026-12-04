@@ -40,25 +40,25 @@ describe("agent instructions", () => {
 
   it("decides reversible choices with a clear pick and lists them in one closing ask, in every variant", () => {
     for (const rules of variants) {
-      const line = rules.split("\n").find((candidate) => candidate.startsWith("- Reversible choice with a clear pick, not one the human kept:"));
+      const line = rules.split("\n").find((candidate) => candidate.startsWith("- Reversible choice with a clear pick the human didn't keep:"));
       expect(line, "the reversible-choice line").toBeDefined();
       // A review ask: a decision needs two resolves. Open from the first pick, so its id stops the nudge.
-      expect(line).toContain('decide it, go on, add it to one review ask "Assumptions I made"');
+      expect(line).toContain('decide, go on, list it in one review ask "Assumptions I made"');
       // "Keep them" closes it; a later pick must reopen it or the human never sees it.
-      expect(line).toContain('(update it, reopen if resolved; resolve "Keep them"; a reply overturns one)');
-      expect(line).toContain("Ask first only with no clear pick, or for what can't be undone or leaves the repo");
+      expect(line).toContain('(update, reopen if resolved; resolve "Keep them"; a reply overturns one)');
+      expect(line).toContain("Ask first only without a clear pick, or if it can't be undone or leaves the repo");
     }
   });
 
   it("gives a stack of PRs one ask whose click runs the repo's own move on each, naming no process, in every variant", () => {
     for (const rules of variants) {
-      const line = rules.split("\n").find((candidate) => candidate.startsWith("  - Several PRs through one process (a stack)"));
+      const line = rules.split("\n").find((candidate) => candidate.startsWith("  - Several PRs through one process:"));
       expect(line, "the stack line").toBeDefined();
       // The watcher follows the first PR link only.
       expect(line).toContain("one ask, PR URLs in links (next unmerged first)");
-      expect(line).toContain(`one send action ("Deliver all in order") running that process's move on each`);
-      expect(line).toContain("Its click approves every PR's move: stop only at that process's stops and the hard stops");
-      expect(line).toContain("re-ask only if a PR's diff changed in substance (a conflict fix changing logic), not for a rebase");
+      expect(line).toContain(`one send action ("Deliver all in order") running the process's move on each`);
+      expect(line).toContain("Its click approves every PR's move: stop only at the process's stops and the hard stops");
+      expect(line).toContain("re-ask only if a PR's logic changed since (e.g. a conflict fix), not for a rebase");
       // Every project's delivery process differs: the rule names none of its steps.
       expect(line).not.toMatch(/\bQA\b|retarget|merge main|deploy/i);
       // It sits under the PR rule, before the review stop it defers to.
@@ -70,7 +70,7 @@ describe("agent instructions", () => {
   it("reports a step blocked by a permission check instead of asking again, in every variant", () => {
     for (const rules of variants) {
       // Naming the approved ask's id keeps the turn-end nudge from asking for a new one.
-      expect(rules).toContain("- A tool or permission check blocks an approved step: name that ask's id in status and reply, do other work; no new ask.");
+      expect(rules).toContain("- A tool or permission check blocks an approved step: name its ask's id in status and reply, work on; no new ask.");
       // A body-only ask_update leaves an in-progress ask hidden: reopening shows the command.
       expect(rules).toContain("Nothing else can move: reopen it with the exact command to run.");
     }
