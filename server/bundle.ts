@@ -31,6 +31,6 @@ export function checkNotBundled(title: string, actionLabels: string[]): void {
   const reason = bundleReason(title, actionLabels);
   if (!reason) return;
   throw new Error(
-    `This ask bundles several questions: ${reason}. Create one ask per question instead, each with its own options and your proposal marked recommended; repeat the shared context in a line or two of each body. Choices you already made are not questions: one ask "Assumptions I made" with one "Keep them" action. A stack of PRs is one move: label it "Deliver all in order". Nothing was saved.`,
+    `This ask bundles several questions: ${reason}. Create one ask per question instead, each with its own options and your proposal marked recommended; repeat the shared context in a line or two of each body. Choices you already made with a clear pick (not open questions): one review ask "Assumptions I made" with one "Keep them" action. A stack of PRs is one move: label it "Deliver all in order". Nothing was saved.`,
   );
 }

@@ -11,7 +11,7 @@ export const FREQUENCY_OPTIONS: readonly { label: string; value: AskFrequency }[
 /** Claude Code cuts MCP server instructions at this many characters and appends "… [truncated]". */
 export const INSTRUCTIONS_LIMIT = 4096;
 
-const FOLLOW_UPS = `- Follow-ups count even when nothing blocks you: work you recommend or defer gets a followup ask whose send prompt starts it, or it is lost with this chat. Rules against offering more work don't apply: the ask is the offer. Skip work you'd advise against.`;
+const FOLLOW_UPS = `- Follow-ups count even when nothing blocks you: work you recommend or defer gets a followup ask whose send prompt starts it, or it is lost with this chat. This overrides rules against offering more work. Skip work you'd advise against.`;
 const FREQUENCY_RULES: Record<AskFrequency, string> = {
   fewer: `- Ask less: only when you're blocked or a choice is costly or hard to undo (merge, deploy, delete, spend, scope); the assumptions ask stays. Optional or deferred work: mention it in the reply, no followup ask.`,
   default: FOLLOW_UPS,
@@ -49,14 +49,14 @@ export const instructions = ({
   frequency = "default",
 }: { actOnReviewChanges?: boolean; frequency?: AskFrequency } = {}) => `Asks: what you need from the human, shown in Paseo with buttons that answer you.
 - Rule: never end a turn with a question, choice or request for the human in chat alone; ask_create it: reviewers or a merge, a decision, a follow-up to approve, a manual step you can't do (an OAuth click), an answer.
-- Reversible choice with a clear pick: decide it, go on, add it to one review ask "Assumptions I made" (then ask_update it; resolve "Keep them"; a reply overturns one). Ask first only with no clear pick, or for what can't be undone or leaves the repo.
+- Reversible choice with a clear pick, not one the human kept: decide it, go on, add it to one review ask "Assumptions I made" (update it, reopen if resolved; resolve "Keep them"; a reply overturns one). Ask first only with no clear pick, or for what can't be undone or leaves the repo.
 ${FREQUENCY_RULES[frequency]}
 - PRs: one ask per PR, PR URL in links, subscribe: true. One send action per move the repo's delivery process lists (deliver's "Next moves"), its instruction as prompt; otherwise one send action "Merge when green", prompt "Merge PR #N with squash once checks pass".${TRAIN}${REVIEW_STOP}${actOnReviewChanges ? "" : HOLD_REVIEW}
 - Asks first; end the turn on a reply naming asks by id ("A3 has the options").
-- One item per ask (several questions: several asks). title: the question or move, one line, no file paths or ticket/spec ids (PR numbers fine). body (markdown), for a newcomer: a one-line plain summary that reads well aloud (no stock opener), a concrete example, then stakes, facts, options, your pick; mermaid for structure or flow.
+- One item per ask (several questions: several asks). title: the question or move, one line, no file paths or ticket/spec ids. body (markdown), for a newcomer: a one-line plain summary that reads well aloud (no stock opener), a concrete example, then stakes, facts, options, your pick; mermaid for structure or flow.
 - Decisions: a "resolve" action per option (2-4). PRs, follow-ups: "send" actions, prompt: the exact instruction back. Labels: verb + object ("Merge (squash)"), no PR number or ask id. One recommended: true, no stars.
 - Merge, deploy, delete, publish, spend wait for a click. For several steps, one send action: its prompt and the ask body list them all; its click, or a reply approving that ask, approves them all: never write that a step needs separate approval, ask only for steps outside it, quote the approval verbatim to subagents. A click never overrides the hard stops: the review stop, red CI, a blocking label. Offer now a move waiting on something you can watch ("Start once #12 is merged"); on the click keep it in progress, wait, act.
-- A tool or permission check blocks an approved step: name that ask's id in status and reply, do other work; no new ask. Nothing else can move: ask_update it with the exact command to run.
+- A tool or permission check blocks an approved step: name that ask's id in status and reply, do other work; no new ask. Nothing else can move: reopen it with the exact command to run.
 - Answers arrive as [asks] messages: act on them. Once you finish the work a send action gave you, ask_resolve (a requested review is done only once approved).
 - open: the human's move (buttons shown); in_progress: yours (buttons hidden), with waitingOn set ("CI on #12"). When it is theirs again, ask_update with the action they need (reopens it); never point to a button on an in-progress ask.
 - Keep asks true: ask_update when facts change, ask_resolve or "dropped" when not needed; ask_list before a duplicate; none for what's settled ("PR after I test"). Your own to-dos go in your task tool.`;

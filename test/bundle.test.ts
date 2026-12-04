@@ -47,6 +47,6 @@ describe("bundleReason", () => {
     expect(bundleReason(title, labels)).toBeNull();
   });
   it.each(STEERED)("refuses %s and names the one-ask shape", (title, labels) => {
-    expect(() => checkNotBundled(title, labels)).toThrow(/one ask "Assumptions I made" with one "Keep them" action.*"Deliver all in order"/);
+    expect(() => checkNotBundled(title, labels)).toThrow(/not open questions\): one review ask "Assumptions I made" with one "Keep them" action.*"Deliver all in order"/);
   });
 });

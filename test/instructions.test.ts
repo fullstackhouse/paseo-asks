@@ -40,11 +40,12 @@ describe("agent instructions", () => {
 
   it("decides reversible choices with a clear pick and lists them in one closing ask, in every variant", () => {
     for (const rules of variants) {
-      const line = rules.split("\n").find((candidate) => candidate.startsWith("- Reversible choice with a clear pick"));
+      const line = rules.split("\n").find((candidate) => candidate.startsWith("- Reversible choice with a clear pick, not one the human kept:"));
       expect(line, "the reversible-choice line").toBeDefined();
       // A review ask: a decision needs two resolves. Open from the first pick, so its id stops the nudge.
       expect(line).toContain('decide it, go on, add it to one review ask "Assumptions I made"');
-      expect(line).toContain('(then ask_update it; resolve "Keep them"; a reply overturns one)');
+      // "Keep them" closes it; a later pick must reopen it or the human never sees it.
+      expect(line).toContain('(update it, reopen if resolved; resolve "Keep them"; a reply overturns one)');
       expect(line).toContain("Ask first only with no clear pick, or for what can't be undone or leaves the repo");
     }
   });
@@ -70,7 +71,8 @@ describe("agent instructions", () => {
     for (const rules of variants) {
       // Naming the approved ask's id keeps the turn-end nudge from asking for a new one.
       expect(rules).toContain("- A tool or permission check blocks an approved step: name that ask's id in status and reply, do other work; no new ask.");
-      expect(rules).toContain("Nothing else can move: ask_update it with the exact command to run.");
+      // A body-only ask_update leaves an in-progress ask hidden: reopening shows the command.
+      expect(rules).toContain("Nothing else can move: reopen it with the exact command to run.");
     }
   });
 
