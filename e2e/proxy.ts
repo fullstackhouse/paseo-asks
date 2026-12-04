@@ -275,6 +275,8 @@ function scrubText(text: string, root: string): string {
     // `ls -l` lines: keep the type and name; owner, size and mtime differ between machines and runs.
     .replace(/^([-dl])[rwxsStT-]{9}[@+.]?\s+\d+\s+\S+\s+\S+\s+\d+\s+\w{3}\s+\d{1,2}\s+[\d:]{4,5}\s+(.*)$/gm, "$1 $2")
     .replace(/^total \d+$/gm, "total <n>")
+    // A missing path: BSD ls (macOS) says "ls: x: No such file…", GNU ls (CI) "ls: cannot access 'x': No such file…".
+    .replace(/^ls: (?:cannot access '([^'\n]+)'|([^:\n]+)): No such file or directory$/gm, "ls: $1$2: No such file or directory")
     // Node prefixes its warnings with the process id: "(node:57894) [MODULE_TYPELESS_PACKAGE_JSON] Warning: …".
     .replace(/\(node:\d+\)/g, "(node:<pid>)")
     // A mis-quoted command's error: bash 3.2 (macOS) and bash 5 (CI) word it, and exit with it, differently.
