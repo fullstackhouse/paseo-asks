@@ -95,6 +95,20 @@ describe("asks", () => {
     expect(new AskStore(dir).get(WS, "A3")).not.toHaveProperty("currentAt");
   });
 
+  it("keeps a closed ask's mark, so an undo restores it, and drops it when the ask is reopened", async () => {
+    await service.callTool(AGENT, "ask_create", { kind: "action", title: "Allow force-push", current: true });
+    await store.update(WS, "A1", { status: "done" });
+    expect(store.get(WS, "A1")!.currentAt).toBeDefined();
+    expect((await service.callTool(AGENT, "ask_list", { status: "all" })).text).toBe("A1 [done] action: Allow force-push");
+
+    await service.callTool(AGENT, "ask_update", { id: "A1", status: "open" });
+    expect(store.get(WS, "A1")).not.toHaveProperty("currentAt");
+
+    await store.update(WS, "A1", { status: "done" });
+    await service.callTool(AGENT, "ask_update", { id: "A1", status: "open", current: true });
+    expect(store.get(WS, "A1")!.currentAt).toBeDefined();
+  });
+
   it("tells change listeners about each write, after it lands, until they stop listening", async () => {
     const seen: string[][] = [];
     const stop = store.onChange((workspaceId) => seen.push([workspaceId, ...store.list(workspaceId).map((ask) => ask.status)]));

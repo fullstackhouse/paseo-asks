@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACTION_KINDS, ASK_KINDS, ASK_STATUSES, OPEN_STATUSES, prUrlOf, UNDO_ACCEPT_MS, type ActVerb, type Ask, type PrState } from "../shared/asks";
+import { ACTION_KINDS, ASK_KINDS, ASK_STATUSES, isCurrent, OPEN_STATUSES, prUrlOf, UNDO_ACCEPT_MS, type ActVerb, type Ask, type PrState } from "../shared/asks";
 import { REFRESH } from "./nudge";
 import { stuckReminder } from "../shared/prompts";
 import { isStale, needsReminder } from "./stuck";
@@ -190,7 +190,7 @@ export class AsksService {
             .filter((ask) => status === "all" || OPEN_STATUSES.includes(ask.status))
             .filter((ask) => scope === "workspace" || ask.ownerAgentId === agentId);
           // Not in `render`: chat cards read the title from the summary line of create and update results.
-          const listed = (ask: Ask) => `${summary(ask)}${ask.currentAt ? " (current)" : ""}`;
+          const listed = (ask: Ask) => `${summary(ask)}${isCurrent(ask) ? " (current)" : ""}`;
           return { text: asks.length ? asks.map(listed).join("\n") : "No asks." };
         }
         default:

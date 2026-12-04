@@ -36,9 +36,9 @@ const pr = (patch: Partial<PrState> = {}): PrState => ({
 describe("askDetail", () => {
   it("names the kind and counts a decision's options", () => {
     const resolve = (id: string) => ({ id, label: id, kind: "resolve" as const });
-    expect(askDetail({ kind: "decision", actions: [resolve("a"), resolve("b")] })).toBe("Decision · 2 options");
-    expect(askDetail({ kind: "decision", actions: [resolve("a")] })).toBe("Decision · 1 option");
-    expect(askDetail({ kind: "followup", actions: [{ id: "s", label: "Do it", kind: "send" }] })).toBe("Follow-up");
+    expect(askDetail({ status: "open", kind: "decision", actions: [resolve("a"), resolve("b")] })).toBe("Decision · 2 options");
+    expect(askDetail({ status: "open", kind: "decision", actions: [resolve("a")] })).toBe("Decision · 1 option");
+    expect(askDetail({ status: "open", kind: "followup", actions: [{ id: "s", label: "Do it", kind: "send" }] })).toBe("Follow-up");
   });
 
   it("names a PR by number and flags an archived owner", () => {
@@ -52,8 +52,8 @@ describe("askDetail", () => {
       mergeable: "MERGEABLE",
       fetchedAt: "2026-11-09T00:00:00Z",
     };
-    expect(askDetail({ kind: "pr", actions: [], pr })).toBe("PR #30");
-    expect(askDetail({ kind: "pr", actions: [], orphaned: true })).toBe("PR · agent archived");
+    expect(askDetail({ status: "open", kind: "pr", actions: [], pr })).toBe("PR #30");
+    expect(askDetail({ status: "open", kind: "pr", actions: [], orphaned: true })).toBe("PR · agent archived");
   });
 });
 
@@ -106,6 +106,20 @@ describe("workspaceAsks", () => {
         { id: "A1", detail: "Follow-up" },
       ],
     });
+  });
+
+  it("stops counting an ask as current once its owner is archived", () => {
+    const result = workspaceAsks(
+      [
+        ask("A1", "w1", "open", "2026-11-11T10:00:00Z"),
+        ask("A2", "w1", "open", "2026-11-11T11:00:00Z", { orphaned: true, currentAt: "2026-11-11T12:00:00Z" }),
+      ],
+      new Set(),
+    );
+    expect(result.get("w1")?.entries.map(({ id, detail }) => ({ id, detail }))).toEqual([
+      { id: "A1", detail: "Question" },
+      { id: "A2", detail: "Question · agent archived" },
+    ]);
   });
 
   it("names the ask's owner on its entry, also where the ask is shown outside its own workspace", () => {

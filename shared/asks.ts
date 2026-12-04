@@ -190,17 +190,25 @@ export function oldestFirst(a: Pick<Ask, "createdAt">, b: Pick<Ask, "createdAt">
 }
 
 /**
+ * Its owner works on it now: marked current, still open, and the owner not archived. A closed ask keeps its mark so
+ * undoing the answer brings it back as it was.
+ */
+export function isCurrent(ask: Pick<Ask, "currentAt" | "orphaned" | "status">): boolean {
+  return Boolean(ask.currentAt && !ask.orphaned && OPEN_STATUSES.includes(ask.status));
+}
+
+/**
  * Needs you order. First the asks their owners marked current (the step they work on now), the latest mark on top. Then
  * the rest, oldest first, as a queue: updates don't move an ask. Follow-ups, work for later, go last unless current.
  */
 export function attentionOrder(
-  a: Pick<Ask, "createdAt" | "currentAt" | "kind">,
-  b: Pick<Ask, "createdAt" | "currentAt" | "kind">,
+  a: Pick<Ask, "createdAt" | "currentAt" | "orphaned" | "status" | "kind">,
+  b: Pick<Ask, "createdAt" | "currentAt" | "orphaned" | "status" | "kind">,
 ): number {
-  const tier = (ask: Pick<Ask, "currentAt" | "kind">) => (ask.currentAt ? 0 : ask.kind === "followup" ? 2 : 1);
+  const tier = (ask: typeof a) => (isCurrent(ask) ? 0 : ask.kind === "followup" ? 2 : 1);
   const byTier = tier(a) - tier(b);
   if (byTier !== 0) return byTier;
-  if (a.currentAt && b.currentAt) return b.currentAt.localeCompare(a.currentAt) || oldestFirst(a, b);
+  if (isCurrent(a) && isCurrent(b)) return b.currentAt!.localeCompare(a.currentAt!) || oldestFirst(a, b);
   return oldestFirst(a, b);
 }
 
@@ -298,10 +306,10 @@ const KIND_LABELS: Record<Ask["kind"], string> = {
 };
 
 /** A short facts line for an ask, e.g. "Decision · 2 options", "PR #30", or "Now · Action" for its owner's current ask. */
-export function askDetail(ask: Pick<Ask, "kind" | "actions" | "pr" | "orphaned" | "currentAt">): string {
+export function askDetail(ask: Pick<Ask, "kind" | "actions" | "pr" | "orphaned" | "currentAt" | "status">): string {
   const options = ask.actions.filter((action) => action.kind === "resolve").length;
   const parts = [
-    ask.currentAt ? "Now" : "",
+    isCurrent(ask) ? "Now" : "",
     ask.kind === "pr" && ask.pr ? `PR #${ask.pr.number}` : KIND_LABELS[ask.kind],
     ask.kind === "decision" && options > 0 ? `${options} option${options === 1 ? "" : "s"}` : "",
     ask.orphaned ? "agent archived" : "",

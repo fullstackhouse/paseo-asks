@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Action, Ask } from "../shared/asks";
+import { OPEN_STATUSES, type Action, type Ask } from "../shared/asks";
 
 interface WorkspaceFile {
   nextId: number;
@@ -75,7 +75,8 @@ export class AskStore {
    * `touch: false` for bookkeeping (a PR snapshot) that should not count as the ask changing. `waitingOn` and `takenAt`
    * describe an ask in progress, so every way out of in progress clears them, and every way in stamps `takenAt`.
    * A change that counts (`touch`) ends the chance to undo the human's last act, unless it records that act.
-   * Setting `currentAt` clears it on the owner's other asks, which doesn't count as changing them.
+   * Setting `currentAt` clears it on the owner's other asks, which doesn't count as changing them. Reopening a closed
+   * ask clears its old mark: the agent has moved on since. Closing keeps it, so undoing the answer restores it.
    */
   update(workspaceId: string, id: string, patch: AskPatch, { touch = true } = {}): Promise<Ask> {
     return this.mutate(workspaceId, (file) => {
@@ -93,6 +94,8 @@ export class AskStore {
         delete next.waitingOn;
         delete next.takenAt;
       } else if (current.status !== "in_progress") next.takenAt = this.now().toISOString();
+      const reopened = !OPEN_STATUSES.includes(current.status) && OPEN_STATUSES.includes(next.status);
+      if (reopened && !patch.currentAt) delete next.currentAt;
       file.asks[index] = next;
       if (patch.currentAt) clearOtherCurrent(file, next);
       return next;
