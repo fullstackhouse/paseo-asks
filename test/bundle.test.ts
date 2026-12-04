@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bundleReason } from "../server/bundle";
+import { bundleReason, checkNotBundled } from "../server/bundle";
 
 // Real asks from the asks data (titles and labels, details paraphrased). Bundles put several questions behind one
 // "accept all" button; the singles must keep passing, including bodies that list questions meant for someone else.
@@ -28,7 +28,15 @@ const SINGLES: [string, string[]][] = [
   ["Review the time & attendance spec", ["Approve", "Uwagi w czacie"]],
   // The closing assumptions ask and a stack's single delivery ask are one item each (shared/instructions.ts).
   ["Assumptions I made: overturn any?", ["Keep them"]],
-  ["Deliver PRs #41–#46 in order", ["Deliver all six in order", "Only #41 for now"]],
+  ["Assumptions I made", ["Keep them"]],
+  ["Deliver PRs #41–#46 in order", ["Deliver all in order"]],
+];
+
+// Wordings the instructions steer away from: refused, and the refusal names the one-ask shape for each.
+const STEERED: [string, string[]][] = [
+  ["Keep the 4 decisions I made?", ["Keep them"]],
+  ["Assumptions I made", ["Accept all assumptions"]],
+  ["Ship the stack", ["Approve all in order"]],
 ];
 
 describe("bundleReason", () => {
@@ -37,5 +45,8 @@ describe("bundleReason", () => {
   });
   it.each(SINGLES)("passes %s", (title, labels) => {
     expect(bundleReason(title, labels)).toBeNull();
+  });
+  it.each(STEERED)("refuses %s and names the one-ask shape", (title, labels) => {
+    expect(() => checkNotBundled(title, labels)).toThrow(/one ask "Assumptions I made" with one "Keep them" action.*"Deliver all in order"/);
   });
 });

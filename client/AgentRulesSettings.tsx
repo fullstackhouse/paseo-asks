@@ -13,7 +13,7 @@ export function AgentRulesSettings() {
       <SettingsCard>
         <SettingsSelect
           label="How often agents ask"
-          hint="Fewer: agents decide reversible choices themselves and mention optional work in their reply. More: they also ask about small choices."
+          hint="Fewer: agents ask only when blocked or a choice is costly, and mention optional work in their reply. More: they also ask when unsure, even about small choices."
           value={values.frequency}
           options={FREQUENCY_OPTIONS}
           disabled={settings.saving}
