@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   askKey,
   deckCards,
+  keepCurrent,
   markPutOff,
   putOffCount,
   queueOrder,
@@ -99,6 +100,15 @@ describe("ask deck", () => {
     expect(ids(withHeld([queue[0], queue[1]], [...queue.slice(0, 2), ask("A3", { status: "done" })], askKey(talking)))).toEqual(["A1", "A2"]);
     expect(ids(withHeld(queue, queue, askKey(queue[2])))).toEqual(["A3", "A1", "A2"]);
     expect(ids(withHeld(queue, queue, null))).toEqual(["A1", "A2", "A3"]);
+  });
+
+  it("keeps the card you're reading on top when an older ask arrives", () => {
+    const older = ask("A0", { createdAt: "2026-11-08T00:00:00Z" });
+    expect(ids(keepCurrent([older, ...queue], askKey(queue[0])))).toEqual(["A1", "A0", "A2", "A3"]);
+    expect(ids(keepCurrent(queue, askKey(queue[1])))).toEqual(["A2", "A1", "A3"]);
+    // Gone from the deck: the queue's order again.
+    expect(ids(keepCurrent([older, queue[1]], askKey(queue[0])))).toEqual(["A0", "A2"]);
+    expect(ids(keepCurrent(queue, null))).toEqual(["A1", "A2", "A3"]);
   });
 
   it("reads a card again when its words or buttons change, not when only its status does", () => {

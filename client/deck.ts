@@ -98,6 +98,16 @@ export function withHeld(deck: readonly Ask[], all: readonly Ask[], held: string
   return [ask, ...deck.filter((candidate) => askKey(candidate) !== held)];
 }
 
+/**
+ * The deck with the card you're reading kept on top: an ask that arrives or moves ahead while you read goes under it.
+ * Once that card leaves the deck (answered, put off, closed), the queue's order takes over again.
+ */
+export function keepCurrent(deck: readonly Ask[], current: string | null): Ask[] {
+  const ask = current ? deck.find((candidate) => askKey(candidate) === current) : undefined;
+  if (!ask) return [...deck];
+  return [ask, ...deck.filter((candidate) => candidate !== ask)];
+}
+
 /** What a read aloud is keyed on: a card is read again only when the words or buttons change, not its status. */
 export function readKey(ask: Pick<Ask, "workspaceId" | "id" | "title" | "body" | "actions">): string {
   return JSON.stringify([askKey(ask), ask.title, ask.body ?? "", ask.actions.map((action) => action.label)]);
