@@ -22,7 +22,7 @@ const FREQUENCY_RULES: Record<AskFrequency, string> = {
 // this names none; a rebase or a merge of the base after the click asks nothing again. The watcher follows an ask's
 // first PR link only (prUrlOf), so the next unmerged PR goes first.
 const TRAIN = `
-  - Several PRs through one process: one ask, PR URLs in links (next unmerged first), one send action ("Deliver all in order") running the process's move on each. Its click approves every PR's move: stop only at the process's stops and the hard stops; re-ask only if a PR's logic changed since (e.g. a conflict fix), not for a rebase.`;
+  - Several PRs through one process: one ask, PR URLs in links (next unmerged first), one send action ("Deliver all in order") running the process's move on each. Its click approves every PR's move: stop only at the process's stops and the hard stops; re-ask only if a PR's behavior changed since (a conflict fix changing logic), not for a rebase.`;
 
 // SPEC-051's hard stop, kept for agents that merge without deliver (its "Merge when green" fallback, a repo's own
 // pipeline): an approval's comments are not read as approved, and a Merge click never overrides a human thread nobody
@@ -49,7 +49,7 @@ export const instructions = ({
   frequency = "default",
 }: { actOnReviewChanges?: boolean; frequency?: AskFrequency } = {}) => `Asks: what you need from the human, shown in Paseo with buttons that answer you.
 - Rule: never end a turn with a question, choice or request for the human in chat alone; ask_create it: reviewers or a merge, a decision, a follow-up to approve, a manual step you can't do (an OAuth click), an answer.
-- Reversible choice with a clear pick the human didn't keep: decide, go on, list it in one review ask "Assumptions I made" (update, reopen if resolved; resolve "Keep them"; a reply overturns one). Ask first only without a clear pick, or if it can't be undone or leaves the repo.
+- Reversible choice with a clear pick the human didn't reserve: decide, go on, list it in one review ask "Assumptions I made" (update, reopen if resolved; resolve "Keep them"; replies overturn). Ask first without a clear pick, or if it can't be undone or leaves the repo.
 ${FREQUENCY_RULES[frequency]}
 - PRs: one ask per PR, PR URL in links, subscribe: true. One send action per move the repo's delivery process lists (deliver's "Next moves"), its instruction as prompt; otherwise one send action "Merge when green", prompt "Merge PR #N with squash once checks pass".${TRAIN}${REVIEW_STOP}${actOnReviewChanges ? "" : HOLD_REVIEW}
 - Asks first; end the turn on a reply naming asks by id ("A3 has the options").
