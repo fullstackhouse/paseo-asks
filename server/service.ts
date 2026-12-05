@@ -136,8 +136,7 @@ export class AsksService {
           this.checkStillWaiting(ask, agentId);
           checkActions(patch.actions ?? []);
           if (patch.title !== undefined || patch.actions) {
-            const labels = (patch.actions ?? ask.actions).map((action) => action.label);
-            checkNotBundled(patch.title ?? ask.title, labels);
+            checkNotBundled(patch.title ?? ask.title, (patch.actions ?? ask.actions).map((action) => action.label));
           }
           // Fresh options hand the ask back to the human: the UI shows buttons only on open asks, so actions on an
           // in-progress ask can't be clicked. Applies even when the agent asks for in_progress explicitly. Except while
@@ -433,8 +432,7 @@ export class AsksService {
     parentWorkspaceId: string | null,
   ): Promise<Ask> {
     checkActions(input.actions);
-    const labels = input.actions.map((action) => action.label);
-    checkNotBundled(input.title, labels);
+    checkNotBundled(input.title, input.actions.map((action) => action.label));
     if (input.kind === "decision" && input.actions.filter((action) => action.kind === "resolve").length < 2) {
       throw new Error('A decision needs at least two "resolve" actions, one per option');
     }
