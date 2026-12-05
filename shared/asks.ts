@@ -92,6 +92,11 @@ export const AskSchema = z.object({
   remindedAt: z.string().optional(),
   /** When the human put it off on the cards (swipe left, Later): the cards leave it out, the list keeps it at the back. */
   putOffAt: z.string().optional(),
+  /**
+   * When its owner marked it as about the step it works on now. At most one per owner: marking another clears this.
+   * Open asks marked current lead the queue.
+   */
+  currentAt: z.string().optional(),
   /** In progress only: what the owner says the ask waits on ("CI on #12", "next release"). Cleared when it leaves in progress. */
   waitingOn: z.string().optional(),
   /** In progress only: when it last went in progress. Cleared when it leaves in progress. */
@@ -185,6 +190,29 @@ export function oldestFirst(a: Pick<Ask, "createdAt">, b: Pick<Ask, "createdAt">
   return a.createdAt.localeCompare(b.createdAt);
 }
 
+/**
+ * Its owner works on it now: marked current, still open, and the owner not archived. A closed ask keeps its mark so
+ * undoing the answer brings it back as it was.
+ */
+export function isCurrent(ask: Pick<Ask, "currentAt" | "orphaned" | "status">): boolean {
+  return Boolean(ask.currentAt && !ask.orphaned && OPEN_STATUSES.includes(ask.status));
+}
+
+/**
+ * Needs you order. First the asks their owners marked current (the step they work on now), the latest mark on top. Then
+ * the rest, oldest first, as a queue: updates don't move an ask. Follow-ups, work for later, go last unless current.
+ */
+export function attentionOrder(
+  a: Pick<Ask, "createdAt" | "currentAt" | "orphaned" | "status" | "kind">,
+  b: Pick<Ask, "createdAt" | "currentAt" | "orphaned" | "status" | "kind">,
+): number {
+  const tier = (ask: typeof a) => (isCurrent(ask) ? 0 : ask.kind === "followup" ? 2 : 1);
+  const byTier = tier(a) - tier(b);
+  if (byTier !== 0) return byTier;
+  if (isCurrent(a) && isCurrent(b)) return b.currentAt!.localeCompare(a.currentAt!) || oldestFirst(a, b);
+  return oldestFirst(a, b);
+}
+
 /** One waiting ask as the host's Overview lists it. Mirrors the host's `PluginWorkspaceSummaryEntry`. */
 export interface AskEntry {
   id: string;
@@ -217,7 +245,7 @@ export interface InProgressEntry {
 }
 
 /**
- * A workspace's asks as the host summary shows them: what waits on you, oldest first, as the Asks panel orders them,
+ * A workspace's asks as the host summary shows them: what waits on you, in `attentionOrder` as the Asks panel orders them,
  * and what its agents hold in progress, least recently changed first.
  */
 export interface WorkspaceAsks {
@@ -278,10 +306,11 @@ const KIND_LABELS: Record<Ask["kind"], string> = {
   question: "Question",
 };
 
-/** A short facts line for an ask, e.g. "Decision · 2 options" or "PR #30". */
-export function askDetail(ask: Pick<Ask, "kind" | "actions" | "pr" | "orphaned">): string {
+/** A short facts line for an ask, e.g. "Decision · 2 options", "PR #30", or "Now · Action" for its owner's current ask. */
+export function askDetail(ask: Pick<Ask, "kind" | "actions" | "pr" | "orphaned" | "currentAt" | "status">): string {
   const options = ask.actions.filter((action) => action.kind === "resolve").length;
   const parts = [
+    isCurrent(ask) ? "Now" : "",
     ask.kind === "pr" && ask.pr ? `PR #${ask.pr.number}` : KIND_LABELS[ask.kind],
     ask.kind === "decision" && options > 0 ? `${options} option${options === 1 ? "" : "s"}` : "",
     ask.orphaned ? "agent archived" : "",
@@ -312,10 +341,13 @@ export function workspaceAsks(
     | "ownerAgentId"
     | "waitingOn"
     | "subscribe"
+    | "currentAt"
   >[],
   snoozed: ReadonlySet<string>,
 ): Map<string, WorkspaceAsks> {
   const result = new Map<string, WorkspaceAsks>();
+  const waiting = new Map<string, (typeof asks)[number][]>();
+  // Oldest first, so the last waiting ask seen is the newest (`newestId`).
   for (const ask of [...asks].sort(oldestFirst)) {
     for (const workspaceId of workspacesOf(ask)) {
       let workspace = result.get(workspaceId);
@@ -325,10 +357,17 @@ export function workspaceAsks(
       if (!awaitsYou(ask) || snoozed.has(workspaceId) || snoozed.has(ask.workspaceId)) continue;
       workspace.count++;
       workspace.newestId = ask.id;
-      workspace.entries.push({ id: ask.id, title: ask.title, detail: askDetail(ask), agentId: ask.ownerAgentId });
+      const list = waiting.get(workspaceId) ?? [];
+      list.push(ask);
+      waiting.set(workspaceId, list);
     }
   }
-  for (const workspace of result.values()) workspace.inProgress.sort((a, b) => a.updatedAt - b.updatedAt);
+  for (const [workspaceId, workspace] of result) {
+    workspace.entries = (waiting.get(workspaceId) ?? [])
+      .sort(attentionOrder)
+      .map((ask) => ({ id: ask.id, title: ask.title, detail: askDetail(ask), agentId: ask.ownerAgentId }));
+    workspace.inProgress.sort((a, b) => a.updatedAt - b.updatedAt);
+  }
   return result;
 }
 

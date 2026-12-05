@@ -1,18 +1,18 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Action, Ask } from "../shared/asks";
+import { OPEN_STATUSES, type Action, type Ask } from "../shared/asks";
 
 interface WorkspaceFile {
   nextId: number;
   asks: Ask[];
 }
 
-export type NewAsk = Pick<Ask, "workspaceId" | "parentWorkspaceId" | "ownerAgentId" | "kind" | "title" | "body" | "links" | "subscribe" | "heldReview" | "lastCall"> & {
+export type NewAsk = Pick<Ask, "workspaceId" | "parentWorkspaceId" | "ownerAgentId" | "kind" | "title" | "body" | "links" | "subscribe" | "heldReview" | "lastCall" | "currentAt"> & {
   actions: Omit<Action, "id">[];
 };
 
 export type AskPatch = Partial<
-  Pick<Ask, "title" | "body" | "links" | "status" | "outcome" | "orphaned" | "ownerAgentId" | "subscribe" | "pr" | "watchedPr" | "pendingClose" | "discussionAgentId" | "discussionWorkspaceId" | "remindedAt" | "lastCall" | "waitingOn" | "undo" | "putOffAt">
+  Pick<Ask, "title" | "body" | "links" | "status" | "outcome" | "orphaned" | "ownerAgentId" | "subscribe" | "pr" | "watchedPr" | "pendingClose" | "discussionAgentId" | "discussionWorkspaceId" | "remindedAt" | "lastCall" | "waitingOn" | "undo" | "putOffAt" | "currentAt">
 > & {
   actions?: Omit<Action, "id">[];
 };
@@ -52,6 +52,7 @@ export class AskStore {
         updatedAt: at,
       };
       file.asks.push(ask);
+      if (ask.currentAt) clearOtherCurrent(file, ask);
       return ask;
     });
   }
@@ -74,6 +75,8 @@ export class AskStore {
    * `touch: false` for bookkeeping (a PR snapshot) that should not count as the ask changing. `waitingOn` and `takenAt`
    * describe an ask in progress, so every way out of in progress clears them, and every way in stamps `takenAt`.
    * A change that counts (`touch`) ends the chance to undo the human's last act, unless it records that act.
+   * Setting `currentAt` clears it on the owner's other asks, which doesn't count as changing them. Reopening a closed
+   * ask clears its old mark: the agent has moved on since. Closing keeps it, so undoing the answer restores it.
    */
   update(workspaceId: string, id: string, patch: AskPatch, { touch = true } = {}): Promise<Ask> {
     return this.mutate(workspaceId, (file) => {
@@ -91,7 +94,10 @@ export class AskStore {
         delete next.waitingOn;
         delete next.takenAt;
       } else if (current.status !== "in_progress") next.takenAt = this.now().toISOString();
+      const reopened = !OPEN_STATUSES.includes(current.status) && OPEN_STATUSES.includes(next.status);
+      if (reopened && !patch.currentAt) delete next.currentAt;
       file.asks[index] = next;
+      if (patch.currentAt) clearOtherCurrent(file, next);
       return next;
     });
   }
@@ -159,4 +165,13 @@ export class AskStore {
 
 function withIds(actions: Omit<Action, "id">[]): Action[] {
   return actions.map((action, index) => ({ ...action, id: `a${index + 1}` }));
+}
+
+/** One current ask per owner: marking `ask` unmarks the owner's others, without touching them otherwise. */
+function clearOtherCurrent(file: WorkspaceFile, ask: Ask): void {
+  for (const [index, other] of file.asks.entries()) {
+    if (other.id === ask.id || other.ownerAgentId !== ask.ownerAgentId || !other.currentAt) continue;
+    const { currentAt: _, ...rest } = other;
+    file.asks[index] = rest;
+  }
 }
