@@ -4,7 +4,6 @@ import { REFRESH } from "./nudge";
 import { stuckReminder } from "../shared/prompts";
 import { isStale, needsReminder } from "./stuck";
 import { checkNotBundled } from "./bundle";
-import { checkReadable } from "./readable";
 import { isPrMove, reviewButtonsProblem, reviewButtonsRefusal, type PrReviewOf } from "./review-buttons";
 import { callKey } from "../shared/timeline";
 import { imagesText, type AskImage } from "../shared/images";
@@ -139,7 +138,6 @@ export class AsksService {
           if (patch.title !== undefined || patch.actions) {
             const labels = (patch.actions ?? ask.actions).map((action) => action.label);
             checkNotBundled(patch.title ?? ask.title, labels);
-            checkReadable(patch.title ?? ask.title, labels);
           }
           // Fresh options hand the ask back to the human: the UI shows buttons only on open asks, so actions on an
           // in-progress ask can't be clicked. Applies even when the agent asks for in_progress explicitly. Except while
@@ -437,7 +435,6 @@ export class AsksService {
     checkActions(input.actions);
     const labels = input.actions.map((action) => action.label);
     checkNotBundled(input.title, labels);
-    checkReadable(input.title, labels);
     if (input.kind === "decision" && input.actions.filter((action) => action.kind === "resolve").length < 2) {
       throw new Error('A decision needs at least two "resolve" actions, one per option');
     }
