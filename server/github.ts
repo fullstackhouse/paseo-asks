@@ -72,9 +72,9 @@ export function describePrChange(
 }
 
 // `watched` mirrors `describeUpdate` in fullstackhouse/paseo's change-request-watches. It reports no reopening, preview
-// or review decision. A new review shows up there without its verdict: enough for requested changes, which the agent
-// reads anyway, but not for an approval, whose reminder to read its comments would be lost. "Review required" comes
-// from a push that dismissed an approval, not from a review.
+// or review decision. A new review shows up there without its verdict, so no review decision counts as watched: an
+// approval would lose its reminder to read the comments, and requested changes the rule for working them. "Review
+// required" comes from a push that dismissed an approval, not from a review.
 function prChanges(before: PrState, after: PrState, review: boolean): PrChange[] {
   const changes: PrChange[] = [];
   if (before.state !== after.state) {
@@ -101,7 +101,6 @@ function prChanges(before: PrState, after: PrState, review: boolean): PrChange[]
         : requested
           ? `${decision} (a comment that needs the human's call gets its own decision ask with its impact; fix the rest)`
           : decision,
-      watched: requested,
     });
   }
   return changes;

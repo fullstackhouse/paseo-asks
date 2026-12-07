@@ -142,14 +142,22 @@ describe("an agent that also watches its ask's PR", () => {
     }
   };
 
-  it("hears about checks and requested changes from the watch alone", async () => {
+  it("hears about checks from the watch alone", async () => {
     startWatch();
     await change({ checks: "failing", failedCheck: true });
     await change({ checks: "passing" });
-    await change({ checks: "passing", reviewDecision: "CHANGES_REQUESTED" });
 
     expect(sent).toEqual([]);
-    expect(store.get(WS, "A1")?.pr).toMatchObject({ checks: "passing", reviewDecision: "CHANGES_REQUESTED" });
+    expect(store.get(WS, "A1")?.pr).toMatchObject({ checks: "passing" });
+  });
+
+  it("still hears requested changes, with how to work them, while it watches", async () => {
+    startWatch();
+    await change({ reviewDecision: "CHANGES_REQUESTED" });
+
+    expect(sent).toEqual([
+      "[asks] A1 (Merge PR #30) PR #30 review: changes requested (a comment that needs the human's call gets its own decision ask with its impact; fix the rest).",
+    ]);
   });
 
   it("still hears what the watch leaves out", async () => {
