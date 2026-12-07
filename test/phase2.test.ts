@@ -14,6 +14,7 @@ import { latestReply } from "../server/last-output";
 import { Outbox, type Courier } from "../server/outbox";
 import { AsksService, instructions } from "../server/service";
 import { ASK_FREQUENCIES, INSTRUCTIONS_LIMIT } from "../shared/instructions";
+import { REVIEW_TRIAGE } from "../shared/prompts";
 import { AskStore } from "../server/store";
 import { PrWatcher } from "../server/watcher";
 
@@ -562,9 +563,8 @@ describe("phase 2", () => {
 
     await service.act({ workspaceId: WS, id: raised[0]!.id, verb: "action", actionId: raised[0]!.actions[0]!.id });
     await outbox.flush();
-    expect(sent.at(-1)).toContain(
-      "Address the review comments on PR #30 (https://github.com/o/r/pull/30), or report what you won't change, and push; then ask_update A1 with a send action that re-requests the review, not a Merge action",
-    );
+    expect(sent.at(-1)).toContain(`Address the review comments on PR #30 (https://github.com/o/r/pull/30). ${REVIEW_TRIAGE}`);
+    expect(sent.at(-1)).toContain("once no decision ask on it is open, ask_update A1 with a send action that re-requests the review, not a Merge action");
   });
 
   it("raises a fresh review ask when the open one belongs to a gone owner", async () => {
@@ -741,7 +741,9 @@ describe("phase 2", () => {
     next = pr({ reviewDecision: "CHANGES_REQUESTED" });
     await watcher.refresh();
     await outbox.flush();
-    expect(sent).toEqual(["[asks] A1 (Merge PR #30) PR #30 review: changes requested."]);
+    expect(sent).toEqual([
+      "[asks] A1 (Merge PR #30) PR #30 review: changes requested (a comment that needs the human's call gets its own decision ask with its impact; fix the rest).",
+    ]);
     expect(store.list(WS)).toHaveLength(1);
   });
 

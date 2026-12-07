@@ -72,9 +72,9 @@ export function describePrChange(
 }
 
 // `watched` mirrors `describeUpdate` in fullstackhouse/paseo's change-request-watches. It reports no reopening, preview
-// or review decision. A new review shows up there without its verdict: enough for requested changes, which the agent
-// reads anyway, but not for an approval, whose reminder to read its comments would be lost. "Review required" comes
-// from a push that dismissed an approval, not from a review.
+// or review decision. A new review shows up there without its verdict, so no review decision counts as watched: an
+// approval would lose its reminder to read the comments, and requested changes the rule for working them. "Review
+// required" comes from a push that dismissed an approval, not from a review.
 function prChanges(before: PrState, after: PrState, review: boolean): PrChange[] {
   const changes: PrChange[] = [];
   if (before.state !== after.state) {
@@ -93,9 +93,14 @@ function prChanges(before: PrState, after: PrState, review: boolean): PrChange[]
     const decision = `review: ${after.reviewDecision.toLowerCase().replace(/_/g, " ")}`;
     // An approval often carries comments; agents told only "approved" offered Merge without reading them.
     const unread = after.reviewDecision === "APPROVED" && after.state === "OPEN";
+    // Told only "changes requested", agents settled the reviewer's design and scope calls themselves.
+    const requested = after.reviewDecision === "CHANGES_REQUESTED";
     changes.push({
-      text: unread ? `${decision} (read the review body and comments before offering Merge)` : decision,
-      watched: after.reviewDecision === "CHANGES_REQUESTED",
+      text: unread
+        ? `${decision} (read the review body and comments before offering Merge)`
+        : requested
+          ? `${decision} (a comment that needs the human's call gets its own decision ask with its impact; fix the rest)`
+          : decision,
     });
   }
   return changes;
