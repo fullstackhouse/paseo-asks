@@ -93,9 +93,15 @@ function prChanges(before: PrState, after: PrState, review: boolean): PrChange[]
     const decision = `review: ${after.reviewDecision.toLowerCase().replace(/_/g, " ")}`;
     // An approval often carries comments; agents told only "approved" offered Merge without reading them.
     const unread = after.reviewDecision === "APPROVED" && after.state === "OPEN";
+    // Told only "changes requested", agents settled the reviewer's design and scope calls themselves.
+    const requested = after.reviewDecision === "CHANGES_REQUESTED";
     changes.push({
-      text: unread ? `${decision} (read the review body and comments before offering Merge)` : decision,
-      watched: after.reviewDecision === "CHANGES_REQUESTED",
+      text: unread
+        ? `${decision} (read the review body and comments before offering Merge)`
+        : requested
+          ? `${decision} (a comment that needs the human's call gets its own decision ask with its impact; fix the rest)`
+          : decision,
+      watched: requested,
     });
   }
   return changes;

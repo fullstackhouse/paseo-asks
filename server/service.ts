@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ACTION_KINDS, ASK_KINDS, ASK_STATUSES, OPEN_STATUSES, prUrlOf, UNDO_ACCEPT_MS, type ActVerb, type Ask, type PrState } from "../shared/asks";
 import { REFRESH } from "./nudge";
-import { stuckReminder } from "../shared/prompts";
+import { addressReviewPrompt, stuckReminder } from "../shared/prompts";
 import { isStale, needsReminder } from "./stuck";
 import { checkNotBundled } from "./bundle";
 import { isPrMove, reviewButtonsProblem, reviewButtonsRefusal, type PrReviewOf } from "./review-buttons";
@@ -411,14 +411,14 @@ export class AsksService {
       ownerAgentId: prAsk.ownerAgentId,
       kind: "followup",
       title,
-      body: `A reviewer requested changes on PR #${pr.number}. The agent has not been told: it starts on them when you press **Address review comments**.`,
+      body: `A reviewer requested changes on PR #${pr.number}. The agent has not been told: it starts on them when you press **Address review comments**, and asks you separately about any comment that needs your call.`,
       links: [{ label: `PR #${pr.number}`, url: pr.url }],
       actions: [
         {
           label: "Address review comments",
           kind: "send",
           // The held-review rule in the instructions leaves the follow-through to this prompt, to fit Claude Code's cut.
-          prompt: `Address the review comments on PR #${pr.number} (${pr.url}), or report what you won't change, and push; then ask_update ${prAsk.id} with a send action that re-requests the review, not a Merge action`,
+          prompt: addressReviewPrompt(pr, prAsk.id),
         },
       ],
     });

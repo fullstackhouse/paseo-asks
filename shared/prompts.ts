@@ -56,3 +56,15 @@ export function parseStuckReminder(text: string): { id: string; title: string }[
     return m ? [{ id: m[1], title: m[2] }] : [];
   });
 }
+
+/**
+ * How to work requested changes: agents told only "address the review comments" settled design and scope calls
+ * themselves and pushed them, so the human learned of the choice only from the diff. A comment that needs the human
+ * gets its own decision ask instead, and its thread stays open for the reply the human picks.
+ */
+export const REVIEW_TRIAGE =
+  "Read every comment first. Fix the ones with one clear fix. A comment that needs the human's call (design, scope, product behaviour, a trade-off, more than one defensible fix, or one you'd push back on) gets its own decision ask, one per comment: what the reviewer asked, the impact of each option, your pick; don't change its code and leave its thread open until the human answers.";
+
+/** Sent when the human presses Address review comments on a held review. */
+export const addressReviewPrompt = (pr: { number: number; url: string }, prAskId: string) =>
+  `Address the review comments on PR #${pr.number} (${pr.url}). ${REVIEW_TRIAGE} Push the fixes; once no decision ask on it is open, ask_update ${prAskId} with a send action that re-requests the review, not a Merge action`;
