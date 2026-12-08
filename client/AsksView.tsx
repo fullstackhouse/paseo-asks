@@ -46,6 +46,7 @@ import { hostOf, snoozeKey } from "./hosted";
 import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
 import { afterAnswer, useScreenAsks } from "./screen-asks";
 import { useUndoToast } from "./undo";
+import { CategoryPicker } from "./CategoryPicker";
 import { imageUri, PasteTextInput, useOptionalImagePicker } from "./images";
 import { addImages, skippedText, type AskImage } from "../shared/images";
 
@@ -147,7 +148,7 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
               accessibilityRole="button"
               accessibilityLabel="Go through them one card at a time"
               onPress={onShowCards}
-              style={({ pressed }) => [styles.filter, styles.cardsToggle, pressed && styles.queuePressed]}
+              style={({ pressed }) => [styles.filter, pressed && styles.queuePressed]}
             >
               <Icon name="Layers" size={16} color={theme.colors.foregroundMuted} />
               <Text style={styles.filterText}>Cards</Text>
@@ -187,7 +188,7 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
   );
 }
 
-/** The Needs you / In progress / Other switch with each view's count; `children` sit at its end. */
+/** The Needs you / In progress / Other switch with each view's count; the category picker and `children` sit at its end. */
 export function QueueFilters(props: {
   styles: Styles;
   queue: Record<QueueFilter, readonly Ask[]>;
@@ -211,7 +212,10 @@ export function QueueFilters(props: {
           <Text style={[styles.filterCount, filter === item.id && styles.filterTextSelected]}>{queue[item.id].length}</Text>
         </Pressable>
       ))}
-      {props.children}
+      <View style={styles.filtersEnd}>
+        <CategoryPicker />
+        {props.children}
+      </View>
     </View>
   );
 }
@@ -1456,7 +1460,7 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
       minHeight: compact ? 44 : 36,
       borderRadius: 6,
     },
-    cardsToggle: { marginLeft: "auto" as const },
+    filtersEnd: { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, marginLeft: "auto" as const },
     filterSelected: { backgroundColor: colors.surface2 },
     filterText: { color: colors.foregroundMuted, fontSize: 14 },
     filterTextSelected: { color: colors.foreground },

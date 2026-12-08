@@ -3,7 +3,16 @@ import type { ComponentType } from "react";
 import { Pressable, Text, View } from "react-native";
 
 export type MenuEntry =
-  | { id: string; label: string; icon?: string; destructive?: boolean; disabled?: boolean; onSelect(): void }
+  | {
+      id: string;
+      label: string;
+      icon?: string;
+      destructive?: boolean;
+      disabled?: boolean;
+      /** The current choice; the host draws its check after the label. Older hosts ignore it. */
+      selected?: boolean;
+      onSelect(): void;
+    }
   | { id: string; separator: true };
 
 interface MenuProps {
@@ -17,7 +26,7 @@ interface MenuProps {
 // COMPAT(hostMenu): FSH hosts from fullstackhouse/paseo `feat/plugin-ui-menu` export `Menu` (the host's
 // popover / bottom-sheet engine); typed locally until the npm SDK has it. Older hosts get the items as
 // quiet text buttons, so every answer stays reachable. Remove the fallback after 2027-03-01.
-const HostMenu = (hostUi as { Menu?: ComponentType<MenuProps> }).Menu;
+export const HostMenu = (hostUi as { Menu?: ComponentType<MenuProps> }).Menu;
 
 export interface MoreMenuStyles {
   fallback: object;

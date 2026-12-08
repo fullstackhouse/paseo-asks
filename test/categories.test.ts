@@ -1,0 +1,108 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Ask } from "../shared/asks";
+import { categoryLabel, categoryLookup, matchesCategory, UNCATEGORIZED } from "../client/categories";
+import { withHost } from "../client/hosted";
+
+const ref = (hostId: string, id: string) => ({ key: JSON.stringify([hostId, id]), hostId, id });
+
+const ask = (workspaceId: string, fields: Partial<Ask> = {}): Ask => ({
+  id: "A1",
+  workspaceId,
+  ownerAgentId: "agent",
+  kind: "question",
+  title: "Which one?",
+  actions: [],
+  links: [],
+  status: "open",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+  ...fields,
+});
+
+// Host "laptop": project p1 (category "work") has workspace w1, project p2 (no category) has w2.
+// Host "server": project p1 (category "side") has workspace w1 too: ids repeat across hosts.
+const projects = [
+  { key: "work", items: [ref("laptop", "p1")] },
+  { key: UNCATEGORIZED, items: [ref("laptop", "p2")] },
+  { key: "side", items: [ref("server", "p1")] },
+];
+const workspaces = [
+  { key: ref("laptop", "p1").key, items: [ref("laptop", "w1")] },
+  { key: ref("laptop", "p2").key, items: [ref("laptop", "w2")] },
+  { key: ref("server", "p1").key, items: [ref("server", "w1")] },
+];
+const categoryOf = categoryLookup(projects, workspaces);
+
+describe("categoryLookup", () => {
+  it("files an ask under its workspace's project category on the ask's own host", () => {
+    expect(categoryOf(withHost(ask("w1"), "laptop"))).toBe("work");
+    expect(categoryOf(withHost(ask("w1"), "server"))).toBe("side");
+    expect(categoryOf(withHost(ask("w2"), "laptop"))).toBe(UNCATEGORIZED);
+  });
+
+  it("goes by the parent's workspace when the ask's own isn't listed", () => {
+    expect(categoryOf(withHost(ask("child", { parentWorkspaceId: "w2" }), "laptop"))).toBe(UNCATEGORIZED);
+  });
+
+  it("knows nothing about a workspace this device doesn't list", () => {
+    expect(categoryOf(withHost(ask("archived"), "laptop"))).toBeUndefined();
+    expect(categoryOf(withHost(ask("w2"), "server"))).toBeUndefined();
+  });
+
+  it("matches by workspace id alone for asks read without a host", () => {
+    expect(categoryOf(ask("w2"))).toBe(UNCATEGORIZED);
+  });
+});
+
+describe("matchesCategory", () => {
+  const unlisted = withHost(ask("archived"), "laptop");
+
+  it("shows every ask, unlisted ones too, with no filter", () => {
+    expect(matchesCategory(null, unlisted, categoryOf)).toBe(true);
+  });
+
+  it("shows only the picked category's asks", () => {
+    expect(matchesCategory("work", withHost(ask("w1"), "laptop"), categoryOf)).toBe(true);
+    expect(matchesCategory("work", withHost(ask("w1"), "server"), categoryOf)).toBe(false);
+    expect(matchesCategory(UNCATEGORIZED, withHost(ask("w2"), "laptop"), categoryOf)).toBe(true);
+  });
+
+  it("keeps an unlisted workspace's ask out of every category, Uncategorized included", () => {
+    expect(matchesCategory("work", unlisted, categoryOf)).toBe(false);
+    expect(matchesCategory(UNCATEGORIZED, unlisted, categoryOf)).toBe(false);
+  });
+});
+
+describe("categoryLabel", () => {
+  const categories = [{ id: "work", name: "Work" }];
+
+  it("names the filter as the sidebar switcher does", () => {
+    expect(categoryLabel(null, categories)).toBe("All projects");
+    expect(categoryLabel(UNCATEGORIZED, categories)).toBe("Uncategorized");
+    expect(categoryLabel("work", categories)).toBe("Work");
+  });
+});
+
+describe("followSidebar", () => {
+  let categories: typeof import("../client/categories");
+  const filter = () => categories.categoryFilterNow();
+
+  beforeEach(async () => {
+    vi.resetModules();
+    categories = await import("../client/categories");
+  });
+
+  it("takes the sidebar's category on the first look", () => {
+    categories.followSidebar("work");
+    expect(filter()).toBe("work");
+  });
+
+  it("keeps a pick made on the Asks screen until the sidebar changes again", () => {
+    categories.followSidebar("work");
+    categories.setCategoryFilter(UNCATEGORIZED);
+    categories.followSidebar("work");
+    expect(filter()).toBe(UNCATEGORIZED);
+    categories.followSidebar(null);
+    expect(filter()).toBeNull();
+  });
+});

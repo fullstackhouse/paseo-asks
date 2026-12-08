@@ -38,6 +38,7 @@ import { AskIdText, HostNotices, hostSuffix } from "./host-label";
 import type { OpenAgent } from "./navigation";
 import { askQueue } from "./queue";
 import { afterAnswer, useAnswered, useScreenAsks } from "./screen-asks";
+import { CategoryPicker } from "./CategoryPicker";
 import { takeLastUndo, useLastUndo, useUndoToast } from "./undo";
 import { usePutOff } from "./put-off";
 import { readAloud, useBlockPanelSwipes, useDictation } from "./voice";
@@ -128,6 +129,7 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
           {deck.length > 0 ? `${deck.length} left` : unsure ? "Not all hosts answered" : "All caught up"}
         </Text>
         <View style={deckStyles.headerEnd}>
+          <CategoryPicker />
           <Pressable
             accessibilityRole="switch"
             accessibilityLabel="Read cards aloud"

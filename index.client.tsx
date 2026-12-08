@@ -22,6 +22,8 @@ import { AgentAsks, AskCard, AsksView, POLL_MS, useAsks, WorkspaceAskEntry } fro
 import { SettingsScreen } from "./client/SettingsScreen";
 import { setPlayAudio } from "./client/voice";
 import { combinedCount, countBadge, settlementText } from "./client/all-hosts";
+import { useCategoryFilter } from "./client/categories";
+import { HeaderCategoryPicker, PickerInHeader } from "./client/CategoryPicker";
 import { disposeHostStore, EveryHostContext, hostLabel, hostStore, useEveryHost } from "./client/every-host";
 import { EVERY_HOST } from "./client/hosts-api";
 import { observeSnoozedWorkspaces, onSnoozedChange, snoozedWorkspaceIds, useSnoozedWorkspaceIds } from "./client/snoozed";
@@ -104,16 +106,20 @@ function GlobalScreen(props: PluginScreenProps) {
     setCards(next);
   };
   const openAgent = navigation ? agentOpenerFor(navigation) : undefined;
+  // COMPAT(pluginHeaderActions): see `PickerInHeader`.
+  const pickerInHeader = (props as { headerActions?: boolean }).headerActions === true;
   const screen = (
-    <OpenPrContext.Provider value={inboxReview(props)}>
-      {!layout.compact ? (
-        <AsksSplit theme={theme} openAgent={openAgent} />
-      ) : cards ? (
-        <AskDeck theme={theme} compact={layout.compact} openAgent={openAgent} onShowList={() => show(false)} />
-      ) : (
-        <AsksView theme={theme} compact={layout.compact} openAgent={openAgent} onShowCards={() => show(true)} />
-      )}
-    </OpenPrContext.Provider>
+    <PickerInHeader.Provider value={pickerInHeader}>
+      <OpenPrContext.Provider value={inboxReview(props)}>
+        {!layout.compact ? (
+          <AsksSplit theme={theme} openAgent={openAgent} />
+        ) : cards ? (
+          <AskDeck theme={theme} compact={layout.compact} openAgent={openAgent} onShowList={() => show(false)} />
+        ) : (
+          <AsksView theme={theme} compact={layout.compact} openAgent={openAgent} onShowCards={() => show(true)} />
+        )}
+      </OpenPrContext.Provider>
+    </PickerInHeader.Provider>
   );
   if (!EVERY_HOST) return screen;
   return (
@@ -153,12 +159,14 @@ function SidebarItem(props: PluginSidebarItemProps) {
 }
 
 /**
- * Waiting asks on every host whose asks are current, each leaving out its own snoozed workspaces. A host that can't be
+ * Waiting asks in the Asks category filter on every host whose asks are current, each leaving out its own snoozed
+ * workspaces. A host that can't be
  * counted adds a warning mark; a first read still running shows an ellipsis, so the count never reads as "nothing".
  */
 function EveryHostSidebarItem({ theme, currentScreen, openScreen }: PluginSidebarItemProps) {
   const snapshot = useEveryHost();
-  const badge = countBadge(combinedCount(snapshot.hosts));
+  const { matches } = useCategoryFilter();
+  const badge = countBadge(combinedCount(snapshot.hosts, matches));
   const color = attentionColor(theme);
   const trailing =
     badge.text || badge.warning || badge.loading ? (
@@ -181,7 +189,8 @@ function EveryHostSidebarItem({ theme, currentScreen, openScreen }: PluginSideba
 function OneHostSidebarItem({ theme, currentScreen, openScreen }: PluginSidebarItemProps) {
   const asks = useAsks();
   const snoozed = useSnoozedWorkspaceIds();
-  const waiting = waitingCount(asks.data?.asks ?? [], snoozed);
+  const { matches } = useCategoryFilter();
+  const waiting = waitingCount((asks.data?.asks ?? []).filter(matches), snoozed);
   return (
     <SidebarRow
       icon="MessageCircleQuestionMark"
@@ -325,7 +334,14 @@ export default function contribute(client: PluginClientContext) {
   });
   // With `getPluginRpc` the screen lists every host itself, so it needs no host picker. Older apps ignore the field,
   // but they never get it: they keep the picker and the one-host screen.
-  client.addScreen({ id: "asks", title: "Asks", Component: GlobalScreen, ...(EVERY_HOST && { hostPicker: false }) });
+  client.addScreen({
+    id: "asks",
+    title: "Asks",
+    Component: GlobalScreen,
+    // COMPAT(pluginHeaderActions): FSH hosts draw it in the screen header; older hosts ignore it. See `PickerInHeader`.
+    HeaderActions: HeaderCategoryPicker,
+    ...(EVERY_HOST && { hostPicker: false }),
+  } as Parameters<typeof client.addScreen>[0]);
   client.addSettingsScreen({ id: "asks", title: "Settings", icon: "Settings", Component: SettingsScreen });
   client.addSidebarHeaderItem({ id: "asks", title: "Asks", Component: SidebarItem });
   client.addCommandCenterItem({

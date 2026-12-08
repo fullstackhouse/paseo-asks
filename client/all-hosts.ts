@@ -148,11 +148,11 @@ export interface CombinedCount {
   loading: string[];
 }
 
-export function combinedCount(hosts: readonly HostAsks[]): CombinedCount {
+export function combinedCount(hosts: readonly HostAsks[], matches: (ask: Ask) => boolean = () => true): CombinedCount {
   const result: CombinedCount = { count: 0, uncounted: [], loading: [] };
   for (const host of hosts) {
     if (isCurrent(host)) {
-      result.count += host.asks!.filter((ask) => awaitsYou(ask) && !host.snoozed.has(ask.workspaceId)).length;
+      result.count += host.asks!.filter((ask) => awaitsYou(ask) && !host.snoozed.has(ask.workspaceId) && matches(ask)).length;
     } else if (host.problem?.kind === "loading") result.loading.push(host.label);
     else result.uncounted.push(host.label);
   }

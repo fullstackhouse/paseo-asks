@@ -120,6 +120,11 @@ describe("combinedCount and the sidebar badge", () => {
     expect(countBadge(combinedCount(hosts))).toMatchObject({ text: "3", warning: false });
   });
 
+  it("counts only the asks the category filter keeps", () => {
+    const hosts = [host("srv_a", "work-box", [ask("A1", "w1"), ask("A2", "w2")]), host("srv_b", "laptop", [ask("A1", "w1")])];
+    expect(combinedCount(hosts, (item) => item.workspaceId === "w1")).toEqual({ count: 2, uncounted: [], loading: [] });
+  });
+
   it("warns, with an accessible label naming them, when a host can't be counted", () => {
     const hosts = [host("srv_a", "work-box", [ask("A1", "w1")]), host("srv_b", "laptop", undefined, { problem: { kind: "offline" } })];
     const badge = countBadge(combinedCount(hosts));
