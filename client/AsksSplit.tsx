@@ -22,6 +22,7 @@ import { usePutOff } from "./put-off";
 import { snoozeKey } from "./hosted";
 import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
 import { useAnswered, useScreenAsks } from "./screen-asks";
+import { elsewhereText, nothingWaitingText } from "./categories";
 import type { OpenAgent } from "./navigation";
 import { openLink } from "./open-link";
 import { askQueue, type QueueFilter } from "./queue";
@@ -87,7 +88,7 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
           select(next, true);
         }
       : undefined;
-  const empty = filterEmpty(filter, asks.unknown);
+  const empty = filterEmpty(filter, asks.unknown, asks.category);
 
   return (
     <View
@@ -162,8 +163,11 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
           <View style={split.empty}>
             {asks.unknown.length === 0 && <Icon name="Check" size={28} color={theme.colors.statusSuccess} />}
             <Text style={[split.emptyText, asks.unknown.length > 0 && split.emptyUnsure]}>
-              {filter === "needs_you" && asks.unknown.length === 0 ? "Nothing waiting on you." : empty}
+              {filter === "needs_you" && asks.unknown.length === 0 ? nothingWaitingText(asks.category) : empty}
             </Text>
+            {filter === "needs_you" && asks.unknown.length === 0 && elsewhereText(asks.category) && (
+              <Text style={split.emptyUnsure}>{elsewhereText(asks.category)}</Text>
+            )}
           </View>
         )}
       </View>

@@ -1,6 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Ask } from "../shared/asks";
-import { categoryLabel, categoryLookup, matchesCategory, UNCATEGORIZED } from "../client/categories";
+import {
+  categoryLabel,
+  categoryLookup,
+  elsewhereText,
+  matchesCategory,
+  narrowToCategory,
+  nothingWaitingText,
+  UNCATEGORIZED,
+} from "../client/categories";
+import { askKey, snoozeKey } from "../client/hosted";
+import type { ScreenAsks } from "../client/screen-asks";
 import { withHost } from "../client/hosted";
 
 const ref = (hostId: string, id: string) => ({ key: JSON.stringify([hostId, id]), hostId, id });
@@ -104,5 +114,60 @@ describe("followSidebar", () => {
     expect(filter()).toBe(UNCATEGORIZED);
     categories.followSidebar(null);
     expect(filter()).toBeNull();
+  });
+});
+
+describe("narrowToCategory", () => {
+  const categories = [{ id: "work", name: "Work" }];
+  const work = (filter: string | null) => ({
+    categories,
+    filter,
+    matches: (candidate: Ask) => matchesCategory(filter, candidate, categoryOf),
+  });
+  const screen = (asks: Ask[], fields: Partial<ScreenAsks> = {}): ScreenAsks => ({
+    pending: false,
+    asks,
+    readAtOf: () => 0,
+    workspaceName: () => "",
+    snoozed: new Set(),
+    stale: () => false,
+    notices: [],
+    unknown: [],
+    ...fields,
+  });
+  const inWork = withHost(ask("w1", { id: "A1" }), "laptop");
+  const open = withHost(ask("w2", { id: "A2" }), "laptop");
+  const working = withHost(ask("w2", { id: "A3", status: "in_progress" }), "laptop");
+  const snoozed = withHost(ask("w1", { id: "A4" }), "server");
+  const stale = withHost(ask("w2", { id: "A5" }), "laptop");
+  const answered = withHost(ask("w2", { id: "A6" }), "laptop");
+
+  it("leaves the screen as it is with no category picked", () => {
+    const asks = screen([inWork, open]);
+    expect(narrowToCategory(asks, work(null))).toBe(asks);
+  });
+
+  it("keeps the category's asks and counts only the ones waiting on you elsewhere", () => {
+    const narrowed = narrowToCategory(
+      screen([inWork, open, working, snoozed, stale, answered], {
+        snoozed: new Set([snoozeKey(snoozed)]),
+        stale: (candidate) => candidate === stale,
+        awaiting: new Set([askKey(answered)]),
+      }),
+      work("work"),
+    );
+    expect(narrowed.asks).toEqual([inWork]);
+    expect(narrowed.category).toEqual({ name: "Work", needsYouElsewhere: 1 });
+  });
+});
+
+describe("empty Needs you", () => {
+  it("names the picked category and counts the rest", () => {
+    expect(nothingWaitingText(undefined)).toBe("Nothing waiting on you.");
+    expect(nothingWaitingText({ name: "Work", needsYouElsewhere: 0 })).toBe("Nothing in Work waiting on you.");
+    expect(elsewhereText(undefined)).toBeUndefined();
+    expect(elsewhereText({ name: "Work", needsYouElsewhere: 0 })).toBeUndefined();
+    expect(elsewhereText({ name: "Work", needsYouElsewhere: 1 })).toBe("1 ask waits in other categories.");
+    expect(elsewhereText({ name: "Work", needsYouElsewhere: 3 })).toBe("3 asks wait in other categories.");
   });
 });

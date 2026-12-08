@@ -38,6 +38,7 @@ import { AskIdText, HostNotices, hostSuffix } from "./host-label";
 import type { OpenAgent } from "./navigation";
 import { askQueue } from "./queue";
 import { afterAnswer, useAnswered, useScreenAsks } from "./screen-asks";
+import { elsewhereText, nothingWaitingText } from "./categories";
 import { CategoryPicker } from "./CategoryPicker";
 import { takeLastUndo, useLastUndo, useUndoToast } from "./undo";
 import { usePutOff } from "./put-off";
@@ -191,9 +192,12 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
         <View style={deckStyles.empty}>
           {!unsure && <Icon name="Check" size={28} color={theme.colors.statusSuccess} />}
           <Text style={[deckStyles.emptyText, unsure && deckStyles.emptyUnsure]}>
-            {emptyText(putOffNow > 0 ? "No other asks waiting on you." : "Nothing waiting on you.", "No asks for you from the hosts that answered.", asks.unknown)}
+            {emptyText(putOffNow > 0 ? "No other asks waiting on you." : nothingWaitingText(asks.category), "No asks for you from the hosts that answered.", asks.unknown)}
           </Text>
           {putOffNow > 0 && <Text style={deckStyles.emptyText}>{putOffNote(putOffNow)}</Text>}
+          {!unsure && elsewhereText(asks.category) && (
+            <Text style={deckStyles.emptyUnsure}>{elsewhereText(asks.category)}</Text>
+          )}
           <Button styles={styles} label="Show all asks" onPress={onShowList} />
         </View>
       )}

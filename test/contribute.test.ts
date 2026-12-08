@@ -89,7 +89,7 @@ describe("contribute", () => {
     const stop = contribute(client as never);
     const asks = screens.find((screen) => screen.id === "asks")!;
     expect(asks).not.toHaveProperty("hostPicker");
-    expect(Object.keys(asks).sort()).toEqual(["Component", "HeaderActions", "id", "title"]);
+    expect(Object.keys(asks).sort()).toEqual(["Component", "id", "title"]);
     stop?.();
   });
 

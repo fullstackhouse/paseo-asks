@@ -9,7 +9,7 @@ import { stillHidden } from "./deck";
 import { EVERY_HOST } from "./hosts-api";
 import { useAsks } from "./asks-query";
 import { useSnoozedWorkspaceIds } from "./snoozed";
-import { useCategoryFilter } from "./categories";
+import { narrowToCategory, type ScreenCategory, useCategoryFilter } from "./categories";
 
 /** What the Asks screen (list, split view, card deck) shows, from one host or from every host. */
 export interface ScreenAsks {
@@ -30,6 +30,8 @@ export interface ScreenAsks {
   unknown: string[];
   /** Every host: answered asks waiting for a fresh read of their host (the store's lock); they leave Needs you. */
   awaiting?: ReadonlySet<string>;
+  /** The project category picked on the screen; absent while it shows every project. */
+  category?: ScreenCategory;
 }
 
 function useOneHost(): ScreenAsks {
@@ -94,11 +96,9 @@ const useHostAsks: () => ScreenAsks = EVERY_HOST ? useAllHosts : useOneHost;
 export function useScreenAsks(): ScreenAsks {
   const asks = useHostAsks();
   const category = useCategoryFilter();
-  return useMemo(
-    () => (category.filter === null ? asks : { ...asks, asks: asks.asks.filter(category.matches) }),
-    [asks, category],
-  );
+  return useMemo(() => narrowToCategory(asks, category), [asks, category]);
 }
+
 
 /** Asks answered on this screen, hidden until their host is read again; `hide` adds one. */
 export function useAnswered(asks: ScreenAsks): [ReadonlySet<string>, (ask: Ask) => void] {

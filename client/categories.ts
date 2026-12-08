@@ -1,7 +1,9 @@
 import * as hostClient from "@getpaseo/plugin/client";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Ask } from "../shared/asks";
-import { hostOf, workspaceKey } from "./hosted";
+import { askKey, hostOf, workspaceKey } from "./hosted";
+import { askQueue } from "./queue";
+import type { ScreenAsks } from "./screen-asks";
 
 /**
  * COMPAT(projectCategories): FSH apps from fullstackhouse/paseo#320 export the sidebar's project categories
@@ -160,4 +162,40 @@ export function categoryLabel(filter: CategoryFilter, categories: readonly Categ
   if (filter === null) return "All projects";
   if (filter === UNCATEGORIZED) return "Uncategorized";
   return categories.find((category) => category.id === filter)?.name ?? "All projects";
+}
+
+export interface ScreenCategory {
+  name: string;
+  /** Asks in Needs you that the category leaves out. */
+  needsYouElsewhere: number;
+}
+
+/**
+ * The screen's asks in the picked category. Host notices and unknown hosts stay: they aren't about one category. An
+ * ask answered on the screen (`awaiting`) no longer counts as waiting elsewhere.
+ */
+export function narrowToCategory(asks: ScreenAsks, category: CategoryFilterState): ScreenAsks {
+  if (category.filter === null) return asks;
+  const kept: Ask[] = [];
+  const elsewhere: Ask[] = [];
+  for (const ask of asks.asks) {
+    if (category.matches(ask)) kept.push(ask);
+    else if (!asks.awaiting?.has(askKey(ask))) elsewhere.push(ask);
+  }
+  const needsYouElsewhere = askQueue(elsewhere, asks.snoozed, asks.stale).needs_you.length;
+  return { ...asks, asks: kept, category: { name: categoryLabel(category.filter, category.categories), needsYouElsewhere } };
+}
+
+/** Needs you, empty: names the picked category, so an empty screen doesn't read as nothing waiting anywhere. */
+export function nothingWaitingText(category: ScreenCategory | undefined): string {
+  return category ? `Nothing in ${category.name} waiting on you.` : NOTHING_WAITING;
+}
+
+export const NOTHING_WAITING = "Nothing waiting on you.";
+
+/** Under an empty Needs you: how many asks wait on you in the categories the screen leaves out. */
+export function elsewhereText(category: ScreenCategory | undefined): string | undefined {
+  const count = category?.needsYouElsewhere ?? 0;
+  if (count === 0) return undefined;
+  return count === 1 ? "1 ask waits in other categories." : `${count} asks wait in other categories.`;
 }

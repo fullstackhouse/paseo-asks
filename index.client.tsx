@@ -10,7 +10,7 @@ import type {
 } from "@getpaseo/plugin/client";
 import { Icon, useToast } from "@getpaseo/plugin/client/react-native";
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { AskDeck } from "./client/AskDeck";
 import { AsksSplit } from "./client/AsksSplit";
@@ -23,7 +23,7 @@ import { SettingsScreen } from "./client/SettingsScreen";
 import { setPlayAudio } from "./client/voice";
 import { combinedCount, countBadge, settlementText } from "./client/all-hosts";
 import { useCategoryFilter } from "./client/categories";
-import { HeaderCategoryPicker, PickerInHeader } from "./client/CategoryPicker";
+import { CategoryPicker, PickerInHeader } from "./client/CategoryPicker";
 import { disposeHostStore, EveryHostContext, hostLabel, hostStore, useEveryHost } from "./client/every-host";
 import { EVERY_HOST } from "./client/hosts-api";
 import { observeSnoozedWorkspaces, onSnoozedChange, snoozedWorkspaceIds, useSnoozedWorkspaceIds } from "./client/snoozed";
@@ -107,7 +107,13 @@ function GlobalScreen(props: PluginScreenProps) {
   };
   const openAgent = navigation ? agentOpenerFor(navigation) : undefined;
   // COMPAT(pluginHeaderActions): see `PickerInHeader`.
-  const pickerInHeader = (props as { headerActions?: boolean }).headerActions === true;
+  const { setHeaderActions } = props as { setHeaderActions?: (node: ReactNode | null) => void };
+  useEffect(() => {
+    if (!setHeaderActions) return;
+    setHeaderActions(<CategoryPicker inHeader />);
+    return () => setHeaderActions(null);
+  }, [setHeaderActions]);
+  const pickerInHeader = setHeaderActions !== undefined;
   const screen = (
     <PickerInHeader.Provider value={pickerInHeader}>
       <OpenPrContext.Provider value={inboxReview(props)}>
@@ -334,14 +340,7 @@ export default function contribute(client: PluginClientContext) {
   });
   // With `getPluginRpc` the screen lists every host itself, so it needs no host picker. Older apps ignore the field,
   // but they never get it: they keep the picker and the one-host screen.
-  client.addScreen({
-    id: "asks",
-    title: "Asks",
-    Component: GlobalScreen,
-    // COMPAT(pluginHeaderActions): FSH hosts draw it in the screen header; older hosts ignore it. See `PickerInHeader`.
-    HeaderActions: HeaderCategoryPicker,
-    ...(EVERY_HOST && { hostPicker: false }),
-  } as Parameters<typeof client.addScreen>[0]);
+  client.addScreen({ id: "asks", title: "Asks", Component: GlobalScreen, ...(EVERY_HOST && { hostPicker: false }) });
   client.addSettingsScreen({ id: "asks", title: "Settings", icon: "Settings", Component: SettingsScreen });
   client.addSidebarHeaderItem({ id: "asks", title: "Asks", Component: SidebarItem });
   client.addCommandCenterItem({
