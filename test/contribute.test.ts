@@ -68,6 +68,9 @@ async function load(withGetPluginRpc: boolean) {
     getPluginRpc: undefined,
     useHosts: undefined,
     getPaseoClient: undefined,
+    useProjectCategories: undefined,
+    useProjects: undefined,
+    useWorkspaces: undefined,
   });
   if (withGetPluginRpc) Object.assign(sdk, { getPluginRpc: () => ({}), useHosts: () => [], getPaseoClient: () => ({}) });
   const hostsApi = await import("../client/hosts-api");

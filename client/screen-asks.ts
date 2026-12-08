@@ -9,6 +9,7 @@ import { stillHidden } from "./deck";
 import { EVERY_HOST } from "./hosts-api";
 import { useAsks } from "./asks-query";
 import { useSnoozedWorkspaceIds } from "./snoozed";
+import { narrowToCategory, type ScreenCategory, useCategoryFilter } from "./categories";
 
 /** What the Asks screen (list, split view, card deck) shows, from one host or from every host. */
 export interface ScreenAsks {
@@ -29,6 +30,8 @@ export interface ScreenAsks {
   unknown: string[];
   /** Every host: answered asks waiting for a fresh read of their host (the store's lock); they leave Needs you. */
   awaiting?: ReadonlySet<string>;
+  /** The project category picked on the screen; absent while it shows every project. */
+  category?: ScreenCategory;
 }
 
 function useOneHost(): ScreenAsks {
@@ -84,8 +87,18 @@ function useAllHosts(): ScreenAsks {
   }, [snapshot]);
 }
 
-/** The Asks screen's asks: every host where the app can reach them (`EVERY_HOST`), else the selected host. */
-export const useScreenAsks: () => ScreenAsks = EVERY_HOST ? useAllHosts : useOneHost;
+const useHostAsks: () => ScreenAsks = EVERY_HOST ? useAllHosts : useOneHost;
+
+/**
+ * The Asks screen's asks: every host where the app can reach them (`EVERY_HOST`), else the selected host, narrowed to
+ * the project category picked on the screen. Host notices and unknown hosts stay: they aren't about one category.
+ */
+export function useScreenAsks(): ScreenAsks {
+  const asks = useHostAsks();
+  const category = useCategoryFilter();
+  return useMemo(() => narrowToCategory(asks, category), [asks, category]);
+}
+
 
 /** Asks answered on this screen, hidden until their host is read again; `hide` adds one. */
 export function useAnswered(asks: ScreenAsks): [ReadonlySet<string>, (ask: Ask) => void] {

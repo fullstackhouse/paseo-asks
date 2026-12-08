@@ -45,7 +45,9 @@ import { askName, failureOf, hostStore, useAskCalls, useAskHostState } from "./e
 import { hostOf, snoozeKey } from "./hosted";
 import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
 import { afterAnswer, useScreenAsks } from "./screen-asks";
+import { elsewhereText, NOTHING_WAITING, nothingWaitingText, type ScreenCategory } from "./categories";
 import { useUndoToast } from "./undo";
+import { CategoryPicker } from "./CategoryPicker";
 import { imageUri, PasteTextInput, useOptionalImagePicker } from "./images";
 import { addImages, skippedText, type AskImage } from "../shared/images";
 
@@ -108,9 +110,12 @@ export const FILTERS: {
 ];
 
 /** A filter's empty text, which says what isn't known while any host can't be read. */
-export function filterEmpty(filter: QueueFilter, unknown: readonly string[]): string {
+export function filterEmpty(filter: QueueFilter, unknown: readonly string[], category?: ScreenCategory): string {
   const item = FILTERS.find((candidate) => candidate.id === filter)!;
-  return emptyText(item.empty, item.emptyFromAnswered, unknown);
+  if (filter !== "needs_you") return emptyText(item.empty, item.emptyFromAnswered, unknown);
+  const elsewhere = elsewhereText(category);
+  const usual = item.empty.replace(NOTHING_WAITING, nothingWaitingText(category));
+  return emptyText(elsewhere ? `${usual} ${elsewhere}` : usual, item.emptyFromAnswered, unknown);
 }
 
 /** Other's description, with the hosts that can't be read now when there are any. */
@@ -147,7 +152,7 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
               accessibilityRole="button"
               accessibilityLabel="Go through them one card at a time"
               onPress={onShowCards}
-              style={({ pressed }) => [styles.filter, styles.cardsToggle, pressed && styles.queuePressed]}
+              style={({ pressed }) => [styles.filter, pressed && styles.queuePressed]}
             >
               <Icon name="Layers" size={16} color={theme.colors.foregroundMuted} />
               <Text style={styles.filterText}>Cards</Text>
@@ -163,7 +168,7 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
               size={20}
               color={theme.colors.foregroundMuted}
             />
-            <Text style={styles.queueEmptyText}>{filterEmpty(filter, asks.unknown)}</Text>
+            <Text style={styles.queueEmptyText}>{filterEmpty(filter, asks.unknown, asks.category)}</Text>
           </View>
         ) : (
           <View style={styles.queueList}>
@@ -187,7 +192,7 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
   );
 }
 
-/** The Needs you / In progress / Other switch with each view's count; `children` sit at its end. */
+/** The Needs you / In progress / Other switch with each view's count; the category picker and `children` sit at its end. */
 export function QueueFilters(props: {
   styles: Styles;
   queue: Record<QueueFilter, readonly Ask[]>;
@@ -211,7 +216,10 @@ export function QueueFilters(props: {
           <Text style={[styles.filterCount, filter === item.id && styles.filterTextSelected]}>{queue[item.id].length}</Text>
         </Pressable>
       ))}
-      {props.children}
+      <View style={styles.filtersEnd}>
+        <CategoryPicker />
+        {props.children}
+      </View>
     </View>
   );
 }
@@ -1456,7 +1464,7 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
       minHeight: compact ? 44 : 36,
       borderRadius: 6,
     },
-    cardsToggle: { marginLeft: "auto" as const },
+    filtersEnd: { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, marginLeft: "auto" as const },
     filterSelected: { backgroundColor: colors.surface2 },
     filterText: { color: colors.foregroundMuted, fontSize: 14 },
     filterTextSelected: { color: colors.foreground },
