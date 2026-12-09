@@ -90,19 +90,12 @@ describe("main ask queue", () => {
     expect(asks.map((item) => item.id)).toEqual(["second", "third", "first"]);
   });
 
-  it("puts the asks their owners work on now first, the latest mark on top, and follow-ups last", () => {
-    const at = (hour: number) => `2026-11-09T0${hour}:00:00Z`;
+  it("keeps Needs you oldest first when an owner marks an ask current, which only the Overview follows", () => {
     const asks = [
-      ask("later", { kind: "followup", createdAt: at(0) }),
-      ask("question", { kind: "question", createdAt: at(1) }),
-      ask("marked-first", { ownerAgentId: "agent-2", createdAt: at(2), currentAt: at(5) }),
-      ask("marked-last", { kind: "followup", createdAt: at(3), currentAt: at(6) }),
-      ask("review", { kind: "pr", createdAt: at(4) }),
-      ask("working", { status: "in_progress", createdAt: at(0), currentAt: at(7) }),
+      ask("marked", { createdAt: "2026-11-09T02:00:00Z", currentAt: "2026-11-09T03:00:00Z" }),
+      ask("waiting-longest", { createdAt: "2026-11-09T00:00:00Z" }),
     ];
-    const queue = askQueue(asks, snoozed);
-    expect(queue.needs_you.map((item) => item.id)).toEqual(["marked-last", "marked-first", "question", "review", "later"]);
-    expect(queue.in_progress.map((item) => item.id)).toEqual(["working"]);
+    expect(askQueue(asks, snoozed).needs_you.map((item) => item.id)).toEqual(["waiting-longest", "marked"]);
   });
 
   it("moves an ask back to Needs you when its workspace wakes", () => {

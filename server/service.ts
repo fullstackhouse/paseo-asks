@@ -25,7 +25,7 @@ const CurrentInput = z
   .boolean()
   .optional()
   .describe(
-    "true on the ask about the step you are working on right now: it goes first in the human's list and unmarks your other asks. Leave open questions and later steps unmarked; move the mark when you move on. false unmarks it.",
+    "true on the ask about the step you are working on right now: it goes first in this workspace's Overview and unmarks your other asks. Leave open questions and later steps unmarked; move the mark when you move on. false unmarks it.",
   );
 
 const CreateInput = z.object({

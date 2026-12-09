@@ -198,10 +198,12 @@ export function isCurrent(ask: Pick<Ask, "currentAt" | "orphaned" | "status">): 
 }
 
 /**
- * Needs you order. First the asks their owners marked current (the step they work on now), the latest mark on top. Then
- * the rest, oldest first, as a queue: updates don't move an ask. Follow-ups, work for later, go last unless current.
+ * A workspace's Overview order. First the asks their owners marked current (the step they work on now), the latest mark
+ * on top. Then the rest, oldest first, as a queue: updates don't move an ask. Follow-ups, work for later, go last unless
+ * current. Only the Overview: Needs you and the cards span every workspace and stay oldest first, so an old ask
+ * elsewhere is never pushed down by new marks.
  */
-export function attentionOrder(
+export function overviewOrder(
   a: Pick<Ask, "createdAt" | "currentAt" | "orphaned" | "status" | "kind">,
   b: Pick<Ask, "createdAt" | "currentAt" | "orphaned" | "status" | "kind">,
 ): number {
@@ -244,7 +246,7 @@ export interface InProgressEntry {
 }
 
 /**
- * A workspace's asks as the host summary shows them: what waits on you, in `attentionOrder` as the Asks panel orders them,
+ * A workspace's asks as the host summary shows them: what waits on you, in `overviewOrder`,
  * and what its agents hold in progress, least recently changed first.
  */
 export interface WorkspaceAsks {
@@ -363,7 +365,7 @@ export function workspaceAsks(
   }
   for (const [workspaceId, workspace] of result) {
     workspace.entries = (waiting.get(workspaceId) ?? [])
-      .sort(attentionOrder)
+      .sort(overviewOrder)
       .map((ask) => ({ id: ask.id, title: ask.title, detail: askDetail(ask), agentId: ask.ownerAgentId }));
     workspace.inProgress.sort((a, b) => a.updatedAt - b.updatedAt);
   }
