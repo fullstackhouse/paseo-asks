@@ -70,45 +70,6 @@ describe("asks", () => {
     expect(new AskStore(dir).list(WS).map((ask) => ask.id)).toEqual(["A1", "A2"]);
   });
 
-  it("keeps one current ask per owner, set and cleared with `current`, without touching the others", async () => {
-    const other = "agent-2";
-    service = new AsksService(store, outbox, async () => WS);
-    await service.callTool(AGENT, "ask_create", { kind: "action", title: "Allow force-push", current: true });
-    await service.callTool(other, "ask_create", { kind: "question", title: "Which lint rule?", current: true });
-    const first = store.get(WS, "A1")!;
-    expect(first.currentAt).toBeDefined();
-    expect(first).not.toHaveProperty("current");
-
-    await service.callTool(AGENT, "ask_create", { kind: "followup", title: "Remove the flag in two weeks" });
-    expect(store.get(WS, "A1")!.currentAt).toBeDefined();
-
-    await service.callTool(AGENT, "ask_update", { id: "A3", current: true });
-    expect(store.get(WS, "A1")).toEqual(Object.fromEntries(Object.entries(first).filter(([key]) => key !== "currentAt")));
-    expect(store.get(WS, "A2")!.currentAt).toBeDefined();
-    expect(store.get(WS, "A3")!.currentAt).toBeDefined();
-    expect((await service.callTool(AGENT, "ask_list", {})).text).toBe(
-      "A1 [open] action: Allow force-push\nA2 [open] question: Which lint rule? (current)\nA3 [open] followup: Remove the flag in two weeks (current)",
-    );
-
-    await service.callTool(AGENT, "ask_update", { id: "A3", current: false });
-    expect(store.get(WS, "A3")!.currentAt).toBeUndefined();
-    expect(new AskStore(dir).get(WS, "A3")).not.toHaveProperty("currentAt");
-  });
-
-  it("keeps a closed ask's mark, so an undo restores it, and drops it when the ask is reopened", async () => {
-    await service.callTool(AGENT, "ask_create", { kind: "action", title: "Allow force-push", current: true });
-    await store.update(WS, "A1", { status: "done" });
-    expect(store.get(WS, "A1")!.currentAt).toBeDefined();
-    expect((await service.callTool(AGENT, "ask_list", { status: "all" })).text).toBe("A1 [done] action: Allow force-push");
-
-    await service.callTool(AGENT, "ask_update", { id: "A1", status: "open" });
-    expect(store.get(WS, "A1")).not.toHaveProperty("currentAt");
-
-    await store.update(WS, "A1", { status: "done" });
-    await service.callTool(AGENT, "ask_update", { id: "A1", status: "open", current: true });
-    expect(store.get(WS, "A1")!.currentAt).toBeDefined();
-  });
-
   it("tells change listeners about each write, after it lands, until they stop listening", async () => {
     const seen: string[][] = [];
     const stop = store.onChange((workspaceId) => seen.push([workspaceId, ...store.list(workspaceId).map((ask) => ask.status)]));

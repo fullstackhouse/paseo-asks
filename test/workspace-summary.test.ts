@@ -36,9 +36,9 @@ const pr = (patch: Partial<PrState> = {}): PrState => ({
 describe("askDetail", () => {
   it("names the kind and counts a decision's options", () => {
     const resolve = (id: string) => ({ id, label: id, kind: "resolve" as const });
-    expect(askDetail({ status: "open", kind: "decision", actions: [resolve("a"), resolve("b")] })).toBe("Decision · 2 options");
-    expect(askDetail({ status: "open", kind: "decision", actions: [resolve("a")] })).toBe("Decision · 1 option");
-    expect(askDetail({ status: "open", kind: "followup", actions: [{ id: "s", label: "Do it", kind: "send" }] })).toBe("Follow-up");
+    expect(askDetail({ kind: "decision", actions: [resolve("a"), resolve("b")] })).toBe("Decision · 2 options");
+    expect(askDetail({ kind: "decision", actions: [resolve("a")] })).toBe("Decision · 1 option");
+    expect(askDetail({ kind: "followup", actions: [{ id: "s", label: "Do it", kind: "send" }] })).toBe("Follow-up");
   });
 
   it("names a PR by number and flags an archived owner", () => {
@@ -52,8 +52,8 @@ describe("askDetail", () => {
       mergeable: "MERGEABLE",
       fetchedAt: "2026-11-09T00:00:00Z",
     };
-    expect(askDetail({ status: "open", kind: "pr", actions: [], pr })).toBe("PR #30");
-    expect(askDetail({ status: "open", kind: "pr", actions: [], orphaned: true })).toBe("PR · agent archived");
+    expect(askDetail({ kind: "pr", actions: [], pr })).toBe("PR #30");
+    expect(askDetail({ kind: "pr", actions: [], orphaned: true })).toBe("PR · agent archived");
   });
 });
 
@@ -88,38 +88,18 @@ describe("workspaceAsks", () => {
     });
   });
 
-  it("lists the owner's current ask first, marked Now, and keeps the newest id by creation", () => {
+  it("lists follow-ups after the asks you can act on now, each group oldest first, and keeps the newest id by creation", () => {
     const result = workspaceAsks(
       [
-        ask("A1", "w1", "open", "2026-11-11T10:00:00Z", { kind: "followup" }),
-        ask("A2", "w1", "open", "2026-11-11T11:00:00Z"),
-        ask("A3", "w1", "open", "2026-11-11T09:00:00Z", { kind: "action", currentAt: "2026-11-11T12:00:00Z" }),
+        ask("A1", "w1", "open", "2026-11-11T09:00:00Z", { kind: "followup" }),
+        ask("A2", "w1", "open", "2026-11-11T10:00:00Z"),
+        ask("A3", "w1", "open", "2026-11-11T11:00:00Z", { kind: "followup" }),
+        ask("A4", "w1", "open", "2026-11-11T12:00:00Z", { kind: "pr" }),
       ],
       new Set(),
     );
-    expect(result.get("w1")).toMatchObject({
-      count: 3,
-      newestId: "A2",
-      entries: [
-        { id: "A3", detail: "Now · Action" },
-        { id: "A2", detail: "Question" },
-        { id: "A1", detail: "Follow-up" },
-      ],
-    });
-  });
-
-  it("stops counting an ask as current once its owner is archived", () => {
-    const result = workspaceAsks(
-      [
-        ask("A1", "w1", "open", "2026-11-11T10:00:00Z"),
-        ask("A2", "w1", "open", "2026-11-11T11:00:00Z", { orphaned: true, currentAt: "2026-11-11T12:00:00Z" }),
-      ],
-      new Set(),
-    );
-    expect(result.get("w1")?.entries.map(({ id, detail }) => ({ id, detail }))).toEqual([
-      { id: "A1", detail: "Question" },
-      { id: "A2", detail: "Question · agent archived" },
-    ]);
+    expect(result.get("w1")?.newestId).toBe("A4");
+    expect(result.get("w1")?.entries.map((entry) => entry.id)).toEqual(["A2", "A4", "A1", "A3"]);
   });
 
   it("names the ask's owner on its entry, also where the ask is shown outside its own workspace", () => {

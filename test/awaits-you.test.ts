@@ -90,14 +90,6 @@ describe("main ask queue", () => {
     expect(asks.map((item) => item.id)).toEqual(["second", "third", "first"]);
   });
 
-  it("keeps Needs you oldest first when an owner marks an ask current, which only the Overview follows", () => {
-    const asks = [
-      ask("marked", { createdAt: "2026-11-09T02:00:00Z", currentAt: "2026-11-09T03:00:00Z" }),
-      ask("waiting-longest", { createdAt: "2026-11-09T00:00:00Z" }),
-    ];
-    expect(askQueue(asks, snoozed).needs_you.map((item) => item.id)).toEqual(["waiting-longest", "marked"]);
-  });
-
   it("moves an ask back to Needs you when its workspace wakes", () => {
     const asks = [ask("later", { workspaceId: "later" })];
     expect(askQueue(asks, snoozed).needs_you).toHaveLength(0);

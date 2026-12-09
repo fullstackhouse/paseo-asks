@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACTION_KINDS, ASK_KINDS, ASK_STATUSES, isCurrent, OPEN_STATUSES, prUrlOf, UNDO_ACCEPT_MS, type ActVerb, type Ask, type PrState } from "../shared/asks";
+import { ACTION_KINDS, ASK_KINDS, ASK_STATUSES, OPEN_STATUSES, prUrlOf, UNDO_ACCEPT_MS, type ActVerb, type Ask, type PrState } from "../shared/asks";
 import { REFRESH } from "./nudge";
 import { stuckReminder } from "../shared/prompts";
 import { isStale, needsReminder } from "./stuck";
@@ -21,13 +21,6 @@ const ActionInput = z.object({
 });
 const LinkInput = z.object({ label: z.string(), url: z.string().url() });
 
-const CurrentInput = z
-  .boolean()
-  .optional()
-  .describe(
-    "true on the ask about the step you are working on right now: it goes first in this workspace's Overview and unmarks your other asks. Leave open questions and later steps unmarked; move the mark when you move on. false unmarks it.",
-  );
-
 const CreateInput = z.object({
   kind: z.enum(ASK_KINDS),
   title: z.string().min(1).max(200),
@@ -35,7 +28,6 @@ const CreateInput = z.object({
   actions: z.array(ActionInput).max(8).default([]),
   links: z.array(LinkInput).default([]),
   subscribe: z.boolean().optional(),
-  current: CurrentInput,
 });
 const UpdateInput = z.object({
   id: z.string(),
@@ -46,7 +38,6 @@ const UpdateInput = z.object({
   status: z.enum(ASK_STATUSES).optional(),
   waitingOn: z.string().max(80).optional().describe('With in_progress: what it waits on, e.g. "CI on #12", "next release". "" clears it.'),
   subscribe: z.boolean().optional(),
-  current: CurrentInput,
 });
 const ResolveInput = z.object({ id: z.string(), actionId: z.string().optional(), note: z.string().optional() });
 const ListInput = z.object({
@@ -126,10 +117,7 @@ export class AsksService {
           return render(ask, paths.notes);
         }
         case "ask_update": {
-          const { id, current, ...input } = UpdateInput.parse(args);
-          const patch: typeof input & { currentAt?: string } = input;
-          // Only when given: an explicit undefined unmarks it.
-          if (current !== undefined) patch.currentAt = current ? new Date().toISOString() : undefined;
+          const { id, ...patch } = UpdateInput.parse(args);
           // Only when given, as with body: an explicit undefined clears it.
           if (patch.waitingOn !== undefined) patch.waitingOn = patch.waitingOn.trim() || undefined;
           const before = this.find(workspaceId, agentId, id);
@@ -189,9 +177,7 @@ export class AsksService {
           const asks = [...linked, ...children, ...this.store.list(workspaceId)]
             .filter((ask) => status === "all" || OPEN_STATUSES.includes(ask.status))
             .filter((ask) => scope === "workspace" || ask.ownerAgentId === agentId);
-          // Not in `render`: chat cards read the title from the summary line of create and update results.
-          const listed = (ask: Ask) => `${summary(ask)}${isCurrent(ask) ? " (current)" : ""}`;
-          return { text: asks.length ? asks.map(listed).join("\n") : "No asks." };
+          return { text: asks.length ? asks.map(summary).join("\n") : "No asks." };
         }
         default:
           throw new Error(`Unknown tool ${name}`);
@@ -444,15 +430,7 @@ export class AsksService {
     if (input.kind === "decision" && input.actions.filter((action) => action.kind === "resolve").length < 2) {
       throw new Error('A decision needs at least two "resolve" actions, one per option');
     }
-    const { current, ...fields } = input;
-    const ask: NewAsk = {
-      ...fields,
-      workspaceId,
-      ownerAgentId: agentId,
-      lastCall,
-      ...(current ? { currentAt: new Date().toISOString() } : {}),
-      ...(parentWorkspaceId ? { parentWorkspaceId } : {}),
-    };
+    const ask: NewAsk = { ...input, workspaceId, ownerAgentId: agentId, lastCall, ...(parentWorkspaceId ? { parentWorkspaceId } : {}) };
     if (!parentWorkspaceId) return this.store.create(ask);
     // Both panels list it, so its id must be new in both: A4 here can't sit beside the parent's own A4.
     const parentLast = this.store.lastId(parentWorkspaceId);

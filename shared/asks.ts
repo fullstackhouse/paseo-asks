@@ -91,11 +91,6 @@ export const AskSchema = z.object({
   remindedAt: z.string().optional(),
   /** When the human put it off on the cards (swipe left, Later): the cards leave it out, the list keeps it at the back. */
   putOffAt: z.string().optional(),
-  /**
-   * When its owner marked it as about the step it works on now. At most one per owner: marking another clears this.
-   * Open asks marked current lead the queue.
-   */
-  currentAt: z.string().optional(),
   /** In progress only: what the owner says the ask waits on ("CI on #12", "next release"). Cleared when it leaves in progress. */
   waitingOn: z.string().optional(),
   /** In progress only: when it last went in progress. Cleared when it leaves in progress. */
@@ -190,28 +185,11 @@ export function oldestFirst(a: Pick<Ask, "createdAt">, b: Pick<Ask, "createdAt">
 }
 
 /**
- * Its owner works on it now: marked current, still open, and the owner not archived. A closed ask keeps its mark so
- * undoing the answer brings it back as it was.
+ * A workspace's Overview order: oldest first, as a queue, so updates don't move an ask. Follow-ups, work for later, go
+ * after the asks you can act on now. Only the Overview: Needs you and the cards keep every kind oldest first.
  */
-export function isCurrent(ask: Pick<Ask, "currentAt" | "orphaned" | "status">): boolean {
-  return Boolean(ask.currentAt && !ask.orphaned && OPEN_STATUSES.includes(ask.status));
-}
-
-/**
- * A workspace's Overview order. First the asks their owners marked current (the step they work on now), the latest mark
- * on top. Then the rest, oldest first, as a queue: updates don't move an ask. Follow-ups, work for later, go last unless
- * current. Only the Overview: Needs you and the cards span every workspace and stay oldest first, so an old ask
- * elsewhere is never pushed down by new marks.
- */
-export function overviewOrder(
-  a: Pick<Ask, "createdAt" | "currentAt" | "orphaned" | "status" | "kind">,
-  b: Pick<Ask, "createdAt" | "currentAt" | "orphaned" | "status" | "kind">,
-): number {
-  const tier = (ask: typeof a) => (isCurrent(ask) ? 0 : ask.kind === "followup" ? 2 : 1);
-  const byTier = tier(a) - tier(b);
-  if (byTier !== 0) return byTier;
-  if (isCurrent(a) && isCurrent(b)) return b.currentAt!.localeCompare(a.currentAt!) || oldestFirst(a, b);
-  return oldestFirst(a, b);
+export function overviewOrder(a: Pick<Ask, "createdAt" | "kind">, b: Pick<Ask, "createdAt" | "kind">): number {
+  return Number(a.kind === "followup") - Number(b.kind === "followup") || oldestFirst(a, b);
 }
 
 /** One waiting ask as the host's Overview lists it. Mirrors the host's `PluginWorkspaceSummaryEntry`. */
@@ -307,11 +285,10 @@ const KIND_LABELS: Record<Ask["kind"], string> = {
   question: "Question",
 };
 
-/** A short facts line for an ask, e.g. "Decision · 2 options", "PR #30", or "Now · Action" for its owner's current ask. */
-export function askDetail(ask: Pick<Ask, "kind" | "actions" | "pr" | "orphaned" | "currentAt" | "status">): string {
+/** A short facts line for an ask, e.g. "Decision · 2 options" or "PR #30". */
+export function askDetail(ask: Pick<Ask, "kind" | "actions" | "pr" | "orphaned">): string {
   const options = ask.actions.filter((action) => action.kind === "resolve").length;
   const parts = [
-    isCurrent(ask) ? "Now" : "",
     ask.kind === "pr" && ask.pr ? `PR #${ask.pr.number}` : KIND_LABELS[ask.kind],
     ask.kind === "decision" && options > 0 ? `${options} option${options === 1 ? "" : "s"}` : "",
     ask.orphaned ? "agent archived" : "",
@@ -342,7 +319,6 @@ export function workspaceAsks(
     | "ownerAgentId"
     | "waitingOn"
     | "subscribe"
-    | "currentAt"
   >[],
   snoozed: ReadonlySet<string>,
 ): Map<string, WorkspaceAsks> {
