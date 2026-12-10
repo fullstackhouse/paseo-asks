@@ -88,6 +88,20 @@ describe("workspaceAsks", () => {
     });
   });
 
+  it("lists follow-ups after the asks you can act on now, each group oldest first, and keeps the newest id by creation", () => {
+    const result = workspaceAsks(
+      [
+        ask("A1", "w1", "open", "2026-11-11T09:00:00Z", { kind: "followup" }),
+        ask("A2", "w1", "open", "2026-11-11T10:00:00Z"),
+        ask("A3", "w1", "open", "2026-11-11T11:00:00Z", { kind: "followup" }),
+        ask("A4", "w1", "open", "2026-11-11T12:00:00Z", { kind: "pr" }),
+      ],
+      new Set(),
+    );
+    expect(result.get("w1")?.newestId).toBe("A4");
+    expect(result.get("w1")?.entries.map((entry) => entry.id)).toEqual(["A2", "A4", "A1", "A3"]);
+  });
+
   it("names the ask's owner on its entry, also where the ask is shown outside its own workspace", () => {
     const result = workspaceAsks(
       [ask("A1", "w1", "open", "2026-11-11T10:00:00Z", { ownerAgentId: "agent-7", discussionWorkspaceId: "w2" })],

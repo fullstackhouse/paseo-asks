@@ -185,6 +185,14 @@ export function oldestFirst(a: Pick<Ask, "createdAt">, b: Pick<Ask, "createdAt">
   return a.createdAt.localeCompare(b.createdAt);
 }
 
+/**
+ * A workspace's Overview order: oldest first, as a queue, so updates don't move an ask. Follow-ups, work for later, go
+ * after the asks you can act on now. Only the Overview: Needs you and the cards keep every kind oldest first.
+ */
+export function overviewOrder(a: Pick<Ask, "createdAt" | "kind">, b: Pick<Ask, "createdAt" | "kind">): number {
+  return Number(a.kind === "followup") - Number(b.kind === "followup") || oldestFirst(a, b);
+}
+
 /** One waiting ask as the host's Overview lists it. Mirrors the host's `PluginWorkspaceSummaryEntry`. */
 export interface AskEntry {
   id: string;
@@ -217,7 +225,7 @@ export interface InProgressEntry {
 }
 
 /**
- * A workspace's asks as the host summary shows them: what waits on you, oldest first, as the Asks panel orders them,
+ * A workspace's asks as the host summary shows them: what waits on you, in `overviewOrder`,
  * and what its agents hold in progress, least recently changed first.
  */
 export interface WorkspaceAsks {
@@ -316,6 +324,8 @@ export function workspaceAsks(
   snoozed: ReadonlySet<string>,
 ): Map<string, WorkspaceAsks> {
   const result = new Map<string, WorkspaceAsks>();
+  const waiting = new Map<string, (typeof asks)[number][]>();
+  // Oldest first, so the last waiting ask seen is the newest (`newestId`).
   for (const ask of [...asks].sort(oldestFirst)) {
     for (const workspaceId of workspacesOf(ask)) {
       let workspace = result.get(workspaceId);
@@ -325,10 +335,17 @@ export function workspaceAsks(
       if (!awaitsYou(ask) || snoozed.has(workspaceId) || snoozed.has(ask.workspaceId)) continue;
       workspace.count++;
       workspace.newestId = ask.id;
-      workspace.entries.push({ id: ask.id, title: ask.title, detail: askDetail(ask), agentId: ask.ownerAgentId });
+      const list = waiting.get(workspaceId) ?? [];
+      list.push(ask);
+      waiting.set(workspaceId, list);
     }
   }
-  for (const workspace of result.values()) workspace.inProgress.sort((a, b) => a.updatedAt - b.updatedAt);
+  for (const [workspaceId, workspace] of result) {
+    workspace.entries = (waiting.get(workspaceId) ?? [])
+      .sort(overviewOrder)
+      .map((ask) => ({ id: ask.id, title: ask.title, detail: askDetail(ask), agentId: ask.ownerAgentId }));
+    workspace.inProgress.sort((a, b) => a.updatedAt - b.updatedAt);
+  }
   return result;
 }
 
