@@ -19,6 +19,19 @@ export function needsReminder(ask: Ask): boolean {
   return !ask.remindedAt || ask.remindedAt < ask.updatedAt;
 }
 
+/** Reminders the owner may let pass before the ask goes back to the human. */
+export const IGNORED_REMINDERS_LIMIT = 2;
+
+/**
+ * Owner ended a turn after a reminder it already got, and the ask has not changed since: it let the reminder pass.
+ * Counted once per reminder.
+ */
+export function ignoredReminder(ask: Ask): boolean {
+  if (ask.status !== "in_progress" || ask.orphaned || waitsOnChecks(ask)) return false;
+  if (!ask.remindedAt || ask.remindedAt < ask.updatedAt) return false;
+  return !ask.remindAnsweredAt || ask.remindAnsweredAt < ask.remindedAt;
+}
+
 /** In progress, owner not running, untouched for STALE_MS. */
 export function isStale(ask: Ask, now: Date, ownerRunning: boolean): boolean {
   return ask.status === "in_progress" && !ownerRunning && now.getTime() - Date.parse(ask.updatedAt) >= STALE_MS;
