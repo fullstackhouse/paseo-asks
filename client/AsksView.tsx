@@ -39,7 +39,7 @@ import { Markdown } from "@getpaseo/plugin/client/ui";
 import { OpenPrContext } from "./inbox";
 import { openLink } from "./open-link";
 import { useRevealInScroll } from "./reveal";
-import { askQueue, nextWaitingAsk, type QueueFilter } from "./queue";
+import { askQueue, nextWaitingAsk, type GroupOf, type QueueFilter } from "./queue";
 import { askKey } from "./deck";
 import { askName, failureOf, hostStore, useAskCalls, useAskHostState } from "./every-host";
 import { hostOf, snoozeKey } from "./hosted";
@@ -129,8 +129,11 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
   const asks = useScreenAsks();
   const snoozed = asks.snoozed;
   const [filter, setFilter] = useState<QueueFilter>("needs_you");
-  const queue = useMemo(() => askQueue(asks.asks, snoozed, asks.stale), [asks.asks, snoozed, asks.stale]);
-  const open = useOpenAsk(queue[filter]);
+  const queue = useMemo(
+    () => askQueue(asks.asks, snoozed, asks.stale, asks.groupOf),
+    [asks.asks, snoozed, asks.stale, asks.groupOf],
+  );
+  const open = useOpenAsk(queue[filter], asks.groupOf);
 
   if (asks.pending) return <Message styles={styles} text="Loading asks…" />;
   if (asks.error) return <Message styles={styles} text={`Could not load asks: ${asks.error}`} danger />;
@@ -350,7 +353,7 @@ function statusOrder(asks: readonly Ask[]): Ask[] {
  * One ask open at a time in a list of `rows` (in the order they render). Answering the open ask opens the next one
  * that waits on you and scrolls to it, so you can work down the list without tapping each row.
  */
-function useOpenAsk(rows: readonly Ask[]) {
+function useOpenAsk(rows: readonly Ask[], groupOf?: GroupOf) {
   // `answered`: the ask whose answer opened this one.
   const [open, setOpen] = useState<{ key: string; answered?: string } | null>(null);
   // The answered ask keeps its slot until the refetch moves it out (closed, or to In progress), which shifts the
@@ -366,7 +369,7 @@ function useOpenAsk(rows: readonly Ask[]) {
         reveal: expanded && open.answered ? (answeredInSlot ? 1 : 2) : 0,
         onToggle: () => setOpen(expanded ? null : { key }),
         onAnswered: () => {
-          const next = nextWaitingAsk(rows, ask);
+          const next = nextWaitingAsk(rows, ask, groupOf);
           setOpen(next ? { key: askKey(next), answered: key } : null);
           return next !== undefined;
         },

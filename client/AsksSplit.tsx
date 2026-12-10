@@ -59,7 +59,7 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
   // Until the screen is measured the column keeps its width; after that a narrow window pulls it in.
   const shownQueueWidth = screenWidth ? clampQueueWidth(queueWidth, screenWidth) : queueWidth;
 
-  const queue = askQueue(asks.asks, snoozed, asks.stale);
+  const queue = askQueue(asks.asks, snoozed, asks.stale, asks.groupOf);
   // Needs you keeps put-off asks at the back; the phone's deck leaves them out.
   const rows = filter === "needs_you" ? queueOrder(queue.needs_you, hidden) : queue[filter];
   const found = rows.findIndex((ask) => askKey(ask) === selectedKey);
@@ -76,7 +76,7 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
     if (fromKeyboard) setRevealPass((pass) => pass + 1);
   };
   // Where the selection goes once `ask` leaves Needs you: the next ask in its workspace, else the next one below.
-  const neighbour = (ask: Ask) => nextWaitingAsk(rows, ask);
+  const neighbour = (ask: Ask) => nextWaitingAsk(rows, ask, asks.groupOf);
   const later =
     filter === "needs_you" && rows.length > 1
       ? (ask: Ask) => {

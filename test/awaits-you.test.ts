@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { awaitsYou, waitingByWorkspace, waitingCount, type PrState, type Ask } from "../shared/asks";
 
-import { askQueue, nextWaitingAsk } from "../client/queue";
+import { askQueue, listedUnder, nextWaitingAsk } from "../client/queue";
 
 const pr = (state: PrState["state"]): PrState => ({
   number: 1,
@@ -108,6 +108,19 @@ describe("main ask queue", () => {
     ]);
   });
 
+  it("groups a background child's ask with the workspace it is listed under", () => {
+    const at = (hour: number) => `2026-11-09T0${hour}:00:00Z`;
+    const names = { lead: "Lead", w2: "Other work" };
+    const asks = [
+      ask("child", { workspaceId: "background", parentWorkspaceId: "lead", createdAt: at(2) }),
+      ask("w2-ask", { workspaceId: "w2", createdAt: at(1) }),
+      ask("lead-ask", { workspaceId: "lead", createdAt: at(0) }),
+    ];
+    const queue = askQueue(asks, snoozed, undefined, (item) => listedUnder(names, item));
+    expect(queue.needs_you.map((item) => item.id)).toEqual(["lead-ask", "child", "w2-ask"]);
+    expect(listedUnder({ background: "Background", lead: "Lead" }, asks[0]!)).toBe("background");
+  });
+
   it("moves an ask back to Needs you when its workspace wakes", () => {
     const asks = [ask("later", { workspaceId: "later" })];
     expect(askQueue(asks, snoozed).needs_you).toHaveLength(0);
@@ -130,6 +143,12 @@ describe("main ask queue", () => {
     it("stays in the workspace until it has no ask waiting, then moves on", () => {
       expect(next("A3")).toBe("A1");
       expect(nextWaitingAsk([ask("A1", { status: "in_progress" }), ...rows.slice(1)], { id: "A3", workspaceId: "workspace" })?.id).toBe("A4");
+    });
+
+    it("doesn't stay in the workspace for an ask you put off", () => {
+      const putOff = [ask("A1"), ask("B1", { workspaceId: "other" }), ask("A2", { putOffAt: "2026-11-09T05:00:00Z" })];
+      expect(nextWaitingAsk(putOff, { id: "A1", workspaceId: "workspace" })?.id).toBe("B1");
+      expect(nextWaitingAsk(putOff, { id: "B1", workspaceId: "other" })?.id).toBe("A2");
     });
 
     it("wraps to the first waiting ask above when none is left below", () => {

@@ -129,6 +129,7 @@ describe("narrowToCategory", () => {
     asks,
     readAtOf: () => 0,
     workspaceName: () => "",
+    groupOf: (ask) => ask.workspaceId,
     snoozed: new Set(),
     stale: () => false,
     notices: [],
