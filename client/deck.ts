@@ -24,7 +24,7 @@ export function isPutOff(ask: Pick<Ask, "workspaceId" | "id" | "putOffAt">): boo
   return pending.get(askKey(ask)) ?? Boolean(ask.putOffAt);
 }
 
-/** The deck: `queue` (asks waiting on you, oldest first) without put-off asks or `hidden` (answered, waiting for the refetch to move them out). */
+/** The deck: `queue` (asks waiting on you, in `askQueue` order) without put-off asks or `hidden` (answered, waiting for the refetch to move them out). */
 export function deckCards(queue: readonly Ask[], hidden: ReadonlySet<string> = new Set()): Ask[] {
   return queue.filter((ask) => !hidden.has(askKey(ask)) && !isPutOff(ask));
 }

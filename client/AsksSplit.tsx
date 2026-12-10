@@ -25,7 +25,7 @@ import { useAnswered, useScreenAsks } from "./screen-asks";
 import { elsewhereText, nothingWaitingText } from "./categories";
 import type { OpenAgent } from "./navigation";
 import { openLink } from "./open-link";
-import { askQueue, type QueueFilter } from "./queue";
+import { askQueue, nextWaitingAsk, type QueueFilter } from "./queue";
 import { clampQueueWidth, rememberQueueWidth, rememberedQueueWidth } from "./queue-width";
 import { useRevealInScroll } from "./reveal";
 import { shortcutFor, shortcutHint, type Shortcuts } from "./shortcuts";
@@ -75,11 +75,8 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
     setSelectedKey(askKey(ask));
     if (fromKeyboard) setRevealPass((pass) => pass + 1);
   };
-  // The row after `ask`, else the one before it: where the selection goes once `ask` leaves the list.
-  const neighbour = (ask: Ask) => {
-    const at = rows.findIndex((row) => askKey(row) === askKey(ask));
-    return rows[at + 1] ?? rows[at - 1];
-  };
+  // Where the selection goes once `ask` leaves Needs you: the next ask in its workspace, else the next one below.
+  const neighbour = (ask: Ask) => nextWaitingAsk(rows, ask);
   const later =
     filter === "needs_you" && rows.length > 1
       ? (ask: Ask) => {

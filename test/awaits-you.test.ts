@@ -79,7 +79,7 @@ describe("main ask queue", () => {
     expect(queue.other.map((item) => item.id)).toEqual(["later", "working-later"]);
   });
 
-  it("orders each view oldest first by creation, ignoring updates, without changing the input", () => {
+  it("orders a workspace's asks oldest first by creation, ignoring updates, without changing the input", () => {
     const at = (hour: number) => `2026-11-09T0${hour}:00:00Z`;
     const asks = [
       ask("second", { createdAt: at(1), updatedAt: at(3) }),
@@ -88,6 +88,24 @@ describe("main ask queue", () => {
     ];
     expect(askQueue(asks, snoozed).needs_you.map((item) => item.id)).toEqual(["first", "second", "third"]);
     expect(asks.map((item) => item.id)).toEqual(["second", "third", "first"]);
+  });
+
+  it("keeps each workspace's asks together, groups by their oldest ask, follow-ups last inside a group", () => {
+    const at = (hour: number) => `2026-11-09T0${hour}:00:00Z`;
+    const asks = [
+      ask("w1-pr", { workspaceId: "w1", createdAt: at(2) }),
+      ask("w2-first", { workspaceId: "w2", createdAt: at(0) }),
+      ask("w1-followup", { workspaceId: "w1", kind: "followup", createdAt: at(1) }),
+      ask("w1-decision", { workspaceId: "w1", createdAt: at(3) }),
+      ask("w2-last", { workspaceId: "w2", createdAt: at(4) }),
+    ];
+    expect(askQueue(asks, snoozed).needs_you.map((item) => item.id)).toEqual([
+      "w2-first",
+      "w2-last",
+      "w1-pr",
+      "w1-decision",
+      "w1-followup",
+    ]);
   });
 
   it("moves an ask back to Needs you when its workspace wakes", () => {
@@ -107,7 +125,11 @@ describe("main ask queue", () => {
 
     it("opens the next ask below that waits on you, skipping ones in progress", () => {
       expect(next("A1")).toBe("A3");
-      expect(next("A3")).toBe("A4");
+    });
+
+    it("stays in the workspace until it has no ask waiting, then moves on", () => {
+      expect(next("A3")).toBe("A1");
+      expect(nextWaitingAsk([ask("A1", { status: "in_progress" }), ...rows.slice(1)], { id: "A3", workspaceId: "workspace" })?.id).toBe("A4");
     });
 
     it("wraps to the first waiting ask above when none is left below", () => {

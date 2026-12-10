@@ -187,7 +187,7 @@ export function oldestFirst(a: Pick<Ask, "createdAt">, b: Pick<Ask, "createdAt">
 
 /**
  * A workspace's Overview order: oldest first, as a queue, so updates don't move an ask. Follow-ups, work for later, go
- * after the asks you can act on now. Only the Overview: Needs you and the cards keep every kind oldest first.
+ * after the asks you can act on now. The Asks screen uses it inside each workspace (`askQueue`).
  */
 export function overviewOrder(a: Pick<Ask, "createdAt" | "kind">, b: Pick<Ask, "createdAt" | "kind">): number {
   return Number(a.kind === "followup") - Number(b.kind === "followup") || oldestFirst(a, b);
