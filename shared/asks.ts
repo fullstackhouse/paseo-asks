@@ -90,6 +90,10 @@ export const AskSchema = z.object({
     .optional(),
   /** When the owner was last reminded about this ask in progress: at the end of its turn, or by the human (Remind agent). */
   remindedAt: z.string().optional(),
+  /** When the owner ended a turn after the last reminder without changing the ask: the reminder went unanswered. */
+  remindAnsweredAt: z.string().optional(),
+  /** Reminders the owner let pass since the ask last changed. The second one hands the ask back to the human. */
+  ignoredReminders: z.number().optional(),
   /** When the human put it off on the cards (swipe left, Later): the cards leave it out, the list keeps it at the back. */
   putOffAt: z.string().optional(),
   /** In progress only: what the owner says the ask waits on ("CI on #12", "next release"). Cleared when it leaves in progress. */
@@ -119,6 +123,7 @@ export const AskSchema = z.object({
         status: z.enum(ASK_STATUSES),
         outcome: OutcomeSchema.optional(),
         remindedAt: z.string().optional(),
+        remindAnsweredAt: z.string().optional(),
         waitingOn: z.string().optional(),
         takenAt: z.string().optional(),
         updatedAt: z.string(),
@@ -447,4 +452,13 @@ export function prPreviewOf(url: string): string | undefined {
 
 export function prUrlOf(ask: Pick<Ask, "links">): string | undefined {
   return ask.links.map((link) => prLinkOf(link.url)).find(Boolean);
+}
+
+/**
+ * Whether the human can remind the owner: never reminded since the ask last changed, or the owner has ended a turn
+ * since the last reminder without moving the ask. Not while a reminder is still on its way or being answered.
+ */
+export function canRemind(ask: Pick<Ask, "remindedAt" | "remindAnsweredAt" | "updatedAt">): boolean {
+  if (!ask.remindedAt || ask.remindedAt < ask.updatedAt) return true;
+  return Boolean(ask.remindAnsweredAt && ask.remindAnsweredAt >= ask.remindedAt);
 }

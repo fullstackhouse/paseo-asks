@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ACTION_KINDS, ASK_KINDS, ASK_STATUSES, OPEN_STATUSES, prUrlOf, UNDO_ACCEPT_MS, type ActVerb, type Ask, type PrState } from "../shared/asks";
 import { REFRESH } from "./nudge";
 import { addressReviewPrompt, stuckReminder } from "../shared/prompts";
-import { isStale, needsReminder } from "./stuck";
+import { IGNORED_REMINDERS_LIMIT, ignoredReminder, isStale, needsReminder } from "./stuck";
 import { checkNotBundled } from "./bundle";
 import { isPrMove, reviewButtonsProblem, reviewButtonsRefusal, type PrReviewOf } from "./review-buttons";
 import { callKey } from "../shared/timeline";
@@ -265,7 +265,7 @@ export class AsksService {
         checkInProgress(ask);
         if (ask.orphaned) throw new Error(`${ask.id}'s agent is gone, so nobody can be reminded; take it over instead`);
         // Not a change to the ask: its age stays, and the card says "Reminded" until the owner moves it.
-        next = await this.store.update(ask.workspaceId, ask.id, { remindedAt: at }, { touch: false });
+        next = await this.store.update(ask.workspaceId, ask.id, { remindedAt: at, remindAnsweredAt: undefined }, { touch: false });
         message = `${head} shows nothing moving: update it or hand it back.`;
         what = "reminded you about it";
         break;
@@ -274,8 +274,8 @@ export class AsksService {
     // Images go to the owner only: an explainer is told about buttons, never the note they came with.
     const owner = ask.orphaned ? undefined : this.notify(ask, message, { images });
     const deliveryIds = [told, owner].flatMap((delivery) => (delivery ? [delivery.id] : []));
-    const { status, outcome, remindedAt, waitingOn, takenAt, updatedAt } = ask;
-    const prev = { status, outcome, remindedAt, waitingOn, takenAt, updatedAt };
+    const { status, outcome, remindedAt, remindAnsweredAt, waitingOn, takenAt, updatedAt } = ask;
+    const prev = { status, outcome, remindedAt, remindAnsweredAt, waitingOn, takenAt, updatedAt };
     next = await this.store.update(ask.workspaceId, ask.id, { undo: { at, what, deliveryIds, prev } }, { touch: false });
     return { ask: next, notified: !ask.orphaned };
   }
@@ -344,11 +344,30 @@ export class AsksService {
     return delivery;
   }
 
-  /** The owner ended a turn holding in-progress asks that wait on nobody else: one reminder per change of each. */
+  /**
+   * The owner ended a turn holding in-progress asks that wait on nobody else: one reminder per change of each.
+   * A reminder the owner got and let pass without changing the ask lets the human remind it again; the second one
+   * hands the ask back to the human.
+   */
   async remindStuck(agentId: string, workspaceId: string, quietTurns = false): Promise<void> {
+    const at = new Date().toISOString();
+    // A reminder still waiting in the outbox has not reached this turn, so the turn did not let it pass.
+    if (!this.outbox.pending(agentId).length) {
+      const passed = this.store.list(workspaceId).filter((ask) => ask.ownerAgentId === agentId && ignoredReminder(ask));
+      for (const ask of passed) {
+        const ignored = (ask.ignoredReminders ?? 0) + 1;
+        if (ignored < IGNORED_REMINDERS_LIMIT) {
+          await this.store.update(workspaceId, ask.id, { remindAnsweredAt: at, ignoredReminders: ignored }, { touch: false });
+          continue;
+        }
+        const handed = await this.store.update(workspaceId, ask.id, { status: "open" });
+        this.notify(handed, `[asks] ${ask.id} (${ask.title}): ${IGNORED_REMINDERS_LIMIT} reminders went unanswered, so the human has it again; leave it to them.`, {
+          automated: true,
+        });
+      }
+    }
     const stuck = this.store.list(workspaceId).filter((ask) => ask.ownerAgentId === agentId && needsReminder(ask));
     if (!stuck.length) return;
-    const at = new Date().toISOString();
     for (const ask of stuck) await this.store.update(workspaceId, ask.id, { remindedAt: at }, { touch: false });
     this.message(agentId, workspaceId, stuckReminder(stuck, quietTurns), { automated: true });
   }

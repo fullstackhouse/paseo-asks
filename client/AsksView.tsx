@@ -32,6 +32,7 @@ import {
   type PrState,
   type WaitingOn,
   type WaitTone,
+  canRemind,
 } from "../shared/asks";
 import { displaySettings } from "../shared/settings";
 import type { AskCard as AskCardData } from "../shared/timeline";
@@ -754,8 +755,8 @@ function InProgressDetail({
     // `useAskCalls` already locked the ask when the outcome is unknown; this only says so.
     onError: (error) => showFailure(toast, failureOf(ask, error)),
   });
-  // Reminded until the owner changes the ask: a remind does not touch `updatedAt`, the owner's next update does.
-  const reminded = ask.remindedAt && ask.remindedAt >= ask.updatedAt ? ask.remindedAt : undefined;
+  // Reminded until the owner changes the ask or ends a turn without moving it (`canRemind`): then the human may remind again.
+  const reminded = canRemind(ask) ? undefined : ask.remindedAt;
   const facts = [
     ask.orphaned ? "Agent archived" : "",
     waiting?.line ?? "",

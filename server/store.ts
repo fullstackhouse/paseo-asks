@@ -12,7 +12,7 @@ export type NewAsk = Pick<Ask, "workspaceId" | "parentWorkspaceId" | "ownerAgent
 };
 
 export type AskPatch = Partial<
-  Pick<Ask, "title" | "body" | "links" | "status" | "outcome" | "orphaned" | "ownerAgentId" | "subscribe" | "pr" | "watchedPr" | "pendingClose" | "discussionAgentId" | "discussionWorkspaceId" | "remindedAt" | "lastCall" | "waitingOn" | "undo" | "putOffAt">
+  Pick<Ask, "title" | "body" | "links" | "status" | "outcome" | "orphaned" | "ownerAgentId" | "subscribe" | "pr" | "watchedPr" | "pendingClose" | "discussionAgentId" | "discussionWorkspaceId" | "remindedAt" | "remindAnsweredAt" | "ignoredReminders" | "lastCall" | "waitingOn" | "undo" | "putOffAt">
 > & {
   actions?: Omit<Action, "id">[];
 };
@@ -87,6 +87,11 @@ export class AskStore {
         updatedAt: touch ? this.now().toISOString() : current.updatedAt,
       };
       if (touch && !patch.undo) delete next.undo;
+      // A change answers every reminder: the count of ignored ones starts over.
+      if (touch) {
+        delete next.remindAnsweredAt;
+        delete next.ignoredReminders;
+      }
       if (next.status !== "in_progress") {
         delete next.waitingOn;
         delete next.takenAt;
@@ -102,7 +107,7 @@ export class AskStore {
       const index = file.asks.findIndex((ask) => ask.id === id);
       const current = file.asks[index];
       if (!current?.undo) throw new Error(`No ask ${id} to undo in this workspace`);
-      const { undo, outcome, remindedAt, waitingOn, takenAt, ...rest } = current;
+      const { undo, outcome, remindedAt, remindAnsweredAt, waitingOn, takenAt, ...rest } = current;
       const next: Ask = { ...rest, ...undo.prev };
       file.asks[index] = next;
       return next;

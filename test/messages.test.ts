@@ -18,6 +18,7 @@ describe("parseAsksMessage", () => {
   let service: AsksService;
   let store: AskStore;
   let sent: string[];
+  let outbox: Outbox;
 
   beforeEach(() => {
     const dir = mkdtempSync(join(tmpdir(), "asks-messages-"));
@@ -27,7 +28,7 @@ describe("parseAsksMessage", () => {
       send: async (_agentId, text) => void sent.push(text),
     };
     store = new AskStore(dir);
-    const outbox = new Outbox(dir, courier, async () => undefined);
+    outbox = new Outbox(dir, courier, async () => undefined);
     service = new AsksService(store, outbox, async (agentId) => (agentId === OWNER || agentId === SIDE ? WS : null));
   });
 
@@ -126,6 +127,19 @@ describe("parseAsksMessage", () => {
   it("reads the nudge and refresh prompts", () => {
     expect(parseAsksMessage(NUDGE)?.event).toMatch(/^Reminded/);
     expect(parseAsksMessage(REFRESH)?.event).toMatch(/^Asked/);
+  });
+
+  it("reads the ask going back to the human after unanswered reminders", async () => {
+    await create();
+    await service.callTool(OWNER, "ask_update", { id: "A1", status: "in_progress" });
+    // Three turn ends: the reminder, then two that let a reminder pass (the second follows the human's Remind).
+    const turnEnds = () => service.remindStuck(OWNER, WS).then(() => outbox.flush(OWNER));
+    await turnEnds();
+    await turnEnds();
+    await service.act({ workspaceId: WS, id: "A1", verb: "remind" });
+    await outbox.flush(OWNER);
+    await turnEnds();
+    expect(await last()).toEqual({ askId: "A1", title: TITLE, event: "went back to you: reminders unanswered" });
   });
 
   it("reads the stuck-in-progress reminder", () => {

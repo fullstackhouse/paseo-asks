@@ -48,6 +48,10 @@ const PATTERNS: { re: RegExp; view: (m: RegExpMatchArray) => Omit<AsksMessage, "
     view: () => ({ event: "took it over" }),
   },
   {
+    re: /^\((.*?)\): \d+ reminders went unanswered, so the human has it again; leave it to them\.$/,
+    view: () => ({ event: "went back to you: reminders unanswered" }),
+  },
+  {
     re: /^\((.*?)\) shows nothing moving: update it or hand it back\.$/,
     view: () => ({ event: "reminded the agent: nothing moving" }),
   },

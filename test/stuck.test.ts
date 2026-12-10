@@ -6,7 +6,7 @@ import { Outbox, type Courier } from "../server/outbox";
 import { AsksService } from "../server/service";
 import { AskStore } from "../server/store";
 import { STALE_MS } from "../server/stuck";
-import type { PrState } from "../shared/asks";
+import { canRemind, type PrState } from "../shared/asks";
 
 const WS = "wks_1";
 const AGENT = "agent-1";
@@ -29,13 +29,15 @@ describe("asks stuck in progress", () => {
   let outbox: Outbox;
   let service: AsksService;
   let sent: string[];
+  let state: "idle" | "running";
 
   beforeEach(() => {
+    state = "idle";
     const dir = mkdtempSync(join(tmpdir(), "asks-stuck-"));
     store = new AskStore(dir);
     sent = [];
     const courier: Courier = {
-      state: async () => "idle",
+      state: async () => state,
       send: async (_agentId, text) => void sent.push(text),
     };
     outbox = new Outbox(dir, courier, async () => {});
@@ -99,6 +101,67 @@ describe("asks stuck in progress", () => {
     await service.remindStuck(AGENT, WS);
     await outbox.flush(AGENT);
     expect(sent).toHaveLength(2);
+  });
+
+  // The owner's turn ends: what index.server.ts does on agent.turn_ended.
+  const turnEnds = async () => {
+    await service.remindStuck(AGENT, WS);
+    await outbox.flush(AGENT);
+  };
+
+  it("lets the human remind again once the owner ends a turn without moving the ask", async () => {
+    await prAsk();
+    await outbox.flush(AGENT);
+    await turnEnds(); // Reminded at the end of the turn: the button waits for the owner.
+    expect(canRemind(store.get(WS, "A1")!)).toBe(false);
+    sent.length = 0;
+    await turnEnds(); // The turn the reminder started ends with A1 unchanged.
+    const ask = store.get(WS, "A1")!;
+    expect(ask).toMatchObject({ status: "in_progress", ignoredReminders: 1 });
+    expect(canRemind(ask)).toBe(true);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("hands the ask back to the human after a second reminder goes unanswered", async () => {
+    await prAsk();
+    await outbox.flush(AGENT);
+    await turnEnds();
+    await turnEnds();
+    await service.act({ workspaceId: WS, id: "A1", verb: "remind" });
+    await outbox.flush(AGENT);
+    expect(canRemind(store.get(WS, "A1")!)).toBe(false);
+    sent.length = 0;
+    await turnEnds();
+    expect(store.get(WS, "A1")!.status).toBe("open");
+    expect(sent).toEqual(["[asks] A1 (Merge PR #30): 2 reminders went unanswered, so the human has it again; leave it to them."]);
+  });
+
+  it("starts the count over when the owner moves the ask", async () => {
+    await prAsk();
+    await outbox.flush(AGENT);
+    await turnEnds();
+    await turnEnds();
+    await service.callTool(AGENT, "ask_update", { id: "A1", body: "rebased" });
+    expect(store.get(WS, "A1")!.ignoredReminders).toBeUndefined();
+    await turnEnds(); // A fresh reminder for the change.
+    await turnEnds(); // Let pass: the first of the new round.
+    expect(store.get(WS, "A1")).toMatchObject({ status: "in_progress", ignoredReminders: 1 });
+  });
+
+  it("does not count a reminder still waiting to reach the owner", async () => {
+    await prAsk();
+    await outbox.flush(AGENT);
+    await turnEnds();
+    await turnEnds();
+    state = "running";
+    await service.act({ workspaceId: WS, id: "A1", verb: "remind" });
+    // A turn that ended before the reminder went out did not let it pass.
+    await service.remindStuck(AGENT, WS);
+    expect(store.get(WS, "A1")!.status).toBe("in_progress");
+    state = "idle";
+    await turnEnds();
+    await turnEnds();
+    expect(store.get(WS, "A1")!.status).toBe("open");
   });
 
   it("does not remind while a subscribed PR's checks are pending: the watcher wakes the owner", async () => {
