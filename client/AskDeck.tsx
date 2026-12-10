@@ -83,7 +83,7 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   const [lastMove, setLastMove] = useState<LastMove | null>(null);
   const lastUndo = useLastUndo();
   // Needs you leaves out asks from hosts that can't be read now: a card you can't answer, or one read aloud out of date.
-  const queue = askQueue(asks.asks, asks.snoozed, asks.stale).needs_you;
+  const queue = askQueue(asks.asks, asks.snoozed, asks.stale, asks.groupOf).needs_you;
   // The card on top stays there while you read it; asks that arrive meanwhile go under it. A card Undo brings back
   // goes on top again once it is back in the deck.
   const current = useRef<string | null>(null);

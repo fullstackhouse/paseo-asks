@@ -85,6 +85,16 @@ describe("asks from two hosts with the same workspace and ask ids", () => {
     expect(readDraft("wks_1", "A3")).toBe("");
   });
 
+  it("groups a workspace id on two hosts as two workspaces", () => {
+    const later = (asked: Ask, createdAt: string) => withHost({ ...asked, createdAt }, hostOf(asked)?.serverId ?? "");
+    const queue = askQueue([later(onA, "2026-12-01T12:00:00Z"), onB, later(onA, "2026-12-01T09:00:00Z")], new Set());
+    expect(queue.needs_you.map((item) => [hostOf(item)?.serverId, item.createdAt])).toEqual([
+      ["srv_a", "2026-12-01T09:00:00Z"],
+      ["srv_a", "2026-12-01T12:00:00Z"],
+      ["srv_b", "2026-12-01T10:00:00Z"],
+    ]);
+  });
+
   it("snoozes a workspace on one host only", () => {
     const queue = askQueue([onA, onB], new Set([workspaceKey("srv_a", "wks_1")]));
     expect(queue.other).toEqual([onA]);

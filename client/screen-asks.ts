@@ -8,6 +8,7 @@ import { askKey, hostOf, workspaceKey } from "./hosted";
 import { stillHidden } from "./deck";
 import { EVERY_HOST } from "./hosts-api";
 import { useAsks } from "./asks-query";
+import { listedUnder } from "./queue";
 import { useSnoozedWorkspaceIds } from "./snoozed";
 import { narrowToCategory, type ScreenCategory, useCategoryFilter } from "./categories";
 
@@ -21,6 +22,8 @@ export interface ScreenAsks {
   /** When the ask's host was last read; changes with every read of that host. */
   readAtOf(ask: Ask): number;
   workspaceName(ask: Ask): string;
+  /** The key of the workspace the ask is listed under (`workspaceName`'s), host included on every host. */
+  groupOf(ask: Pick<Ask, "workspaceId" | "parentWorkspaceId">): string;
   /** `snoozeKey`s of snoozed workspaces. */
   snoozed: ReadonlySet<string>;
   /** The ask's host can't be read now: shown out of date, without actions. */
@@ -44,6 +47,7 @@ function useOneHost(): ScreenAsks {
       asks: asks.data?.asks ?? [],
       readAtOf: () => asks.dataUpdatedAt,
       workspaceName: (ask: Ask) => nameOf(asks.data?.workspaceNames, ask),
+      groupOf: (ask: Pick<Ask, "workspaceId" | "parentWorkspaceId">) => listedUnder(asks.data?.workspaceNames, ask),
       snoozed,
       stale: () => false,
       notices: [],
@@ -73,6 +77,11 @@ function useAllHosts(): ScreenAsks {
       workspaceName: (ask: Ask) => {
         const host = hostOf(ask);
         return nameOf(host ? byId.get(host.serverId)?.workspaceNames : undefined, ask);
+      },
+      groupOf: (ask: Pick<Ask, "workspaceId" | "parentWorkspaceId">) => {
+        const host = hostOf(ask);
+        const workspaceId = listedUnder(host ? byId.get(host.serverId)?.workspaceNames : undefined, ask);
+        return host ? workspaceKey(host.serverId, workspaceId) : workspaceId;
       },
       snoozed,
       stale: (ask: Ask) => {
@@ -118,7 +127,6 @@ export function afterAnswer(ask: Ask, queryClient: ReturnType<typeof useQueryCli
   asksChanged();
 }
 
-/** A background child's workspace has no name in the list, so its ask goes by its parent's (`parentWorkspaceId`). */
 function nameOf(names: Readonly<Record<string, string>> | undefined, ask: Ask): string {
-  return names?.[ask.workspaceId] ?? (ask.parentWorkspaceId && names?.[ask.parentWorkspaceId]) ?? ask.workspaceId;
+  return names?.[listedUnder(names, ask)] ?? ask.workspaceId;
 }
