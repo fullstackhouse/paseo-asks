@@ -33,6 +33,32 @@ export async function isBackground(api: Pick<PaseoApi, "workspaces">, workspaceI
   }
 }
 
+/** Paseo's label on an agent a schedule started, naming the run (fullstackhouse/paseo#372). */
+export const SCHEDULE_RUN_LABEL = "paseo.schedule-run";
+
+/**
+ * Brings a scheduled run's hidden workspace into the sidebar for the ask its agent is creating. A scheduled run starts
+ * hidden and is kept only when it ends needing you (fullstackhouse/paseo#372), so its asks must be seen. Every other
+ * background agent (Inbox runs, helpers, leads' children) stays hidden and gets no asks. False when the agent isn't a
+ * scheduled run, the host can't move a workspace (no `features.workspaceBackgroundSet`), or a call fails.
+ */
+export async function showScheduledRun(
+  api: Pick<PaseoApi, "agents" | "workspaces">,
+  agentId: string,
+  workspaceId: string,
+): Promise<boolean> {
+  try {
+    const agent = (await api.agents.ref(agentId).refresh())?.agent;
+    if (!agent?.labels?.[SCHEDULE_RUN_LABEL]?.trim()) return false;
+    const workspace = api.workspaces.ref(workspaceId);
+    if (!workspace.setBackground) return false;
+    return (await workspace.setBackground(false)).background === false;
+  } catch (error) {
+    console.error(`[asks] could not show scheduled run ${agentId}`, error);
+    return false;
+  }
+}
+
 /** Paseo's label naming the agent that started an agent (`PARENT_AGENT_ID_LABEL` in @getpaseo/protocol). */
 export const PARENT_AGENT_ID_LABEL = "paseo.parent-agent-id";
 /** Lead → child → grandchild is the deepest chain seen; the cap only guards against a label cycle. */

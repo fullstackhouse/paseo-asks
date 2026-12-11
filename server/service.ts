@@ -76,7 +76,7 @@ export interface ToolResult {
   ask?: Pick<Ask, "workspaceId" | "id">;
 }
 
-/** What an agent in a background workspace gets back instead of an ask. */
+/** What an agent in a background workspace gets back when its workspace can't be brought into the sidebar. */
 export const BACKGROUND_SKIP =
   "Skipped: this workspace runs in the background (an automated run hidden from the sidebar), so nobody reads asks here. Put what you have in your final reply. Asks work again once the human opens this chat.";
 
@@ -86,9 +86,9 @@ export class AsksService {
     private readonly outbox: Outbox,
     private readonly workspaceOf: (agentId: string) => Promise<string | null>,
     /**
-     * Background workspaces (hidden from the sidebar, e.g. Inbox review runs) get no asks: nobody watches them, and
-     * whatever the run produced already shows where it was started from. The tool stays, since an agent's tools are
-     * fixed when it is created and the human may take the run over later.
+     * Background workspaces (hidden from the sidebar, e.g. Inbox review runs) get no asks: nobody watches them. The
+     * one way out is `show`, which a scheduled run's new ask takes. The tool stays, since an agent's tools are fixed
+     * when it is created and the human may take the run over later.
      */
     private readonly isBackground: (workspaceId: string) => Promise<boolean> = async () => false,
     /** Makes file paths in a body open from the workspace; see file-paths.ts. */
@@ -97,6 +97,8 @@ export class AsksService {
     private readonly prReview: PrReviewOf | null = null,
     /** See `parentWorkspace` in workspaces.ts. */
     private readonly parentWorkspaceOf: (agentId: string, workspaceId: string) => Promise<string | null> = async () => null,
+    /** Brings the agent's hidden workspace into the sidebar for a new ask, if it may; resolves to whether it did. */
+    private readonly show: (agentId: string, workspaceId: string) => Promise<boolean> = async () => false,
   ) {}
 
   async callTool(agentId: string | null, name: string, args: unknown): Promise<ToolResult> {
@@ -107,11 +109,14 @@ export class AsksService {
       // A child of a visible agent keeps its asks even in a background workspace: they show in the parent's panel.
       const background = await this.isBackground(workspaceId);
       const parentWorkspaceId = background || name === "ask_create" ? await this.parentWorkspaceOf(agentId, workspaceId) : null;
-      if (background && !parentWorkspaceId) return { text: BACKGROUND_SKIP };
+      const hidden = background && !parentWorkspaceId;
+      // Only a new ask brings the workspace out: a hidden one holds no asks for the other tools to act on.
+      if (hidden && name !== "ask_create") return { text: BACKGROUND_SKIP };
       switch (name) {
         case "ask_create": {
           const input = CreateInput.parse(args);
           await this.checkReviewButtons(input, input.actions);
+          if (hidden && !(await this.show(agentId, workspaceId))) return { text: BACKGROUND_SKIP };
           const paths = await this.paths(workspaceId, input.body);
           const lastCall = callKey("create", args);
           const ask = await this.create(workspaceId, agentId, { ...input, body: paths.body }, lastCall, parentWorkspaceId);

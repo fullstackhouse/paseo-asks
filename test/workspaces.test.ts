@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeWorkspaces, isBackground, parentOnThisHost, parentWorkspace, type Ancestry } from "../server/workspaces";
+import { activeWorkspaces, isBackground, parentOnThisHost, parentWorkspace, showScheduledRun, type Ancestry } from "../server/workspaces";
 
 type Api = Parameters<typeof activeWorkspaces>[0];
 
@@ -99,5 +99,44 @@ describe("parentOnThisHost", () => {
     // A parent on another host isn't known to this daemon.
     expect(await parentOnThisHost(apiWith({ child: { "paseo.parent-agent-id": "remote" } }), "child")).toBeNull();
     expect(await parentOnThisHost(apiWith({ child: {} }), "child")).toBeNull();
+  });
+});
+
+describe("showScheduledRun", () => {
+  function hostWith(labels: Record<string, string>, canSet = true) {
+    const moved: { workspaceId: string; background: boolean }[] = [];
+    const api = {
+      agents: { ref: () => ({ refresh: async () => ({ agent: { labels } }) }) },
+      workspaces: {
+        ref: (workspaceId: string) => ({
+          ...(canSet
+            ? {
+                setBackground: async (background: boolean) => {
+                  moved.push({ workspaceId, background });
+                  return { background };
+                },
+              }
+            : {}),
+        }),
+      },
+    } as unknown as Parameters<typeof showScheduledRun>[0];
+    return { api, moved };
+  }
+
+  it("shows the hidden workspace of an agent a schedule started", async () => {
+    const { api, moved } = hostWith({ "paseo.schedule-id": "s1", "paseo.schedule-run": "r1" });
+    expect(await showScheduledRun(api, "agent-1", "wks_1")).toBe(true);
+    expect(moved).toEqual([{ workspaceId: "wks_1", background: false }]);
+  });
+
+  it("leaves every other background agent hidden", async () => {
+    const { api, moved } = hostWith({ "paseo.parent-agent-id": "lead-1" });
+    expect(await showScheduledRun(api, "agent-1", "wks_1")).toBe(false);
+    expect(moved).toEqual([]);
+  });
+
+  it("says no on a host that can't move a workspace", async () => {
+    const { api } = hostWith({ "paseo.schedule-run": "r1" }, false);
+    expect(await showScheduledRun(api, "agent-1", "wks_1")).toBe(false);
   });
 });

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { isWorking, Outbox, type AgentState, type Courier } from "../server/outbox";
+import { attentionForOpenAsks } from "../server/schedule-attention";
 import { AsksService, BACKGROUND_SKIP } from "../server/service";
 import { AskStore } from "../server/store";
 import { AskSchema, actOnAsk, showsIn } from "../shared/asks";
@@ -166,6 +167,36 @@ describe("asks", () => {
     // The child still updates its own ask from the background workspace.
     expect((await child.callTool(AGENT, "ask_update", { id: "A3", status: "dropped" })).isError).toBeFalsy();
     expect(store.get(CHILD_WS, "A3")?.status).toBe("dropped");
+  });
+
+  it("brings a hidden workspace into the sidebar for a new ask where it may, so a scheduled run ending with it open is kept", async () => {
+    let background = true;
+    const shown: string[] = [];
+    const run = new AsksService(
+      store,
+      outbox,
+      async () => WS,
+      async () => background,
+      undefined,
+      null,
+      async () => null,
+      async (_agentId, workspaceId) => {
+        shown.push(workspaceId);
+        background = false;
+        return true;
+      },
+    );
+
+    expect(await run.callTool(AGENT, "ask_list", {})).toEqual({ text: BACKGROUND_SKIP });
+    expect((await run.callTool(AGENT, "ask_create", decision)).text).toMatch(/^A1 /);
+    expect(shown).toEqual([WS]);
+    expect(attentionForOpenAsks(store.list(WS), AGENT)).toEqual({ reason: "plugin", message: "1 open ask: Squash-only merges?" });
+  });
+
+  it("skips a new ask whose hidden workspace may not be shown", async () => {
+    const run = new AsksService(store, outbox, async () => WS, async () => true, undefined, null, async () => null, async () => false);
+    expect(await run.callTool(AGENT, "ask_create", decision)).toEqual({ text: BACKGROUND_SKIP });
+    expect(store.list(WS)).toEqual([]);
   });
 
   it("still skips a background agent with no visible parent", async () => {

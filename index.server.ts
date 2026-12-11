@@ -36,7 +36,7 @@ import { pushAskChanges } from "./server/changes";
 import { askChanges, type AskChangesEvent } from "./shared/changes";
 import { attentionForOpenAsks } from "./server/schedule-attention";
 import { PrWatcher } from "./server/watcher";
-import { activeWorkspaces, isBackground, parentOnThisHost, parentWorkspace } from "./server/workspaces";
+import { activeWorkspaces, isBackground, parentOnThisHost, parentWorkspace, showScheduledRun } from "./server/workspaces";
 import { AgentWatches } from "./server/watches";
 import { agentSettings, displaySettings, reviewSettings } from "./shared/settings";
 
@@ -170,6 +170,7 @@ export default function contribute(server: PluginServerContext) {
       gh ? ghPrReviewOf((args) => gh.run(args)) : null,
     ),
     parentWorkspaceOf,
+    (agentId, workspaceId) => (paseo ? showScheduledRun(paseo, agentId, workspaceId) : Promise.resolve(false)),
   );
   const lastOutputs = new LastOutputs(dir);
   const humanMessages = new HumanMessages(dir);

@@ -80,11 +80,13 @@ export class AskStore {
       const index = file.asks.findIndex((ask) => ask.id === id);
       if (index < 0) throw new Error(`No ask ${id} in this workspace`);
       const current = file.asks[index]!;
+      // One reading of the clock, so an ask taken in this update has takenAt equal to updatedAt.
+      const now = this.now().toISOString();
       const next: Ask = {
         ...current,
         ...patch,
         actions: patch.actions ? withIds(patch.actions) : current.actions,
-        updatedAt: touch ? this.now().toISOString() : current.updatedAt,
+        updatedAt: touch ? now : current.updatedAt,
       };
       if (touch && !patch.undo) delete next.undo;
       // A change answers every reminder: the count of ignored ones starts over.
@@ -95,7 +97,7 @@ export class AskStore {
       if (next.status !== "in_progress") {
         delete next.waitingOn;
         delete next.takenAt;
-      } else if (current.status !== "in_progress") next.takenAt = this.now().toISOString();
+      } else if (current.status !== "in_progress") next.takenAt = now;
       file.asks[index] = next;
       return next;
     });
