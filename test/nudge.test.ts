@@ -1,9 +1,10 @@
 import { mkdtempSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import type { PaseoApi } from "@getpaseo/client";
 import type { AgentTimelineItem } from "@getpaseo/protocol/agent-types";
 import { describe, expect, it } from "vitest";
-import { classifierPrompt, endsWithQuestion, NUDGE, parseAnswer, REFRESH, shouldNudge, waitsOnOwnWork } from "../server/nudge";
+import { classifierPrompt, endsWithQuestion, NUDGE, paseoClassifier, parseAnswer, REFRESH, shouldNudge, waitsOnOwnWork } from "../server/nudge";
 import { clip, HumanMessages, humanText } from "../server/human-messages";
 import { stuckReminder } from "../shared/prompts";
 import { Outbox, type AgentState, type Courier } from "../server/outbox";
@@ -344,5 +345,44 @@ describe("pickCaller", () => {
     );
     expect(pickCaller([agent("a", "/w"), agent("b", "/w")], "/w")).toBe(null);
     expect(pickCaller([agent("a", "/w", "running"), agent("b", "/w", "running")], "/w")).toBe(null);
+  });
+});
+
+describe("paseoClassifier", () => {
+  // The create options the check sends for an owner as its turn hook hands it over.
+  async function createOptionsFor(owner: { id: string; background?: boolean }) {
+    const created: Record<string, unknown>[] = [];
+    const api = {
+      agents: {
+        ref: () => ({
+          refresh: async () => ({}),
+          current: () => ({ provider: "claude", model: "claude-opus", cwd: "/repo" }),
+        }),
+        create: async (options: Record<string, unknown>) => {
+          created.push(options);
+          return {
+            waitForFinish: async () => ({ status: "idle", lastMessage: '{"waitsOnHuman": false, "alreadySettled": false}' }),
+            archive: async () => {},
+          };
+        },
+      },
+      providers: { listModels: async () => ({ models: [{ id: "claude-haiku" }] }) },
+    } as unknown as PaseoApi;
+    const helpers = new Set<string>();
+    expect(await paseoClassifier(() => api, helpers)(owner)("Done.", [])).toBe(false);
+    expect(created).toHaveLength(1);
+    expect(helpers.has(created[0].agentId as string)).toBe(true);
+    return created[0];
+  }
+
+  it("creates the check as a background child where the host has background agents", async () => {
+    const options = await createOptionsFor({ id: "owner", background: false });
+    expect(options).toMatchObject({ parent: "owner", autoArchive: true, background: true, config: { provider: "claude/claude-haiku" } });
+  });
+
+  it("leaves background out on hosts without background agents", async () => {
+    const options = await createOptionsFor({ id: "owner" });
+    expect(options).toMatchObject({ parent: "owner", autoArchive: true });
+    expect(options).not.toHaveProperty("background");
   });
 });
