@@ -269,6 +269,8 @@ function scrubText(text: string, root: string): string {
   return out
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<uuid>")
     .replace(/\bwks_[0-9a-f]+/g, "<workspace>")
+    // Paseo stamps each plugin message it hands an agent with a fresh id (`<paseo-system … message-id="…">`).
+    .replace(/message-id="[^"]*"/g, 'message-id="<id>"')
     // Worktrees Paseo creates (Discuss's explainer): a random directory, and a branch named with the time.
     .replace(/<root>\/paseo\/worktrees\/[^/\s"\\]+\/[^/\s"\\]+/g, "<root>/paseo/worktrees/<worktree>")
     .replace(/\bexplain-a\d+-[0-9a-z]+\b/g, "explain-<branch>")

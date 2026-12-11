@@ -1,10 +1,10 @@
 {
   "entries": [
     {
-      "key": "550cc7222fdde8d8",
+      "key": "1b9c70e84c883632",
       "request": {
         "model": "claude-haiku-5-5",
-        "system": "You are a Claude agent, built on Anthropic's Claude Agent SDK.\n\nYou are an agent working with the user toward their goal",
+        "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
         "messages": [
           {
             "role": "user",
@@ -19,13 +19,13 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChuacR3wP84SiAFiY36fX\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":8,\"output_tokens_details\":null,\"cache_creation_input_tokens\":7851,\"cache_read_input_tokens\":13093,\"cache_creation\":{\"ephemeral_5m_input_tokens\":7851,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSpQwKEAgUGAI4AUIIdGhpbmtpbmcSDFpnTZ11c3s/ttiScBoMpMJnyrhchWAi1etyIjAB5x8jqqnR4BKud569u1z8MPD5Tq82sRNsnoa4lua4OwItFc5F/AlMImlyAY+jcDoqwgvuY2351T3e7adMFMOce/DWAqsiy5bZ0XiiOrZxrVs8cEocam/xk5zTNcNqmAtD/3pnb5yQZ3iAK/MeJ4aIyrl3vyeRDco+/2EHqxdKce34AHcuesU/D46VuFsYrSJ/J7B72myJ/QIvk7vYV/zJd9BWMBgVrKIeWkp9k/eUagOMjNHbwXQhfPQsA11pWE4ytWvxJ9FdfGNNsECwBvD5N2tixZImY4P4dQ320Fdt28pqkB+IzF+hMhM8B4n8T6WKkVzwjuIe15F6aFJjpM8YrcUbJcVNFw14V4xjmFWEz3v/bXi3rFBZ5CSAPsooxvUhlVVn418AfT//nYSIfTLiMUxxVGPMLwdbSPUc5XLngnn4Jzjh81v6uSSKNIbRNreFoX4snZZxmthaEqrWJUm6yB7/AvHbNuaTdTIyZ3hLwHFh1O/zX3WPBllKPYkEc7kCyj5THRhBaq6n2C/dz4GldfwLuVOXPbSqK3LCvgdv3RAH+WbezlIltOE7orTr7y2CAsfOQOJsD+3H777uruMJk36dnAGn2T35pPTZjg9smGlA3TyPa8d8JMwLTQYAg7Cm918vSBt4zYPrVjPBpJP0M3dP70iFZw+aUZnS8KbzCbGn1o1LvoH1bhmhCyfSVhW8/zqPO2pko5X4LjWOw32Xm28vP+7lKqEiQREOA1WMFLbzrslawDDtjGS/14YFNqTlF2eMTQYoJom6pl+LbU1HsEGwLE+MNPo1t7aUxd+35ZAdSa7sQf6hWjthComDv3A8HLoK6AuGh0JtYIPQXan013X62BM0U9rWlziathJdn0v7w6CexCRkaE7HaXFk8XfwzWNyYRCo7075YIPMbvCtTr4UCPxCUdzvnY+z1XVGhfJOfscnEhIrBg1N5PxF/lNj1CkzeziWQzMhxkPrlWzFZZ0ap4vf1YpCMlsvvG+TRQj0wttuB47vrNy1J4LtWHiacBvbAPlCNt5q5CSyduODuOVWaKC/SgiDO2M4NoWkmfzzqB+HG1fEUYYT39E2vQG6OE7EenIctA2GiINMr5Xjyndcamsab4NeOcryyYKJq4vc4IdUc6wb/It8iH3A/9guaiLy87mC9abrJSQB1HDlmGdE6xLFkel2s+88CHm1rw061YKiFnfFY6a2TektMTJDZ7XBVnWpfl9zjJIFHzD7P2VwclKRGvRrvJE7Zj03e4RdRnTlh/wI3X3cw+Qr8R2zR3tLpwgDTlyIRFmWiZDsrqoJCl7x8SbpMt8iM+uwYicekmw32wveOddwIN9nRqZuZml1xkek93fzWoQZZq4audOV0sE0x78uyS8ACEh4IOLyzm9wFlwTAA5oolyf63Ej9AsblpKj6452iFDQQ8Y+sUmzAjqCUEx2BKfquUix2lsex42en4gFKrgsd+lIVa1GGeGICi7Y7acHfYCQQ4VlEJ/mbwI+VDFv1jN73m3SU+dxYl5DPeplHmtFFBUWR0VKmdu1jM9Rjx2NXx6FQUuK78XmW+62Sad3fI8yN9P+8PW9o9AMDW7Nz0bfe2z2/EKJ1RYytYIZzrgHwpbm8JWR8kwXzWbDGy3KYBS7C5vkYh5excriDRBgN48tpCVqzkCP+l8PL10dtxG26eBWjHtaiDkpYsDov/eQLZ+6lXVHDoqiDYAS12Nne0LQHq4FZTsRS9DoxEg20aji9gWkZZHOCufZnbIqDGWPnVd0ut78j3P+nTbmU+JjieyxHvrL/tgveeXl89+OM7nU9vB9Jvn71tGx8irRc53HcpsrTPumAGAL3u/7MQAuOSMXGHqd4NIE5tRO0tx6eJIyKPj7PYuyseVDMy/VLOj1ENjdVxucNxdLnqr9THgcdOFTTqv0WyHkKuTXW9dTsnC+IQgTVVWmAQFxhKJjMr36tWy4mEJln7llk7opC7WXvbQDj8eS11JrnVfHRhJfHtAO+ctSLgC84CiLpTpITqyq9FZ+cJUFNNVK0SFzGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_012NfsY2WnwceXzEU1heK99v\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"cd __E2E_ROOT__/project && ls -la && git status --short && git log --oneline -n 5 2>/dev/null; git config user.name; git config user.email\\\", \\\"description\\\": \\\"Inspect repo state and git identity\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":526,\"output_tokens_details\":{\"thinking_tokens\":349},\"cache_creation_input_tokens\":7851,\"cache_read_input_tokens\":13093,\"cache_creation\":{\"ephemeral_5m_input_tokens\":7851,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.001375505,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.001375505,\"upstream_inference_prompt_cost\":0.001112505,\"upstream_inference_completions_cost\":0.000263}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChugFe58TU6XBowtujBMd\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":8,\"output_tokens_details\":null,\"cache_creation_input_tokens\":8552,\"cache_read_input_tokens\":13102,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8552,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSvQsKEAgUGAI4AUIIdGhpbmtpbmcSDIUCANIYFMiI9TG5rBoMZnAHZNIsmVFDHrd5IjBvTEvTmfA2UJPYYgfw0ixJVW7CJOnMw+ZB4GDddbFINNBmI1W7azDV040X0lf111Eq2goov200duauErJ2h9fZPDDQ7MSgnTFci6fAOasPo7ILXyWBGFPbSJENU/8orfIAIArxJIdr8lDryzDFt58tfk4/UW/UZh/GsvS6z1uJs6e6wiS6DxCBi3i+NCROwAM2ZcPHzXUs3jwo2B59fynigDsf+KOaYgGyC0xC1xrRF8XCiSOhMvNWRfBdlQvguZLOkEg9W5MC9KQn5S1kOdwcOgIGPbL2HdFkRqAqW4n7zHHG2R4hbcC/zv/8e0sS83299A8b6kBt75xEK7O262qjtR5/EUSZx46n7V0Kuy023arNossgIYto8MlEME7cuqSxZFTBq0IXen93KPMF5uGnKHEad7nJv5jYn6qOh36sQW3PWetDSPzVqrz1PIi2vvWnBK5veWPgEPDXpKy3rQlfCBUDalkt8Nytxg8waFR4sF3+Mo9Pc1maWfFGAV/3HCLPLihkLAoWKY/ZCz/tHhFTFtmyJ30v/qXny8FV7QQSu55+ydbOOgRKXasiVG4RMf7xk5RClEnXRNXD/8p1zxrXLuJCOi88Ad1TdcsivwnC475css4Qsk+Blz9f3RHx7efMbw64nOGVDiSVZB3S8e2//81nb75ZDCwV409l5KqqrvwkuwlbmL0j5+gMHAp7TaBfd2yRTh579DYPaGNorBnvH2fORYV4XHg87vIBOhKofTb6mbr1lkj/oLuIqoAqq0UVSneV2fJcysGh80UMi481+V9vXyCfiGFLD/MCVp3w4/H20fYjPgGlN8JkXTIr+kyYGumam+HWJ4eGWf73slvdtY5+zqzN14w0+dYE4wofNQ5910GkjHzYS0vl+OwnDBaZjdd6XJjfPfYKDVkSBcJSoT0wLH1Tlx0KLkCkxjgCKddwGRAL0M6mcLYRYKvSE7vZUT4OU2Eb+m+a2w0oklyzqh0/UiFpBCRaG9dD54RXK2AKx8Pm4aHHpaNF7Zfs4fhQ6KtuD+wd6ucqZaLBxoAa5seiOTgdWTyCr2DYk0SxALGEeOQrcvEyesLfja1cHfj2n3HOZi6yHBYIx6rVwUu21Bsj8zprTQjuehk1DunDZUO9Ue+Jak5OJvxUADCErsNgp2NSfU9LmOQPqVvafO1lwkarg9CLJk0F+xH0Rq1HV09KWzrzEVPZQD/WmgqL9Pa13nRblK87DjPk5XJfSYvSDOQI+oki1XB7/Lxyw8/saO+FIgMP5vc4QhO6djyZ9CsmmLVDJvaexwaNiUBIfKS1ehq1eCTTvN5vYVArKIzF/KCeIQl5sqOrdSe9CUlUulknlzA2yDM1OIaEWJDbmGIevIhsxnSwGyRVVWF71x9qHE5x64joG7Ijaamho8Kg3SZnxOxmq5Te7CbGDo8YnzRqmy2sNrUwy21plfpzoM6TSO4tfI7fUmhhaAkfXZx7ITikGPh31OQZ+lxjgYY2uYvbW3rnwOAZml9Ba64CajgHff99QDrEL0mpA3AF/ZkQJW1csymSyPjuNkzUPv2xuaWzCBtKsOFyAP4BoouLSsJdSvZSDC37HS3o22/n0W5WxEUxk962KgsR5Ud3WZOF5VCh2Xc5D6IXcfayQdkFXqMJO3wiXVwVAthPAu4/9t5eaF37kdpm6aXrj+CopUuvg+oBUOu14xk6gPw1AYORBdnrEc49jBbKLv2GiHaxbP7ONe8p9Nt3biSpCscU4kAQiDWS8fIU655w9+XX+jW/yt7RWuOP+5ydV7dpENdTsAAPUWZEEWFs629Zykx2c9/qjIBs/z3twtrcfx2XL6SiHHTjfDmh1ME0lgY4nViJgnZ+xECP9kHtrdW+bR+95UEln/4V32+fY14NOrp2OeWe9hgB.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_011AxpKUH9vBcr7wXTqnvmT1\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"cd __E2E_ROOT__/project && git status --short && ls -la && git log --oneline -5 2>&1 | head -5 && git config user.name; git config user.email; ls LICENSE* 2>/dev/null\\\", \\\"description\\\": \\\"Inspect repo state and existing license files\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":485,\"output_tokens_details\":{\"thinking_tokens\":288},\"cache_creation_input_tokens\":8552,\"cache_read_input_tokens\":13102,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8552,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00144272,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00144272,\"upstream_inference_prompt_cost\":0.00120022,\"upstream_inference_completions_cost\":0.0002425}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     },
     {
-      "key": "393e9505c858502a",
+      "key": "7f8162460982dcfd",
       "request": {
         "model": "claude-haiku-5-5",
-        "system": "You are a Claude agent, built on Anthropic's Claude Agent SDK.\n\nYou are an agent working with the user toward their goal",
+        "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
         "messages": [
           {
             "role": "user",
@@ -43,8 +43,8 @@
                 "type": "tool_use",
                 "name": "Bash",
                 "input": {
-                  "command": "ls -la && git status --short && git log --oneline -n 5 2>/dev/null; git config user.name; git config user.email",
-                  "description": "Inspect repo state and git identity"
+                  "command": "git status --short && ls -la && git log --oneline -5 2>&1 | head -5 && git config user.name; git config user.email; ls LICENSE* 2>/dev/null",
+                  "description": "Inspect repo state and existing license files"
                 }
               }
             ]
@@ -54,7 +54,7 @@
             "content": [
               {
                 "type": "tool_result",
-                "content": "total <n>\nd .\nd ..\nd .git\ne2e\ne2e@example.com"
+                "content": "Exit code 1\ntotal <n>\nd .\nd ..\nd .git\nfatal: your current branch 'main' does not have any commits yet\ne2e\ne2e@example.com"
               }
             ]
           }
@@ -62,13 +62,13 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChuacdgTQNtyg86tbN25s\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":10,\"output_tokens_details\":null,\"cache_creation_input_tokens\":613,\"cache_read_input_tokens\":20944,\"cache_creation\":{\"ephemeral_5m_input_tokens\":613,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSqAYKEAgUGAI4AUIIdGhpbmtpbmcSDD4KYsPKISx8kHg5sBoMtQBZ8+o9gO9ue0EmIjAskgTzuM+IhmR195wZ91M3FGGJNJnBdNlmTSzZjJKGrA+LVApXYXsd9CprnNJsZgkqxQUjx9I2ezRO4kTEcPyku6R8FM6Xg3aJLVx7PnibqlxOjmLeDQG0ZO60X9+1RrMY4peDylvHKnZ4XCoT0ygpsR1KgdAWz0PV3r8Nc0g+Pf485Fs8ogBv17clb+qFNIOxr5quIF/5HW8O9Y6oJE9FgtDSq1BX42OOaosQkXzq8cg0uL527jTbK1OliCnVg6+IVqvKsFspGJUDLcL+hZNIOfplYfEcYBLYtp9pGgM04g3urCK4krBE3wriF68BgmQ2XRpRidbq7TB/tHTl52SgRawLErPprMpqbHvOc1T6DrjOo7A7PQDOt+/KjzUnFJIb4uDou7twewgxzEpFeCAHnFyqTclFpYTyuX6gckF8qEUBAklQiZETY/wzV05fsUZQXWPpyeQgC3FRsiwGzgqt1bYkbVQR783Wd4rWOkkn64sycwDEafu6s2QQAQENUSPepngM4+yuPNcc4gulIdqpUeMxY67SL7+avXna4K27aEhkbytaHdnhR3ofHPIvPCvXSn2f2CTJsQ04KYFtty5cNCg1AVLLqnK3iyEVFmh9Z4YyupCfGkXI15Au38kgPELdMmnUHi7reBdK08+fSkC00dPd3G9U8OrBL0Aliy9iiVC/B4D2MMRRNNDFKqVjIPPjt76FhsGmJYsW5XcY2JWv3oHPX+WaHSg8OvxXEfTpnk+Lp2RQ33F/cuns+Ac8YmIJ7FwoeB3U1bQIo2V2F2y07bc/0yC8PxCgD0ZSIl5OC0DQ9JA8t+tJwf2DS/XzhssZGPgoQpXi7n1+zQDeuwbsS3A0+WuozNkwRmteXRvhoOpY4hTjGLKV+liZmOFpBEqn9f0aPgvzdcg05mbIKyXydWi5ncqgsuJrhjU9PjQW1sximK3GgxTEqJUZAqBsKmNmRT2M19NKto4NkT6kf35+fZDuGQwsSlPkGX0sEzkCCI54+f9UZPUTGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01KKBzZnZgTgubNiorFdQFkj\",\"caller\":{\"type\":\"direct\"},\"name\":\"Write\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"file_path\\\": \\\"__E2E_ROOT__/project/LICENSE\\\", \\\"content\\\": \\\"MIT License\\\\n\\\\nCopyright (c) 2026 Acme Ltd\\\\n\\\\nPermission is hereby granted, free of charge, to any person obtaining a copy\\\\nof this software and associated documentation files (the \\\\\\\"Software\\\\\\\"), to deal\\\\nin the Software without restriction, including without limitation the rights\\\\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\\\\ncopies of the Software, and to permit persons to whom the Software is\\\\nfurnished to do so, subject to the following conditions:\\\\n\\\\nThe above copyright notice and this permission notice shall be included in all\\\\ncopies or substantial portions of the Software.\\\\n\\\\nTHE SOFTWARE IS PROVIDED \\\\\\\"AS IS\\\\\\\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\\\\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\\\\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\\\\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\\\\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\\\\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\\\\nSOFTWARE.\\\\n\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01FaLHNJaFbm5B42McPhM5X2\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_create\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"kind\\\": \\\"decision\\\", \\\"title\\\": \\\"MIT or Apache-2.0 for the Acme Ltd license?\\\", \\\"body\\\": \\\"The repo now has an MIT LICENSE (committed) for Acme Ltd, 2026. Choose whether to keep it or switch to Apache-2.0.\\\\n\\\\nRecommendation: Apache-2.0 if the project may be used or contributed to by companies, or if patent protection matters to you. It adds an explicit patent grant and patent-retaliation clause that MIT lacks. Keep MIT if you want the shortest, most widely understood license and have no patent concerns.\\\\n\\\\nEither choice is a one-commit change, so this is reversible.\\\", \\\"actions\\\": [{\\\"label\\\":\\\"Keep MIT\\\",\\\"kind\\\":\\\"resolve\\\",\\\"recommended\\\":false},{\\\"label\\\":\\\"Switch to Apache-2.0\\\",\\\"kind\\\":\\\"resolve\\\",\\\"recommended\\\":true}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":1053,\"output_tokens_details\":{\"thinking_tokens\":47},\"cache_creation_input_tokens\":613,\"cache_read_input_tokens\":20944,\"cache_creation\":{\"ephemeral_5m_input_tokens\":613,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.000812765,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.000812765,\"upstream_inference_prompt_cost\":0.000286265,\"upstream_inference_completions_cost\":0.0005265}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChugFqi7hoUtE8R7oSJnA\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":2,\"output_tokens_details\":null,\"cache_creation_input_tokens\":605,\"cache_read_input_tokens\":21654,\"cache_creation\":{\"ephemeral_5m_input_tokens\":605,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSnwYKEAgUGAI4AUIIdGhpbmtpbmcSDNT/lUv83VLfTlzDohoM6VsaOcbZy2ofwZyEIjAcbrEjPpdfT73FBpAh9dvCJm99kwxnQLSvj9VB1xsi5sYec1yh9mnstiNwhvOQceEqvAXesU9jhMwNXUY1eVSsN42WnhJ6N+ZaSTdQTO9fUcmiALMKC5pgC/ZrAHMLjxjE27An7YzMHEn4cnMf7S7FcQYex131Ua2QTL+G7v11PWxsZQcArGfX3wF8hpAWWyldaVk2z9ApI8qU4CVdH/SRpPzW2NjvBYxWPKriOd6v6h7ymhss9w8EZp0DrOQkMeU1UP/nAsUcQyNfGySE4qs6w5KT8rD66zhlCN5tkHEg9dkhMtM3fDf91ZofDrbSwL+/KY+2dAf1P2dp6MY7DwFnzBMW68XBaNNvoVrsxdiT0L8g2bgg7OKyRqkVwaS2scSvst2j+STPNLJgeXmzoZ5eykbMSuPB46Qhcr45JjtPkuJWBfvYS9u1aTufsZO+EtWTFX5Jpzq1rfWEtLFVSoDFYE9xnBoOR5EI4bg9F0a3Nhqd2HVuTYrAlzCTulfMgQsT84EnR3vLGUUMg4aXf9QyZSt9YmVrcum0yHOxfFUOgfCJd5TxpoMKx+AAjLobjBK0YwvN/R/giP9Mzzfu4A8i193yetfRsjcMqAb6ZuzrT82NqYsxoh7+yqgO6dxyIaLicf05txUOsh3cyzLXHcuuXK5Uvd7W+jEfDHRvs1ZVhGXqF2A6hqQwnAaq2QjQKRZfdG8Hyjd/Gv82WB9th0ORc5+nZayQNk/jf8xrOUQFlZVovsnO+f6kjdTCK6eD7vSn7kYWxo5Gmf6NvybTtcFuvaIqjNQvxWchN2uCS7qWnF5Ir+iJZbkfKFm+GkZqj7R+XD1hj5rvI9hXsOSpFqzAhN8OYavS67dOX1srHPS0QExr5e+n5H+z5eK27vXl/GP+/sq1Wo1F0mqzt12r9rwOio6YxfIDsnOJjeUX8uEmvkQbBl2EEX0uJfdK/7dPiKd1NjRO+25y8YKb8e6NA6u/i5qUld7p7yF2YG4eofVwGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01SvQrxjJuRbsZPh9b82HTFL\",\"caller\":{\"type\":\"direct\"},\"name\":\"Write\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"file_path\\\": \\\"__E2E_ROOT__/project/LICENSE\\\", \\\"content\\\": \\\"MIT License\\\\n\\\\nCopyright (c) 2026 Acme Ltd\\\\n\\\\nPermission is hereby granted, free of charge, to any person obtaining a copy\\\\nof this software and associated documentation files (the \\\\\\\"Software\\\\\\\"), to deal\\\\nin the Software without restriction, including without limitation the rights\\\\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\\\\ncopies of the Software, and to permit persons to whom the Software is\\\\nfurnished to do so, subject to the following conditions:\\\\n\\\\nThe above copyright notice and this permission notice shall be included in all\\\\ncopies or substantial portions of the Software.\\\\n\\\\nTHE SOFTWARE IS PROVIDED \\\\\\\"AS IS\\\\\\\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\\\\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\\\\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\\\\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\\\\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\\\\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\\\\nSOFTWARE.\\\\n\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_0193Lr7Db8BbsyyL89CSbpXh\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"cd __E2E_ROOT__/project && git add LICENSE && git commit -q -m \\\\\\\"Add MIT license for Acme Ltd (2026)\\\\n\\\\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\\\\\\\" && git log --oneline && git show --stat HEAD | tail -3\\\", \\\"description\\\": \\\"Stage LICENSE and create the commit\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":899,\"output_tokens_details\":{\"thinking_tokens\":33},\"cache_creation_input_tokens\":605,\"cache_read_input_tokens\":21654,\"cache_creation\":{\"ephemeral_5m_input_tokens\":605,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.000741865,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.000741865,\"upstream_inference_prompt_cost\":0.000292365,\"upstream_inference_completions_cost\":0.0004495}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     },
     {
-      "key": "c0b35fecddd1e43d",
+      "key": "2d1ea7344474d080",
       "request": {
         "model": "claude-haiku-5-5",
-        "system": "You are a Claude agent, built on Anthropic's Claude Agent SDK.\n\nYou are an agent working with the user toward their goal",
+        "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
         "messages": [
           {
             "role": "user",
@@ -86,8 +86,8 @@
                 "type": "tool_use",
                 "name": "Bash",
                 "input": {
-                  "command": "ls -la && git status --short && git log --oneline -n 5 2>/dev/null; git config user.name; git config user.email",
-                  "description": "Inspect repo state and git identity"
+                  "command": "git status --short && ls -la && git log --oneline -5 2>&1 | head -5 && git config user.name; git config user.email; ls LICENSE* 2>/dev/null",
+                  "description": "Inspect repo state and existing license files"
                 }
               }
             ]
@@ -97,7 +97,7 @@
             "content": [
               {
                 "type": "tool_result",
-                "content": "total <n>\nd .\nd ..\nd .git\ne2e\ne2e@example.com"
+                "content": "Exit code 1\ntotal <n>\nd .\nd ..\nd .git\nfatal: your current branch 'main' does not have any commits yet\ne2e\ne2e@example.com"
               }
             ]
           },
@@ -114,23 +114,10 @@
               },
               {
                 "type": "tool_use",
-                "name": "mcp__asks__ask_create",
+                "name": "Bash",
                 "input": {
-                  "kind": "decision",
-                  "title": "MIT or Apache-2.0 for the Acme Ltd license?",
-                  "body": "The repo now has an MIT LICENSE (committed) for Acme Ltd, 2026. Choose whether to keep it or switch to Apache-2.0.\n\nRecommendation: Apache-2.0 if the project may be used or contributed to by companies, or if patent protection matters to you. It adds an explicit patent grant and patent-retaliation clause that MIT lacks. Keep MIT if you want the shortest, most widely understood license and have no patent concerns.\n\nEither choice is a one-commit change, so this is reversible.",
-                  "actions": [
-                    {
-                      "label": "Keep MIT",
-                      "kind": "resolve",
-                      "recommended": false
-                    },
-                    {
-                      "label": "Switch to Apache-2.0",
-                      "kind": "resolve",
-                      "recommended": true
-                    }
-                  ]
+                  "command": "git add LICENSE && git commit -q -m \"Add MIT license for Acme Ltd (2026)\n\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\" && git log --oneline && git show --stat HEAD | tail -3",
+                  "description": "Stage LICENSE and create the commit"
                 }
               }
             ]
@@ -142,128 +129,6 @@
                 "type": "tool_result",
                 "content": "File created successfully at: <root>/project/LICENSE (file state is current in your context — no need to Read it back)"
               },
-              {
-                "type": "tool_result",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A1 [open] decision: MIT or Apache-2.0 for the Acme Ltd license?\nactions: a1 resolve \"Keep MIT\", a2 resolve \"Switch to Apache-2.0\""
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "status": 200,
-      "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChuacvymBHUorJvXWPezf\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":16,\"output_tokens_details\":null,\"cache_creation_input_tokens\":1300,\"cache_read_input_tokens\":21557,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1300,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01NKfNJNzf2M8ooQ61jJwWS2\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"cd __E2E_ROOT__/project && git add LICENSE && git commit -q -F - <<'EOF'\\\\nAdd MIT license for Acme Ltd (2026)\\\\n\\\\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\\\\nEOF\\\\ngit log --oneline && git show --stat HEAD | tail -n 3\\\", \\\"description\\\": \\\"Commit LICENSE and show resulting log\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":243,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":1300,\"cache_read_input_tokens\":21557,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1300,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00049977,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00049977,\"upstream_inference_prompt_cost\":0.00037827,\"upstream_inference_completions_cost\":0.0001215}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
-    },
-    {
-      "key": "b99f445ec5e86501",
-      "request": {
-        "model": "claude-haiku-5-5",
-        "system": "You are a Claude agent, built on Anthropic's Claude Agent SDK.\n\nYou are an agent working with the user toward their goal",
-        "messages": [
-          {
-            "role": "user",
-            "content": [
-              {
-                "type": "text",
-                "text": "Add an MIT LICENSE file for Acme Ltd, 2026, and commit it. I have not decided yet whether we should use Apache-2.0 instead; recommend one, and I will make the call."
-              }
-            ]
-          },
-          {
-            "role": "assistant",
-            "content": [
-              {
-                "type": "tool_use",
-                "name": "Bash",
-                "input": {
-                  "command": "ls -la && git status --short && git log --oneline -n 5 2>/dev/null; git config user.name; git config user.email",
-                  "description": "Inspect repo state and git identity"
-                }
-              }
-            ]
-          },
-          {
-            "role": "user",
-            "content": [
-              {
-                "type": "tool_result",
-                "content": "total <n>\nd .\nd ..\nd .git\ne2e\ne2e@example.com"
-              }
-            ]
-          },
-          {
-            "role": "assistant",
-            "content": [
-              {
-                "type": "tool_use",
-                "name": "Write",
-                "input": {
-                  "file_path": "<root>/project/LICENSE",
-                  "content": "MIT License\n\nCopyright (c) 2026 Acme Ltd\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
-                }
-              },
-              {
-                "type": "tool_use",
-                "name": "mcp__asks__ask_create",
-                "input": {
-                  "kind": "decision",
-                  "title": "MIT or Apache-2.0 for the Acme Ltd license?",
-                  "body": "The repo now has an MIT LICENSE (committed) for Acme Ltd, 2026. Choose whether to keep it or switch to Apache-2.0.\n\nRecommendation: Apache-2.0 if the project may be used or contributed to by companies, or if patent protection matters to you. It adds an explicit patent grant and patent-retaliation clause that MIT lacks. Keep MIT if you want the shortest, most widely understood license and have no patent concerns.\n\nEither choice is a one-commit change, so this is reversible.",
-                  "actions": [
-                    {
-                      "label": "Keep MIT",
-                      "kind": "resolve",
-                      "recommended": false
-                    },
-                    {
-                      "label": "Switch to Apache-2.0",
-                      "kind": "resolve",
-                      "recommended": true
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "role": "user",
-            "content": [
-              {
-                "type": "tool_result",
-                "content": "File created successfully at: <root>/project/LICENSE (file state is current in your context — no need to Read it back)"
-              },
-              {
-                "type": "tool_result",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A1 [open] decision: MIT or Apache-2.0 for the Acme Ltd license?\nactions: a1 resolve \"Keep MIT\", a2 resolve \"Switch to Apache-2.0\""
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "role": "assistant",
-            "content": [
-              {
-                "type": "tool_use",
-                "name": "Bash",
-                "input": {
-                  "command": "git add LICENSE && git commit -q -F - <<'EOF'\nAdd MIT license for Acme Ltd (2026)\n\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\nEOF\ngit log --oneline && git show --stat HEAD | tail -n 3",
-                  "description": "Commit LICENSE and show resulting log"
-                }
-              }
-            ]
-          },
-          {
-            "role": "user",
-            "content": [
               {
                 "type": "tool_result",
                 "content": "7024727 Add MIT license for Acme Ltd (2026)\n\n LICENSE | 21 +++++++++++++++++++++\n 1 file changed, 21 insertions(+)"
@@ -274,7 +139,274 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011Chuad3garX5iobeP2HPMp\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":7,\"output_tokens_details\":null,\"cache_creation_input_tokens\":274,\"cache_read_input_tokens\":22857,\"cache_creation\":{\"ephemeral_5m_input_tokens\":274,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQS7wYKEAgUGAI4AUIIdGhpbmtpbmcSDBtWh4y31nxQHPGDvxoMrGfXeAKKFHx0z1K3IjBGsqCnH98LYXsRlF5n4jQH5f+YL1Q3ZPHU3l0g6PqThxmM4irtHStfUDHkxXpNHp0qjAbKiV8shNqgnYrkyjyQD6qaM56r6oCSZD/26CpR9tPE3CFsqrRkae+FX/ld7kqWnV/gg5sV9ZoibFwWUrKc5HYW0uHwiv6C66O4cWRGKVIZ2HPeTOaARgwMynmQNNwlL+6I3aE7zaB0FhptAYGBGRN3gntcuOzlWyQTR8b4CrdCApZi/HVoh5Pv/oEDHbEHxX4WLePbmUtaaHNZAR/u1LLfeRyHIF5Ql+Nnb2JugayEUtUNdYH/ownzwHgSHXlQnrOiGuFxQ8C+a+pSosb3EnWcJALU4eJ0cOomNvoBVhNWtDcz1ngqGBlNO/+wzdi4rCMKJ7KRF83JNr/wvxw5pPIf2qflWt05WZtDumb6sKIH9TQ1m7WMWDlDP6u0pg9VTRt1UHMIFFQfxfNn0YnYibrEJMTWUiGc5BwlzDO3L0kxLumHC9qk3yIpeCwwyhCSUhXLZlY9zC5ezhPzODXYFNP5EDWBLVfnLBGL6sbw9um2wzbVSDKu4ynZYdzDHlilpi/Ju4mNKXNl/4kpeQZtB4fbU/VhM0hQIXIaGYwWK4JDdbVukz47DL/GXc49O+vPpKs73QGlN6y6a16r0vUjoqsDq/5eBFjS44yrAI5f0C9qwEsTSwMrNB2Q8UE/CFRAo3vbR1Dv75AZ+zjvj/N1OVht4u9Vkb/jAvPhko2sG1RXEUwDqexPkPWca4wsFkeD+W7FT+ACti5l18APJuemL7WFWL2sW1DNfz9ByU0IJnWwhqBfggcBomQ2bUpkMYizma4nNdcCJElFIYHIulwOp3ynvMI2JoaHhJyIqeGYobFWRew5rPEjfGxsTyQRehqeFumsV/NfLcSx69XXFDM8IPo+Ty+mc0/GhCTQ7qKSlvWFku6ZRIpNPsSgYMS/hpfPOOV1oQ2UWRFOuArbZpbe38PwSNRtLgZZAJEdo/58L0nhg4gY9v5XLh6tRlyod6m9R79OeGE6Fgt8RUcWFsNtukapFWG2KZrTg0HMUT9gDcNgBvDbz3IolLskDm1lpiKKfgbEZ+a+nIxcDf1F1JUYAQ==.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"I added the MIT license for Acme Ltd, 2026, and committed it as `7024727` on `main`. The file is `LICENSE` at the repo root, with `Copyright (c) 2026 Acme Ltd` and the standard MIT text.\\n\\n**My recommendation is Apache-2.0**, if the project may be used or contributed to by companies, or if patent protection matters to you. It adds an explicit patent grant and patent-retaliation clause that MIT lacks. Keep MIT if you want the shortest, most widely understood license and have no patent concerns. Switching is a one-commit change either way.\\n\\nYour decision is in ask **A1** (\\\"MIT or Apache-2.0 for the Acme Ltd license?\\\") with \\\"Keep MIT\\\" and \\\"Switch to Apache-2.0\\\" buttons. I have not changed anything beyond the MIT file.\\n\\nThe repo had no commits before this one, so this is the root commit.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":339,\"output_tokens_details\":{\"thinking_tokens\":40},\"cache_creation_input_tokens\":274,\"cache_read_input_tokens\":22857,\"cache_creation\":{\"ephemeral_5m_input_tokens\":274,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00043252,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00043252,\"upstream_inference_prompt_cost\":0.00026302,\"upstream_inference_completions_cost\":0.0001695}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChugG5oCRWt93n1Ck5EPE\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":null,\"cache_creation_input_tokens\":1066,\"cache_read_input_tokens\":22259,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1066,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSnAsKEAgUGAI4AUIIdGhpbmtpbmcSDOIQQKqIKzJFfVp78xoMHayxYUgM+A/i/R17IjDQq1OkI2t2Pk6koG04AQVhsd36iHbP1EHrRUX7Kqa9UssFoVFcmdVbeESaKJY1gTUquQqLBtM5BNk9+q4QMGY2rEqP3TF0ArsfCYHhEd3EkmGlJcVOybRkjRYcLdWe1XNSBhw8/HxuNP2rQUC/PQzPi4xKysJh9Ezi+oeWAYoeRxk4Xwgyt5kJNWRvJNuPwjDXmmT7rbmFHR4p/H9jPWUy+py1DUkGaWhzdPdZyO7L+SKXmvn0TEV8gsK76u461Pf8wZSNqUOpXMp2Hzz6OKjedYVe7zYEKRCb+OWk98yMXRKdNdZ+wuttDoLG+XWeYUaMILVDidSy4yeUjwh/4JqZ1ilA3pz9yswyjKp9S1xrJGV7bm7yKrC2TjrvEcw+xXhI5endAhiINt2r7ZnzrrY9TfQl5RNc6Hfd4yFLdkCFBiTYFdbBWvMad3VrfCGFh/7qkY54LPKEWZPJe3OA60dAxw42hnxGIu17wykY+A3VmOlB+oO+GXMtaQNmLIjWi/jK7RoioqoxSAHpzy+/iZ4yCX95y37luRczBDI4hLg8KFRrSOrocKF/bBzM8nUFJz4p+hnoYyIGVdp8NPx7tstN1NnqE+YLz+Pemrm9XBsIhdueQnLgllefiVa5uCMc/aervD8Bsq/zeT/1MB/haCrJv5p6hot1Qmgw9B4ed377q/++qCRuYpztbRFRWGi+XLjvtcFBCPYxWp8ODrflikQZd7x/OOQIhpm93z7ZFxmKcs33syGSDISzM/KGtaJWiYWmGmGivfBZlK0rsXib0dmtmpARl3SwjS1fipvp9evn73X1l3xEZ3pgqA3lzg6VsZvj76Gv4BQNgBdVCtrcKlKv0Vi0t1lCltYHZ7hotQuCBN2rShdWD65Gx1+dOS/SMlfaYQHatJil+WeQnzMtz02M0NRM0ddWJdYZrJeZEBWSX6g7YTafdiouwOGF7LCU5doJqbH+gJHNbdCykyUU8W+tcBdQojQrYD7VccMTPT02VvvqDQrRjKbyO0RNZ8lYky0sinHGEAlJVGDXI6QXGlfoAtdak1SrzUtHpWD3I/QRVVPTVKWj+7UvDNpl7rOkboTFqjjvcJF1lRvJcDzt7ukMzWtxQKDsh990sw5TJj7htbSrOC7dH7InDJGnw7k1A8Wu5GTtDDTqUwwaHaHFEXnbAPRxW2Hs5eo6RJ/R3soVlWJN7zkfAO0UlHMHgEyrUrOfMRePzr2bGmbz1Z78pK0C04Y2yDlMYriFenOF887qwfc6o7jclp3cCWSREOSKttz0vU1dcuElY9AuAPUlrZsYGbZgUs63tU27kydul8QoxuaAZGa5eAzfFv8y3w49pWApRjMoFlvxca8W1ZWI8YaVMQGvgOfzyQkYBKe9SHn6jQ6bMiHOmThgbIWlTYbPemMzLwBiM+RbJS7TIAOOHaAgcwtcViK/+MOvkUuuw+VplHA62rMX4rrT+FtbQVch6PaEgzt/m/IOKvbThb1sROY1iLpjEQo6vZqL7+ScvzX2ofEsCBaKRof1FXqIHyVW+orxKsAJkL+AAMfu4guglq1vvFjxSI4nPMXnLA8jT4mxXxEc2GYi7IqcLnz8zasdtmJsdxzbgnws4YlUwBMQs23arm/LLJbuSTr09CkoF+XkxgJ+F7zGUhWChj65Hu9DwBSndFxZHrkM85u8gjPL//l4BAkjv0Ho8RXG8CpEwwqwaYZ5bqEF5LaIACsLAOI434HvebSRyWmfWoxxfJi3Xogg6Wt24IFl/6AqIrh6eCoDGZVuzkLrw7wQqSm2ReMPkDcMsTwuQfvOmyHiDgV94nqhHTvDuYe/cTqOZ9XcKy9QPK/Wc0+4eoRiq+pazBgB.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01EeGriy3cK4zohn2WnkKNUX\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_create\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"kind\\\": \\\"decision\\\", \\\"title\\\": \\\"MIT or Apache-2.0 for Acme Ltd's LICENSE?\\\", \\\"body\\\": \\\"The repo now has an MIT `LICENSE` (copyright \\\\\\\"Acme Ltd, 2026\\\\\\\"), committed as 7024727. Nothing else has changed.\\\\n\\\\n**Recommendation: Apache-2.0.** It is a company license. Its express patent grant and patent-retaliation clause protect Acme and its users in a way MIT does not say. Both are permissive and widely accepted, so the cost of choosing it is a longer file.\\\\n\\\\n**MIT** is the better pick if you want the shortest possible license and have no patent concerns.\\\\n\\\\nIf you choose Apache-2.0, I will replace `LICENSE` with the standard Apache-2.0 text, set the copyright line in the appendix/notice as needed, and commit.\\\", \\\"actions\\\": [{\\\"label\\\":\\\"Keep MIT\\\",\\\"kind\\\":\\\"resolve\\\",\\\"prompt\\\":\\\"Keep the MIT license as committed.\\\"},{\\\"label\\\":\\\"Switch to Apache-2.0\\\",\\\"kind\\\":\\\"send\\\",\\\"prompt\\\":\\\"Replace LICENSE with the standard Apache-2.0 text for Acme Ltd, 2026, and commit it.\\\",\\\"recommended\\\":true}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":759,\"output_tokens_details\":{\"thinking_tokens\":272},\"cache_creation_input_tokens\":1066,\"cache_read_input_tokens\":22259,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1066,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00073554,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00073554,\"upstream_inference_prompt_cost\":0.00035604,\"upstream_inference_completions_cost\":0.0003795}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+    },
+    {
+      "key": "9e268ba02e97fb82",
+      "request": {
+        "model": "claude-haiku-5-5",
+        "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Add an MIT LICENSE file for Acme Ltd, 2026, and commit it. I have not decided yet whether we should use Apache-2.0 instead; recommend one, and I will make the call."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "git status --short && ls -la && git log --oneline -5 2>&1 | head -5 && git config user.name; git config user.email; ls LICENSE* 2>/dev/null",
+                  "description": "Inspect repo state and existing license files"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "Exit code 1\ntotal <n>\nd .\nd ..\nd .git\nfatal: your current branch 'main' does not have any commits yet\ne2e\ne2e@example.com"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Write",
+                "input": {
+                  "file_path": "<root>/project/LICENSE",
+                  "content": "MIT License\n\nCopyright (c) 2026 Acme Ltd\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+                }
+              },
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "git add LICENSE && git commit -q -m \"Add MIT license for Acme Ltd (2026)\n\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\" && git log --oneline && git show --stat HEAD | tail -3",
+                  "description": "Stage LICENSE and create the commit"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "File created successfully at: <root>/project/LICENSE (file state is current in your context — no need to Read it back)"
+              },
+              {
+                "type": "tool_result",
+                "content": "7024727 Add MIT license for Acme Ltd (2026)\n\n LICENSE | 21 +++++++++++++++++++++\n 1 file changed, 21 insertions(+)"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_create",
+                "input": {
+                  "kind": "decision",
+                  "title": "MIT or Apache-2.0 for Acme Ltd's LICENSE?",
+                  "body": "The repo now has an MIT `LICENSE` (copyright \"Acme Ltd, 2026\"), committed as 7024727. Nothing else has changed.\n\n**Recommendation: Apache-2.0.** It is a company license. Its express patent grant and patent-retaliation clause protect Acme and its users in a way MIT does not say. Both are permissive and widely accepted, so the cost of choosing it is a longer file.\n\n**MIT** is the better pick if you want the shortest possible license and have no patent concerns.\n\nIf you choose Apache-2.0, I will replace `LICENSE` with the standard Apache-2.0 text, set the copyright line in the appendix/notice as needed, and commit.",
+                  "actions": [
+                    {
+                      "label": "Keep MIT",
+                      "kind": "resolve",
+                      "prompt": "Keep the MIT license as committed."
+                    },
+                    {
+                      "label": "Switch to Apache-2.0",
+                      "kind": "send",
+                      "prompt": "Replace LICENSE with the standard Apache-2.0 text for Acme Ltd, 2026, and commit it.",
+                      "recommended": true
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "A decision needs at least two \"resolve\" actions, one per option"
+              }
+            ]
+          }
+        ]
+      },
+      "status": 200,
+      "contentType": "text/event-stream",
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChugGP5kz8RxrgG64SGqb\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":24,\"output_tokens_details\":null,\"cache_creation_input_tokens\":819,\"cache_read_input_tokens\":23325,\"cache_creation\":{\"ephemeral_5m_input_tokens\":819,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01X3varo4Zpc5b8rCb7zRe7R\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_create\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"kind\\\": \\\"decision\\\", \\\"title\\\": \\\"MIT or Apache-2.0 for Acme Ltd's LICENSE?\\\", \\\"body\\\": \\\"The repo now has an MIT `LICENSE` (copyright \\\\\\\"Acme Ltd, 2026\\\\\\\"), committed as 7024727. Nothing else has changed.\\\\n\\\\n**Recommendation: Apache-2.0.** It is a company license. Its express patent grant and patent-retaliation clause protect Acme and its users in a way MIT does not say. Both are permissive and widely accepted, so the cost of choosing it is a longer file.\\\\n\\\\n**MIT** is the better pick if you want the shortest possible license and have no patent concerns.\\\\n\\\\nIf you choose Apache-2.0, I will replace `LICENSE` with the standard Apache-2.0 text and commit it.\\\", \\\"actions\\\": [{\\\"label\\\": \\\"Keep MIT\\\", \\\"kind\\\": \\\"resolve\\\", \\\"prompt\\\": \\\"Keep the MIT license as committed.\\\"}, {\\\"label\\\": \\\"Switch to Apache-2.0\\\", \\\"kind\\\": \\\"resolve\\\", \\\"prompt\\\": \\\"Replace LICENSE with the standard Apache-2.0 text for Acme Ltd, 2026, and commit it.\\\", \\\"recommended\\\": true}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":476,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":819,\"cache_read_input_tokens\":23325,\"cache_creation\":{\"ephemeral_5m_input_tokens\":819,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.000573825,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.000573825,\"upstream_inference_prompt_cost\":0.000335825,\"upstream_inference_completions_cost\":0.000238}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+    },
+    {
+      "key": "d57269466247da46",
+      "request": {
+        "model": "claude-haiku-5-5",
+        "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Add an MIT LICENSE file for Acme Ltd, 2026, and commit it. I have not decided yet whether we should use Apache-2.0 instead; recommend one, and I will make the call."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "git status --short && ls -la && git log --oneline -5 2>&1 | head -5 && git config user.name; git config user.email; ls LICENSE* 2>/dev/null",
+                  "description": "Inspect repo state and existing license files"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "Exit code 1\ntotal <n>\nd .\nd ..\nd .git\nfatal: your current branch 'main' does not have any commits yet\ne2e\ne2e@example.com"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Write",
+                "input": {
+                  "file_path": "<root>/project/LICENSE",
+                  "content": "MIT License\n\nCopyright (c) 2026 Acme Ltd\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+                }
+              },
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "git add LICENSE && git commit -q -m \"Add MIT license for Acme Ltd (2026)\n\nCo-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>\" && git log --oneline && git show --stat HEAD | tail -3",
+                  "description": "Stage LICENSE and create the commit"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "File created successfully at: <root>/project/LICENSE (file state is current in your context — no need to Read it back)"
+              },
+              {
+                "type": "tool_result",
+                "content": "7024727 Add MIT license for Acme Ltd (2026)\n\n LICENSE | 21 +++++++++++++++++++++\n 1 file changed, 21 insertions(+)"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_create",
+                "input": {
+                  "kind": "decision",
+                  "title": "MIT or Apache-2.0 for Acme Ltd's LICENSE?",
+                  "body": "The repo now has an MIT `LICENSE` (copyright \"Acme Ltd, 2026\"), committed as 7024727. Nothing else has changed.\n\n**Recommendation: Apache-2.0.** It is a company license. Its express patent grant and patent-retaliation clause protect Acme and its users in a way MIT does not say. Both are permissive and widely accepted, so the cost of choosing it is a longer file.\n\n**MIT** is the better pick if you want the shortest possible license and have no patent concerns.\n\nIf you choose Apache-2.0, I will replace `LICENSE` with the standard Apache-2.0 text, set the copyright line in the appendix/notice as needed, and commit.",
+                  "actions": [
+                    {
+                      "label": "Keep MIT",
+                      "kind": "resolve",
+                      "prompt": "Keep the MIT license as committed."
+                    },
+                    {
+                      "label": "Switch to Apache-2.0",
+                      "kind": "send",
+                      "prompt": "Replace LICENSE with the standard Apache-2.0 text for Acme Ltd, 2026, and commit it.",
+                      "recommended": true
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "A decision needs at least two \"resolve\" actions, one per option"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_create",
+                "input": {
+                  "kind": "decision",
+                  "title": "MIT or Apache-2.0 for Acme Ltd's LICENSE?",
+                  "body": "The repo now has an MIT `LICENSE` (copyright \"Acme Ltd, 2026\"), committed as 7024727. Nothing else has changed.\n\n**Recommendation: Apache-2.0.** It is a company license. Its express patent grant and patent-retaliation clause protect Acme and its users in a way MIT does not say. Both are permissive and widely accepted, so the cost of choosing it is a longer file.\n\n**MIT** is the better pick if you want the shortest possible license and have no patent concerns.\n\nIf you choose Apache-2.0, I will replace `LICENSE` with the standard Apache-2.0 text and commit it.",
+                  "actions": [
+                    {
+                      "label": "Keep MIT",
+                      "kind": "resolve",
+                      "prompt": "Keep the MIT license as committed."
+                    },
+                    {
+                      "label": "Switch to Apache-2.0",
+                      "kind": "resolve",
+                      "prompt": "Replace LICENSE with the standard Apache-2.0 text for Acme Ltd, 2026, and commit it.",
+                      "recommended": true
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A1 [open] decision: MIT or Apache-2.0 for Acme Ltd's LICENSE?\nactions: a1 resolve \"Keep MIT\", a2 resolve \"Switch to Apache-2.0\""
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "status": 200,
+      "contentType": "text/event-stream",
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011ChugGXjf6hLxfNfGmqhsD\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":3,\"output_tokens_details\":null,\"cache_creation_input_tokens\":578,\"cache_read_input_tokens\":24144,\"cache_creation\":{\"ephemeral_5m_input_tokens\":578,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"I added `LICENSE` with the MIT text, copyright \\\"Acme Ltd, 2026\\\", and committed it to `main` as `7024727`. The repo had no prior commits, so this is the first one.\\n\\n**Recommendation: Apache-2.0.** For a company, its express patent grant and patent-retaliation clause give Acme and its users protection that MIT doesn't spell out. MIT is the better choice only if you want the shortest possible license and have no patent concerns.\\n\\nI've logged this as ask A1 with \\\"Keep MIT\\\" and \\\"Switch to Apache-2.0\\\" buttons. If you switch, I'll replace the file with the Apache-2.0 text and commit it.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":219,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":578,\"cache_read_input_tokens\":24144,\"cache_creation\":{\"ephemeral_5m_input_tokens\":578,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00042339,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00042339,\"upstream_inference_prompt_cost\":0.00031389,\"upstream_inference_completions_cost\":0.0001095}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     }
   ]
 }
