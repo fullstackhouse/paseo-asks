@@ -81,7 +81,7 @@ describe("undo", () => {
   });
 
   it("puts an ask taken over back in progress with what it waited on", async () => {
-    await service.callTool(AGENT, "ask_create", { kind: "followup", title: "Ship it" });
+    await service.callTool(AGENT, "ask_create", { kind: "followup", actions: [{ kind: "resolve", label: "Keep" }], title: "Ship it" });
     await service.callTool(AGENT, "ask_update", { id: "A1", status: "in_progress", waitingOn: "CI on #12" });
     const before = store.get(WS, "A1")!;
     await service.act({ workspaceId: WS, id: "A1", verb: "reopen" });
@@ -120,7 +120,7 @@ describe("undo", () => {
   });
 
   it("refuses once the ask changed since", async () => {
-    await service.callTool(AGENT, "ask_create", { kind: "followup", title: "Ship it" });
+    await service.callTool(AGENT, "ask_create", { kind: "followup", actions: [{ kind: "resolve", label: "Keep" }], title: "Ship it" });
     await service.act({ workspaceId: WS, id: "A1", verb: "reply", note: "go" });
     await service.callTool(AGENT, "ask_update", { id: "A1", waitingOn: "CI" });
     await expect(service.act({ workspaceId: WS, id: "A1", verb: "undo" })).rejects.toThrow(/nothing to undo/);
