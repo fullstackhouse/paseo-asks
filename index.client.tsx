@@ -18,6 +18,7 @@ import { AsksMessage } from "./client/AsksMessage";
 import { asksChanged, onAsksChanged, type SubscribingClient, watchAskChanges } from "./client/changes";
 import { agentOpenerFor, type OpenAgent } from "./client/navigation";
 import { inboxReview, OpenPrContext } from "./client/inbox";
+import { RenderingHost } from "./client/markdown";
 import { AgentAsks, AskCard, AsksView, POLL_MS, useAsks, WorkspaceAskEntry } from "./client/AsksView";
 import { SettingsScreen } from "./client/SettingsScreen";
 import { setPlayAudio } from "./client/voice";
@@ -35,14 +36,16 @@ import { ASK_CARD, AskCardSchema, askCardFor, type AskCard as AskCardData } from
 function WorkspacePanel(props: PluginWorkspacePanelProps) {
   const { theme, layout, workspaceId, navigation } = props;
   return (
-    <OpenPrContext.Provider value={inboxReview(props)}>
-      <AsksView
-        theme={theme}
-        compact={layout.compact}
-        workspaceId={workspaceId}
-        openAgent={navigation ? agentOpenerFor(navigation) : undefined}
-      />
-    </OpenPrContext.Provider>
+    <RenderingHost.Provider value={props.host.id}>
+      <OpenPrContext.Provider value={inboxReview(props)}>
+        <AsksView
+          theme={theme}
+          compact={layout.compact}
+          workspaceId={workspaceId}
+          openAgent={navigation ? agentOpenerFor(navigation) : undefined}
+        />
+      </OpenPrContext.Provider>
+    </RenderingHost.Provider>
   );
 }
 
@@ -51,19 +54,21 @@ function OverviewAskEntry(props: SummaryEntryProps) {
   const { theme, layout, workspaceId, entryId, defaultExpanded, expanded, onExpandedChange, navigation, nothingMoving } =
     props;
   return (
-    <OpenPrContext.Provider value={inboxReview(props)}>
-      <WorkspaceAskEntry
-        theme={theme}
-        compact={layout.compact}
-        workspaceId={workspaceId}
-        askId={entryId}
-        defaultExpanded={defaultExpanded}
-        expanded={expanded}
-        onExpandedChange={onExpandedChange}
-        openAgent={navigation ? agentOpenerFor(navigation) : undefined}
-        nothingMoving={nothingMoving}
-      />
-    </OpenPrContext.Provider>
+    <RenderingHost.Provider value={props.host.id}>
+      <OpenPrContext.Provider value={inboxReview(props)}>
+        <WorkspaceAskEntry
+          theme={theme}
+          compact={layout.compact}
+          workspaceId={workspaceId}
+          askId={entryId}
+          defaultExpanded={defaultExpanded}
+          expanded={expanded}
+          onExpandedChange={onExpandedChange}
+          openAgent={navigation ? agentOpenerFor(navigation) : undefined}
+          nothingMoving={nothingMoving}
+        />
+      </OpenPrContext.Provider>
+    </RenderingHost.Provider>
   );
 }
 
@@ -116,15 +121,17 @@ function GlobalScreen(props: PluginScreenProps) {
   const pickerInHeader = setHeaderActions !== undefined;
   const screen = (
     <PickerInHeader.Provider value={pickerInHeader}>
-      <OpenPrContext.Provider value={inboxReview(props)}>
-        {!layout.compact ? (
-          <AsksSplit theme={theme} openAgent={openAgent} />
-        ) : cards ? (
-          <AskDeck theme={theme} compact={layout.compact} openAgent={openAgent} onShowList={() => show(false)} />
-        ) : (
-          <AsksView theme={theme} compact={layout.compact} openAgent={openAgent} onShowCards={() => show(true)} />
-        )}
-      </OpenPrContext.Provider>
+      <RenderingHost.Provider value={props.host.id}>
+        <OpenPrContext.Provider value={inboxReview(props)}>
+          {!layout.compact ? (
+            <AsksSplit theme={theme} openAgent={openAgent} />
+          ) : cards ? (
+            <AskDeck theme={theme} compact={layout.compact} openAgent={openAgent} onShowList={() => show(false)} />
+          ) : (
+            <AsksView theme={theme} compact={layout.compact} openAgent={openAgent} onShowCards={() => show(true)} />
+          )}
+        </OpenPrContext.Provider>
+      </RenderingHost.Provider>
     </PickerInHeader.Provider>
   );
   if (!EVERY_HOST) return screen;
@@ -210,9 +217,11 @@ function OneHostSidebarItem({ theme, currentScreen, openScreen }: PluginSidebarI
 function TimelineCard(props: PluginTimelineItemProps<AskCardData>) {
   const { theme, layout, agentId, item } = props;
   return (
-    <OpenPrContext.Provider value={inboxReview(props)}>
-      <AskCard theme={theme} compact={layout.compact} agentId={agentId} openAgent={agentOpener(props)} {...item.data} />
-    </OpenPrContext.Provider>
+    <RenderingHost.Provider value={props.host.id}>
+      <OpenPrContext.Provider value={inboxReview(props)}>
+        <AskCard theme={theme} compact={layout.compact} agentId={agentId} openAgent={agentOpener(props)} {...item.data} />
+      </OpenPrContext.Provider>
+    </RenderingHost.Provider>
   );
 }
 
@@ -238,9 +247,11 @@ function PillPopover(props: PluginButtonContentProps) {
       }
     : undefined;
   return (
-    <OpenPrContext.Provider value={openPr}>
-      <AgentAsks theme={theme} compact={layout.compact} workspaceId={workspaceId} agentId={context.agentId} openAgent={openAgent} />
-    </OpenPrContext.Provider>
+    <RenderingHost.Provider value={props.host.id}>
+      <OpenPrContext.Provider value={openPr}>
+        <AgentAsks theme={theme} compact={layout.compact} workspaceId={workspaceId} agentId={context.agentId} openAgent={openAgent} />
+      </OpenPrContext.Provider>
+    </RenderingHost.Provider>
   );
 }
 
