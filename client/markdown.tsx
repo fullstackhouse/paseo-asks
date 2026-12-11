@@ -1,5 +1,5 @@
 import { Markdown as HostMarkdown } from "@getpaseo/plugin/client/ui";
-import type { ComponentProps, ComponentType } from "react";
+import { createContext, useContext, type ComponentProps, type ComponentType } from "react";
 import type { Ask } from "../shared/asks";
 import { hostOf } from "./hosted";
 
@@ -10,15 +10,23 @@ const Markdown = HostMarkdown as ComponentType<
   ComponentProps<typeof HostMarkdown> & { workspace?: { serverId: string; workspaceId: string } }
 >;
 
+/** The host a surface renders for (`host.id` in its props). Asks read through `useRpc` carry no host of their own. */
+export const RenderingHost = createContext<string | undefined>(undefined);
+
 /**
- * An ask's Markdown with its links bound to the ask's workspace on its host, so a path in a body opens on the Asks
- * screen too. Asks without a host (workspace panels, pills, chat cards, the Overview) pass nothing and follow the
- * workspace on screen, which is not the ask's own when a lead's workspace shows a child's ask or a Discuss explainer's
- * workspace shows the ask it explains.
+ * The workspace an ask's links belong to: its own, on the host it came from, else on the host the surface renders
+ * for. A lead's workspace shows its children's asks and a Discuss explainer's workspace the ask it explains, so the
+ * workspace on screen is not always the ask's.
  */
+export function askWorkspace(
+  ask: Pick<Ask, "workspaceId">,
+  renderingHost: string | undefined,
+): { serverId: string; workspaceId: string } | undefined {
+  const serverId = hostOf(ask)?.serverId ?? renderingHost;
+  return serverId ? { serverId, workspaceId: ask.workspaceId } : undefined;
+}
+
+/** An ask's Markdown with its links bound to the ask's own workspace, wherever the ask is shown. */
 export function AskMarkdown({ ask, children }: { ask: Pick<Ask, "workspaceId">; children: string }) {
-  const host = hostOf(ask);
-  return (
-    <Markdown workspace={host ? { serverId: host.serverId, workspaceId: ask.workspaceId } : undefined}>{children}</Markdown>
-  );
+  return <Markdown workspace={askWorkspace(ask, useContext(RenderingHost))}>{children}</Markdown>;
 }
