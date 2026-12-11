@@ -235,7 +235,7 @@ export default function contribute(server: PluginServerContext) {
       .catch(() => {});
     const openIds = service.openAskIds(agent.id, workspaceId);
     void waitsOnOwnWork(api.agents.ref(agent.id))
-      .then((waiting) => !waiting && shouldNudge(timeline, (id) => openIds.has(id), classifierFor(agent.id), human))
+      .then((waiting) => !waiting && shouldNudge(timeline, (id) => openIds.has(id), classifierFor(agent), human))
       .then(async (nudge) => {
         // The classifier takes a few seconds. If the human has moved on, steer the reminder into the new
         // turn; only an agent that can't take a steer is left alone.

@@ -145,6 +145,13 @@ export function parseAnswer(text: string): boolean | null {
   return waits[1] === "true" && SETTLED.exec(text)?.[1] !== "true";
 }
 
+/** The agent whose reply is checked, as its turn hook hands it over. */
+export interface ClassifierOwner {
+  id: string;
+  /** Set by hosts with background agents; absent on older ones. */
+  background?: boolean;
+}
+
 /**
  * Classifies with a short-lived read-only child of the owner on the owner's own provider, so it works with
  * whatever the human runs. Picks the provider's cheapest-looking model, else the owner's. Throws when it cannot answer.
@@ -154,8 +161,8 @@ export function paseoClassifier(
   paseo: () => PaseoApi,
   helpers: Set<string>,
   promptFor: () => Promise<string> = async () => CLASSIFIER_PROMPT,
-): (ownerId: string) => Classify {
-  return (ownerId) => async (reply, human) => {
+): (owner: ClassifierOwner) => Classify {
+  return ({ id: ownerId, background }) => async (reply, human) => {
     const prompt = await promptFor();
     const api = paseo();
     const owner = api.agents.ref(ownerId);
@@ -170,9 +177,6 @@ export function paseoClassifier(
     const handle = await api.agents.create({
       agentId,
       // Plan mode makes Claude explore and ask instead of answering; the plain mode honours outputSchema.
-      // The check is an ordinary child agent: unless the owner runs in the background, the host lists it and other
-      // plugins' hooks see it; as a child it never notifies. This plugin's hooks tell it apart by `helpers` (the
-      // create hook by its system prompt). `autoArchive` archives it once it answers.
       config: { provider: `${snapshot.provider}/${model}`, systemPrompt: prompt },
       cwd: snapshot.cwd,
       parent: ownerId,
@@ -180,6 +184,12 @@ export function paseoClassifier(
       prompt: classifierPrompt(reply, human, prompt),
       outputSchema: CLASSIFIER_SCHEMA,
       autoArchive: true,
+      // A background agent stays out of tabs, agent lists, the owner's subagent track and attention; other plugins'
+      // hooks still see it, and this plugin's skip it by `helpers` (the create hook by its system prompt).
+      // `autoArchive` archives it once it answers. On hosts without background agents it is an ordinary child, listed
+      // unless the owner runs in the background, and never notifies. COMPAT(hookAgentBackground): a hook agent's
+      // `background` field is how a plugin learns the host has `features.backgroundAgents`.
+      ...(background === undefined ? {} : { background: true }),
     });
     try {
       const result = await handle.waitForFinish(CLASSIFIER_TIMEOUT_MS);
