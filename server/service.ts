@@ -135,6 +135,7 @@ export class AsksService {
           const ask = this.find(workspaceId, agentId, id);
           this.checkStillWaiting(ask, agentId);
           checkActions(patch.actions ?? []);
+          if (patch.actions && (patch.status ?? ask.status) === "open") checkHasButtons(ask.kind, patch.actions);
           if (patch.title !== undefined || patch.actions) {
             checkNotBundled(patch.title ?? ask.title, (patch.actions ?? ask.actions).map((action) => action.label));
           }
@@ -455,6 +456,7 @@ export class AsksService {
     if (input.kind === "decision" && input.actions.filter((action) => action.kind === "resolve").length < 2) {
       throw new Error('A decision needs at least two "resolve" actions, one per option');
     }
+    checkHasButtons(input.kind, input.actions);
     const ask: NewAsk = { ...input, workspaceId, ownerAgentId: agentId, lastCall, ...(parentWorkspaceId ? { parentWorkspaceId } : {}) };
     if (!parentWorkspaceId) return this.store.create(ask);
     // Both panels list it, so its id must be new in both: A4 here can't sit beside the parent's own A4.
@@ -538,6 +540,19 @@ function checkActions(actions: z.output<typeof ActionInput>[]): void {
     if (action.kind === "open" && !action.url) throw new Error(`Action "${action.label}" is "open" but has no url`);
   }
   if (actions.filter((action) => action.recommended).length > 1) throw new Error("Recommend at most one action");
+}
+
+/**
+ * A PR, follow-up or action ask is a move for the human: with no button they can only reply, and the work waits on a
+ * chat message they have to write. "Keep" (a resolve action) is the way out for one that only informs.
+ */
+function checkHasButtons(kind: Ask["kind"], actions: readonly z.output<typeof ActionInput>[]): void {
+  if (!["pr", "followup", "action"].includes(kind) || actions.length > 0) return;
+  throw new Error(
+    `A ${kind} ask needs at least one button, or the human can only reply. Nothing was saved. ` +
+      `Add a "send" action for the move (PR: "Merge when green" with prompt "Merge PR #N with squash once checks pass", or the repo's delivery move; follow-up: the instruction that starts the work), ` +
+      `or a "resolve" action such as "Keep" when it only informs.`,
+  );
 }
 
 function checkInProgress(ask: Ask): void {

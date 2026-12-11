@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { PaseoAgentConfig, PaseoApi } from "@getpaseo/client";
+import type { PaseoApi } from "@getpaseo/client";
 import type { AgentTimelineItem } from "@getpaseo/protocol/agent-types";
 
 import { hasNudge, isNoUpdate, parseStuckReminder } from "../shared/prompts";
@@ -145,6 +145,13 @@ export function parseAnswer(text: string): boolean | null {
   return waits[1] === "true" && SETTLED.exec(text)?.[1] !== "true";
 }
 
+/** The agent whose reply is checked, as its turn hook hands it over. */
+export interface ClassifierOwner {
+  id: string;
+  /** Sent by hosts from getpaseo/paseo#9362; absent on older ones. */
+  background?: boolean;
+}
+
 /**
  * Classifies with a short-lived read-only child of the owner on the owner's own provider, so it works with
  * whatever the human runs. Picks the provider's cheapest-looking model, else the owner's. Throws when it cannot answer.
@@ -154,8 +161,8 @@ export function paseoClassifier(
   paseo: () => PaseoApi,
   helpers: Set<string>,
   promptFor: () => Promise<string> = async () => CLASSIFIER_PROMPT,
-): (ownerId: string) => Classify {
-  return (ownerId) => async (reply, human) => {
+): (owner: ClassifierOwner) => Classify {
+  return ({ id: ownerId, background }) => async (reply, human) => {
     const prompt = await promptFor();
     const api = paseo();
     const owner = api.agents.ref(ownerId);
@@ -170,14 +177,19 @@ export function paseoClassifier(
     const handle = await api.agents.create({
       agentId,
       // Plan mode makes Claude explore and ask instead of answering; the plain mode honours outputSchema.
-      // internal: hidden from listings and notifications, and skips plugin hooks. Not in the SDK types yet.
-      config: { provider: `${snapshot.provider}/${model}`, systemPrompt: prompt, internal: true } as PaseoAgentConfig,
+      config: { provider: `${snapshot.provider}/${model}`, systemPrompt: prompt },
       cwd: snapshot.cwd,
       parent: ownerId,
       title: "Asks check",
       prompt: classifierPrompt(reply, human, prompt),
       outputSchema: CLASSIFIER_SCHEMA,
       autoArchive: true,
+      // Background keeps it out of tabs, agent lists, the owner's subagent track and attention. Other plugins' hooks
+      // still see it; this plugin's hooks tell it apart by `helpers` (the create hook by its system prompt).
+      // `autoArchive` archives it once it answers. COMPAT(hookAgentBackground): plugins can't read
+      // `features.backgroundAgents`; a hook agent's `background` (getpaseo/paseo#9362, after #8683) is the sign. Older
+      // hosts get an ordinary child; always send `background: true` once every host has #9362.
+      ...(background === undefined ? {} : { background: true }),
     });
     try {
       const result = await handle.waitForFinish(CLASSIFIER_TIMEOUT_MS);
