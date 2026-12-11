@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { PaseoAgentConfig, PaseoApi } from "@getpaseo/client";
+import type { PaseoApi } from "@getpaseo/client";
 import type { AgentTimelineItem } from "@getpaseo/protocol/agent-types";
 
 import { hasNudge, isNoUpdate, parseStuckReminder } from "../shared/prompts";
@@ -170,8 +170,10 @@ export function paseoClassifier(
     const handle = await api.agents.create({
       agentId,
       // Plan mode makes Claude explore and ask instead of answering; the plain mode honours outputSchema.
-      // internal: hidden from listings and notifications, and skips plugin hooks. Not in the SDK types yet.
-      config: { provider: `${snapshot.provider}/${model}`, systemPrompt: prompt, internal: true } as PaseoAgentConfig,
+      // The check is an ordinary child agent: the host lists it and may notify when it finishes, and other
+      // plugins' hooks see it. `helpers` keeps this plugin's own hooks off it, `autoArchive` archives it
+      // once it answers, and the title names it while it runs.
+      config: { provider: `${snapshot.provider}/${model}`, systemPrompt: prompt },
       cwd: snapshot.cwd,
       parent: ownerId,
       title: "Asks check",
