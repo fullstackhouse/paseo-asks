@@ -148,7 +148,7 @@ export function parseAnswer(text: string): boolean | null {
 /** The agent whose reply is checked, as its turn hook hands it over. */
 export interface ClassifierOwner {
   id: string;
-  /** Set by hosts with background agents; absent on older ones. */
+  /** Sent by hosts from getpaseo/paseo#9362; absent on older ones. */
   background?: boolean;
 }
 
@@ -184,11 +184,11 @@ export function paseoClassifier(
       prompt: classifierPrompt(reply, human, prompt),
       outputSchema: CLASSIFIER_SCHEMA,
       autoArchive: true,
-      // A background agent stays out of tabs, agent lists, the owner's subagent track and attention; other plugins'
-      // hooks still see it, and this plugin's skip it by `helpers` (the create hook by its system prompt).
-      // `autoArchive` archives it once it answers. On hosts without background agents it is an ordinary child, listed
-      // unless the owner runs in the background, and never notifies. COMPAT(hookAgentBackground): a hook agent's
-      // `background` field is how a plugin learns the host has `features.backgroundAgents`.
+      // Background keeps it out of tabs, agent lists, the owner's subagent track and attention. Other plugins' hooks
+      // still see it; this plugin's hooks tell it apart by `helpers` (the create hook by its system prompt).
+      // `autoArchive` archives it once it answers. COMPAT(hookAgentBackground): plugins can't read
+      // `features.backgroundAgents`; a hook agent's `background` (getpaseo/paseo#9362, after #8683) is the sign. Older
+      // hosts get an ordinary child; always send `background: true` once every host has #9362.
       ...(background === undefined ? {} : { background: true }),
     });
     try {
