@@ -29,6 +29,14 @@ declare module "@getpaseo/plugin/internal/lifecycle" {
   }
 }
 
+// COMPAT(workspaceBackgroundSet): FSH hosts after v0.13.0 move a workspace in or out of the sidebar; the npm client
+// has no type for it, and older hosts reject the call.
+declare module "@getpaseo/client" {
+  interface PaseoWorkspaceHandle {
+    setBackground?(background: boolean, requestId?: string): Promise<{ background: boolean }>;
+  }
+}
+
 // COMPAT(pluginNotifications): FSH hosts supply `paseo.notifications`; the npm client has no type for it.
 declare module "@getpaseo/client" {
   interface PaseoApi {
