@@ -34,6 +34,8 @@ const AGENTS: Record<Provider, { provider: string; model: string; mode: string }
  */
 export type SandboxOptions = { path?: string[]; skills?: Record<string, string>; claudeModel?: string; settings?: Record<string, Record<string, unknown>> };
 
+export type ScheduleRun = { status: string; agentId: string | null; workspaceId: string | null; attention: { reason: string; message: string | null } | null };
+
 export type Ask = { id: string; workspaceId: string; title: string; kind: string; status: string; ownerAgentId?: string; actions: { id: string; label: string; kind: string }[] };
 
 /**
@@ -120,6 +122,30 @@ export class Sandbox {
       "--mode", agent.mode, "--wait-timeout", "3m", "--json", prompt,
     );
     return JSON.parse(out.slice(out.indexOf("{"))).agentId;
+  }
+
+  /**
+   * Creates a schedule that fires once now (Claude on the sandbox's model, in a workspace Paseo hides until the run
+   * needs you) and waits for that run to end.
+   */
+  async scheduledRun(prompt: string): Promise<ScheduleRun> {
+    const created = await this.paseo(
+      "schedule", "create", "--every", "1h", "--run-now", "--max-runs", "1", "--cwd", this.project,
+      "--provider", `claude/${this.claudeModel}`, "--mode", AGENTS.claude.mode, "--json", prompt,
+    );
+    const { id } = JSON.parse(created.slice(created.indexOf("{"))) as { id: string };
+    let run: ScheduleRun | undefined;
+    await waitFor("the scheduled run to end", async () => {
+      const inspected = await this.paseo("schedule", "inspect", id, "--json");
+      run = (JSON.parse(inspected.slice(inspected.indexOf("{"))) as { runs: ScheduleRun[] }).runs[0];
+      return !!run && run.status !== "running";
+    }, 180_000);
+    return run!;
+  }
+
+  /** Ids of the workspaces in the sidebar: neither background nor archived. */
+  async visibleWorkspaces(): Promise<string> {
+    return this.paseo("workspace", "ls", "--json");
   }
 
   async wait(agentId: string): Promise<void> {

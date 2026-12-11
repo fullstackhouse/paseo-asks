@@ -269,6 +269,8 @@ function scrubText(text: string, root: string): string {
   return out
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<uuid>")
     .replace(/\bwks_[0-9a-f]+/g, "<workspace>")
+    // Paseo stamps each plugin message it hands an agent with a fresh id (`<paseo-system … message-id="…">`).
+    .replace(/message-id="[^"]*"/g, 'message-id="<id>"')
     // Worktrees Paseo creates (Discuss's explainer): a random directory, and a branch named with the time.
     .replace(/<root>\/paseo\/worktrees\/[^/\s"\\]+\/[^/\s"\\]+/g, "<root>/paseo/worktrees/<worktree>")
     .replace(/\bexplain-a\d+-[0-9a-z]+\b/g, "explain-<branch>")
@@ -283,7 +285,8 @@ function scrubText(text: string, root: string): string {
     .replace(/(?:^\/bin\/bash: (?:eval: )?line \d+: (?:unexpected EOF|syntax error)[^\n]*(?:\n|$))+/gm, "<shell syntax error>\n")
     // Then bash echoes the offending line, numbered 0 by bash 3.2 and 1 by bash 5.
     .replace(/^<shell syntax error>\n(?:\/bin\/bash: (?:eval: )?line \d+: `[^\n]*(?:\n|$))+/gm, "<shell syntax error>\n")
-    .replace(/^Exit code \d+\n<shell syntax error>/gm, "Exit code <n>\n<shell syntax error>")
+    // A failed command's exit code is the platform's: `ls` of a missing file exits 1 on macOS (BSD) and 2 on Linux (GNU).
+    .replace(/^Exit code \d+$/gm, "Exit code <n>")
     // Codex's exec tool output: a random chunk id and the time the command took.
     .replace(/"chunk_id":"[0-9a-f]+"/g, '"chunk_id":"<id>"')
     .replace(/"wall_time_seconds":[\d.e-]+/g, '"wall_time_seconds":<n>')

@@ -10,11 +10,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// TODO: bump to the first fsh-cli release that includes fullstackhouse/paseo branch merry-porcupine
-// (Codex is told to look up alwaysLoad MCP tools); until then the Codex scenario in unprompted.e2e.ts is
-// skipped on this host, see CODEX_FIX there.
-const TAG = "fsh-cli-0.15.3-0bd77c5";
-const SHA256 = "f92c0f6c8704b889bf4ecfd97e831fb086d55a7c440765aaecb6d5b57c8864df";
+// fsh-cli 0.17.1 carries fullstackhouse/paseo#372 (scheduled runs start hidden), which schedule.e2e.ts needs.
+const TAG = "fsh-cli-0.17.1-40d27c7";
+const SHA256 = "ad07ffa48171d33d0883ffe33a130f03b8c8d3bab3431cce15e52df6a3740c3f";
 const URL = `https://github.com/fullstackhouse/paseo/releases/download/${TAG}/paseo-${TAG}.tgz`;
 const PACKAGES = ["highlight", "relay", "protocol", "client", "plugin", "server", "cli"];
 
