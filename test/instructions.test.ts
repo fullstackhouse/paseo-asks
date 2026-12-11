@@ -58,7 +58,7 @@ describe("agent instructions", () => {
       expect(line).toContain("one ask, PR URLs in links (next unmerged first)");
       expect(line).toContain(`one send action ("Deliver all in order") running the process's move on each`);
       expect(line).toContain("Its click approves every PR's move: stop only at the process's stops and the hard stops");
-      expect(line).toContain("re-ask only if a PR's behavior changed since (a conflict fix changing logic), not for a rebase");
+      expect(line).toContain("re-ask only if a PR's scope or a decision changed, not for a re-proven conflict fix (comment it)");
       // Every project's delivery process differs: the rule names none of its steps.
       expect(line).not.toMatch(/\bQA\b|retarget|merge main|deploy/i);
       // It sits under the PR rule, before the review stop it defers to.

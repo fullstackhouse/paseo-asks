@@ -19,10 +19,11 @@ const FREQUENCY_RULES: Record<AskFrequency, string> = {
 };
 
 // Stacked PRs got one QA and one merge ask each. The steps and stops are the repo's own (every project's differ), so
-// this names none; a rebase or a merge of the base after the click asks nothing again. The watcher follows an ask's
-// first PR link only (prUrlOf), so the next unmerged PR goes first.
+// this names none. The click still counts after a rebase or a conflict fix with the base once the process re-proves the
+// new head (the owner's call, 2026-12-11); only a change to the PR's own scope or a decision in the ask re-asks. The
+// watcher follows an ask's first PR link only (prUrlOf), so the next unmerged PR goes first.
 const TRAIN = `
-  - Several PRs through one process: one ask, PR URLs in links (next unmerged first), one send action ("Deliver all in order") running the process's move on each. Its click approves every PR's move: stop only at the process's stops and the hard stops; re-ask only if a PR's behavior changed since (a conflict fix changing logic), not for a rebase.`;
+  - Several PRs through one process: one ask, PR URLs in links (next unmerged first), one send action ("Deliver all in order") running the process's move on each. Its click approves every PR's move: stop only at the process's stops and the hard stops; re-ask only if a PR's scope or a decision changed, not for a re-proven conflict fix (comment it).`;
 
 // SPEC-051's hard stop, kept for agents that merge without deliver (its "Merge when green" fallback, a repo's own
 // pipeline): an approval's comments are not read as approved, and a Merge click never overrides a human thread nobody
