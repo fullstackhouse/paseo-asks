@@ -37,6 +37,7 @@ import {
 import { displaySettings } from "../shared/settings";
 import type { AskCard as AskCardData } from "../shared/timeline";
 import { Markdown } from "@getpaseo/plugin/client/ui";
+import { AskMarkdown } from "./markdown";
 import { OpenPrContext } from "./inbox";
 import { openLink } from "./open-link";
 import { useRevealInScroll } from "./reveal";
@@ -773,7 +774,7 @@ function InProgressDetail({
         <View>
           <View style={bodyOpened ? undefined : { maxHeight: BODY_PREVIEW_HEIGHT, overflow: "hidden" }}>
             <View onLayout={(event) => setBodyHeight(event.nativeEvent.layout.height)}>
-              <Markdown>{body}</Markdown>
+              <AskMarkdown ask={ask}>{body}</AskMarkdown>
             </View>
           </View>
           {(clipped || bodyOpened) && (
@@ -1088,7 +1089,7 @@ export function AskDetailBody({
           <Text style={styles.link}>{bodyOpened ? "Hide details" : "Details"}</Text>
         </Pressable>
       ) : null}
-      {bodyShown && ask.body?.trim() ? <Markdown>{ask.body}</Markdown> : null}
+      {bodyShown && ask.body?.trim() ? <AskMarkdown ask={ask}>{ask.body}</AskMarkdown> : null}
       {ask.links.map((link) => {
         const pr = openPr && prPreviewOf(link.url);
         return pr ? (
