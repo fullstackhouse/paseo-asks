@@ -170,8 +170,8 @@ export function paseoClassifier(
     const handle = await api.agents.create({
       agentId,
       // Plan mode makes Claude explore and ask instead of answering; the plain mode honours outputSchema.
-      // The check is an ordinary child agent: unless the owner runs in the background, the host lists it and may
-      // notify when it finishes, and other plugins' hooks see it. This plugin's hooks tell it apart by `helpers` (the
+      // The check is an ordinary child agent: unless the owner runs in the background, the host lists it and other
+      // plugins' hooks see it; as a child it never notifies. This plugin's hooks tell it apart by `helpers` (the
       // create hook by its system prompt). `autoArchive` archives it once it answers.
       config: { provider: `${snapshot.provider}/${model}`, systemPrompt: prompt },
       cwd: snapshot.cwd,
