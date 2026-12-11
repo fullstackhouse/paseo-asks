@@ -12,8 +12,9 @@ const Markdown = HostMarkdown as ComponentType<
 
 /**
  * An ask's Markdown with its links bound to the ask's workspace on its host, so a path in a body opens on the Asks
- * screen too. Asks without a host (workspace panels, the Overview) pass nothing and follow the workspace on screen,
- * which is not the ask's own when a lead's panel shows a child's ask or a side chat shows the ask it explains.
+ * screen too. Asks without a host (workspace panels, pills, chat cards, the Overview) pass nothing and follow the
+ * workspace on screen, which is not the ask's own when a lead's workspace shows a child's ask or a Discuss explainer's
+ * workspace shows the ask it explains.
  */
 export function AskMarkdown({ ask, children }: { ask: Pick<Ask, "workspaceId">; children: string }) {
   const host = hostOf(ask);
