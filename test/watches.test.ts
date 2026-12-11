@@ -104,7 +104,7 @@ describe("an agent that also watches its ask's PR", () => {
     service = new AsksService(store, outbox, async () => WS);
     watcher = newWatcher();
     await service.callTool(OWNER, "ask_create", {
-      kind: "pr",
+      kind: "pr", actions: [{ kind: "resolve", label: "Keep" }],
       title: "Merge PR #30",
       links: [{ label: "PR", url: URL }],
       subscribe: true,

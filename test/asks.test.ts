@@ -60,10 +60,26 @@ describe("asks", () => {
     ],
   };
 
+  it("refuses a pr, follow-up or action ask with no button, and takes a Keep", async () => {
+    for (const kind of ["pr", "followup", "action"]) {
+      const result = await service.callTool(AGENT, "ask_create", { kind, title: "Next move" });
+      expect(result.isError).toBe(true);
+      expect(result.text).toContain(`A ${kind} ask needs at least one button`);
+    }
+    expect(store.list(WS)).toHaveLength(0);
+    const keep = await service.callTool(AGENT, "ask_create", { kind: "pr", title: "FYI", actions: [{ kind: "resolve", label: "Keep" }] });
+    expect(keep.text).toMatch(/^A1 \[open\] pr/);
+    // A review has its own reply box, and an update that leaves the buttons alone passes.
+    expect((await service.callTool(AGENT, "ask_create", { kind: "review", title: "Look at X" })).isError).toBeUndefined();
+    expect((await service.callTool(AGENT, "ask_update", { id: "A1", body: "more" })).isError).toBeUndefined();
+    const cleared = await service.callTool(AGENT, "ask_update", { id: "A1", actions: [] });
+    expect(cleared.isError).toBe(true);
+  });
+
   it("numbers asks per workspace and persists them", async () => {
     const first = await service.callTool(AGENT, "ask_create", decision);
     const second = await service.callTool(AGENT, "ask_create", {
-      kind: "followup",
+      kind: "followup", actions: [{ kind: "resolve", label: "Keep" }],
       title: "File issue for retention switch",
     });
     expect(first.text).toMatch(/^A1 \[open\] decision/);
@@ -209,7 +225,7 @@ describe("asks", () => {
   });
 
   it("keeps an in-progress ask open while its agent works a steerable turn", async () => {
-    await service.callTool(AGENT, "ask_create", { kind: "followup", title: "Retention switch" });
+    await service.callTool(AGENT, "ask_create", { kind: "followup", actions: [{ kind: "resolve", label: "Keep" }], title: "Retention switch" });
     await service.callTool(AGENT, "ask_update", { id: "A1", status: "in_progress" });
     courier.states.set(AGENT, "steerable");
     const later = new Date(Date.now() + 7 * 24 * 3600 * 1000);
@@ -219,7 +235,7 @@ describe("asks", () => {
 
   it("batches several answers into one message", async () => {
     await service.callTool(AGENT, "ask_create", decision);
-    await service.callTool(AGENT, "ask_create", { kind: "followup", title: "Retention switch" });
+    await service.callTool(AGENT, "ask_create", { kind: "followup", actions: [{ kind: "resolve", label: "Keep" }], title: "Retention switch" });
     courier.states.set(AGENT, "running");
     await service.act({ workspaceId: WS, id: "A1", verb: "action", actionId: "a1" });
     await service.act({ workspaceId: WS, id: "A2", verb: "drop" });
@@ -468,7 +484,7 @@ describe("asks", () => {
   it("lists active asks (open and in progress) by default, labelled by status", async () => {
     await service.callTool(AGENT, "ask_create", decision);
     await service.callTool(AGENT, "ask_create", { kind: "question", title: "Other" });
-    await service.callTool(AGENT, "ask_create", { kind: "followup", title: "Later" });
+    await service.callTool(AGENT, "ask_create", { kind: "followup", actions: [{ kind: "resolve", label: "Keep" }], title: "Later" });
     await service.callTool(AGENT, "ask_update", { id: "A2", status: "dropped" });
     await service.callTool(AGENT, "ask_update", { id: "A3", status: "in_progress" });
     const active = ["A1 [open] decision: Squash-only merges?", "A3 [in_progress] followup: Later"];
@@ -479,13 +495,14 @@ describe("asks", () => {
     ).toHaveLength(3);
   });
   describe("waitingOn", () => {
-    const followup = { kind: "followup", title: "Release with the cache fix" };
+    const followup = { kind: "followup", actions: [{ kind: "resolve", label: "Keep" }], title: "Release with the cache fix" };
 
     it("records what an ask in progress waits on, keeps it across updates, and stamps when it was taken", async () => {
       await service.callTool(AGENT, "ask_create", followup);
       const taken = await service.callTool(AGENT, "ask_update", { id: "A1", status: "in_progress", waitingOn: "next release" });
       // The tool result is parsed by chat cards and hashed by the e2e cassettes: waitingOn stays out of it.
-      expect(taken.text).toBe("A1 [in_progress] followup: Release with the cache fix");
+      expect(taken.text.split("\n")[0]).toBe("A1 [in_progress] followup: Release with the cache fix");
+      expect(taken.text).not.toContain("next release");
       const ask = store.get(WS, "A1")!;
       expect(ask).toMatchObject({ status: "in_progress", waitingOn: "next release" });
       expect(ask.takenAt).toBe(ask.updatedAt);

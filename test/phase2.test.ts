@@ -67,7 +67,7 @@ describe("phase 2", () => {
 
   const prAsk = (subscribe: boolean) =>
     service.callTool(OWNER, "ask_create", {
-      kind: "pr",
+      kind: "pr", actions: [{ kind: "resolve", label: "Keep" }],
       title: "Merge PR #30",
       links: [{ label: "PR", url: "https://github.com/o/r/pull/30/files" }],
       subscribe,
@@ -262,7 +262,7 @@ describe("phase 2", () => {
 
     it("fetches each PR once per pass however many asks link it", async () => {
       await prAsk(true);
-      await service.callTool(OWNER, "ask_create", { kind: "followup", title: "Also on PR #30", links: [{ label: "PR", url: "https://github.com/o/r/pull/30" }] });
+      await service.callTool(OWNER, "ask_create", { kind: "followup", actions: [{ kind: "resolve", label: "Keep" }], title: "Also on PR #30", links: [{ label: "PR", url: "https://github.com/o/r/pull/30" }] });
       const calls: (readonly string[])[] = [];
       const watcher = new PrWatcher(store, service, async (urls) => {
         calls.push(urls);
@@ -371,7 +371,7 @@ describe("phase 2", () => {
   it("does not report a relinked ask's new PR as a change of the old one", async () => {
     // The ask first tracks a merged spec PR, then the agent relinks it to the implementation PR.
     await service.callTool(OWNER, "ask_create", {
-      kind: "followup",
+      kind: "followup", actions: [{ kind: "resolve", label: "Keep" }],
       title: "Implement the spec",
       links: [{ label: "Spec PR", url: "https://github.com/o/r/pull/29" }],
       subscribe: true,
@@ -435,7 +435,7 @@ describe("phase 2", () => {
   it("refreshes only the ask it is given", async () => {
     await prAsk(true);
     await service.callTool(OWNER, "ask_create", {
-      kind: "pr",
+      kind: "pr", actions: [{ kind: "resolve", label: "Keep" }],
       title: "Merge PR #31",
       links: [{ label: "PR", url: "https://github.com/o/r/pull/31" }],
     });
@@ -455,7 +455,7 @@ describe("phase 2", () => {
   it("ends a pass at a spent rate limit instead of trying the remaining PRs", async () => {
     await prAsk(true);
     await service.callTool(OWNER, "ask_create", {
-      kind: "pr",
+      kind: "pr", actions: [{ kind: "resolve", label: "Keep" }],
       title: "Merge PR #31",
       links: [{ label: "PR", url: "https://github.com/o/r/pull/31" }],
     });
