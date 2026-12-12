@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeWorkspaces, isBackground, parentOnThisHost, parentWorkspace, showScheduledRun, type Ancestry } from "../server/workspaces";
+import { activeWorkspaces, isBackground, mayShowScheduledRun, parentOnThisHost, parentWorkspace, showScheduledRun, type Ancestry } from "../server/workspaces";
 
 type Api = Parameters<typeof activeWorkspaces>[0];
 
@@ -138,5 +138,13 @@ describe("showScheduledRun", () => {
   it("says no on a host that can't move a workspace", async () => {
     const { api } = hostWith({ "paseo.schedule-run": "r1" }, false);
     expect(await showScheduledRun(api, "agent-1", "wks_1")).toBe(false);
+    expect(await mayShowScheduledRun(api, "agent-1", "wks_1")).toBe(false);
+  });
+
+  it("tells whether it may show a run without moving it", async () => {
+    const run = hostWith({ "paseo.schedule-run": "r1" });
+    expect(await mayShowScheduledRun(run.api, "agent-1", "wks_1")).toBe(true);
+    expect(run.moved).toEqual([]);
+    expect(await mayShowScheduledRun(hostWith({ "paseo.parent-agent-id": "lead-1" }).api, "agent-1", "wks_1")).toBe(false);
   });
 });

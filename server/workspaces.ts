@@ -37,22 +37,34 @@ export async function isBackground(api: Pick<PaseoApi, "workspaces">, workspaceI
 export const SCHEDULE_RUN_LABEL = "paseo.schedule-run";
 
 /**
- * Brings a scheduled run's hidden workspace into the sidebar for the ask its agent is creating. A scheduled run starts
- * hidden and is kept only when it ends needing you (fullstackhouse/paseo#372), so its asks must be seen. Every other
- * background agent (Inbox runs, helpers, leads' children) stays hidden and gets no asks. False when the agent isn't a
- * scheduled run, the host can't move a workspace (no `features.workspaceBackgroundSet`), or a call fails.
+ * Whether a scheduled run's hidden workspace may come into the sidebar for an ask. A scheduled run starts hidden and is
+ * kept only when it ends needing you (fullstackhouse/paseo#372), so its asks must be seen. Every other background
+ * agent (Inbox runs, helpers, leads' children) stays hidden and gets no asks. False when the agent isn't a scheduled
+ * run, the host can't move a workspace (no `features.workspaceBackgroundSet`), or a call fails.
  */
-export async function showScheduledRun(
+export async function mayShowScheduledRun(
   api: Pick<PaseoApi, "agents" | "workspaces">,
   agentId: string,
   workspaceId: string,
 ): Promise<boolean> {
   try {
     const agent = (await api.agents.ref(agentId).refresh())?.agent;
-    if (!agent?.labels?.[SCHEDULE_RUN_LABEL]?.trim()) return false;
-    const workspace = api.workspaces.ref(workspaceId);
-    if (!workspace.setBackground) return false;
-    return (await workspace.setBackground(false)).background === false;
+    return Boolean(agent?.labels?.[SCHEDULE_RUN_LABEL]?.trim() && api.workspaces.ref(workspaceId).setBackground);
+  } catch (error) {
+    console.error(`[asks] could not read scheduled run ${agentId}`, error);
+    return false;
+  }
+}
+
+/** Brings a scheduled run's hidden workspace into the sidebar for the ask its agent is creating; see `mayShowScheduledRun`. */
+export async function showScheduledRun(
+  api: Pick<PaseoApi, "agents" | "workspaces">,
+  agentId: string,
+  workspaceId: string,
+): Promise<boolean> {
+  if (!(await mayShowScheduledRun(api, agentId, workspaceId))) return false;
+  try {
+    return (await api.workspaces.ref(workspaceId).setBackground!(false)).background === false;
   } catch (error) {
     console.error(`[asks] could not show scheduled run ${agentId}`, error);
     return false;
