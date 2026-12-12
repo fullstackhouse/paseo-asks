@@ -3,6 +3,7 @@ import { focusManager } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
 import { actOnAsk, discussAsk, locateAsk, putOffAsk, type Ask } from "../shared/asks";
+import type { OpenAgent } from "./navigation";
 import { isCurrent, isLocking, sendFailure, type HostAsks, type SendFailure, type SendVerb, type UnknownOutcome } from "./all-hosts";
 import { HostAsksStore, type FocusSource, type HostClients, type HostRpc, type HostsSnapshot } from "./host-store";
 import { askKey, hostOf, sendFor } from "./hosted";
@@ -161,6 +162,14 @@ export function useAskCalls() {
         ),
       locate: (ask: Ask) =>
         callHost(ask, everyHost, locateAsk, locate, { workspaceId: ask.workspaceId, id: ask.id }) as ReturnType<typeof locate>,
+      // Opens the chat scrolled to where the agent raised the ask, on the ask's host; at its end when that can't be found.
+      showInChat: (ask: Ask, open: OpenAgent) => {
+        const serverId = hostOf(ask)?.serverId;
+        void (callHost(ask, everyHost, locateAsk, locate, { workspaceId: ask.workspaceId, id: ask.id }) as ReturnType<typeof locate>).then(
+          ({ agentId, position }) => open(agentId, position, serverId),
+          () => open(ask.ownerAgentId, undefined, serverId),
+        );
+      },
       // Not an answer: it changes only the human's queue, so it skips the answer guard.
       putOff: (ask: Ask, putOff: boolean) =>
         callHost(ask, everyHost, putOffAsk, putOffRpc, { workspaceId: ask.workspaceId, id: ask.id, putOff }) as ReturnType<

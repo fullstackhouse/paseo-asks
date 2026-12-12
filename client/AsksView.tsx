@@ -823,12 +823,7 @@ function InProgressDetail({
           <Button
             styles={styles}
             label="Show in chat"
-            onPress={() =>
-              void calls.locate(ask).then(
-                ({ agentId, position }) => openAgent(agentId, position, hostOf(ask)?.serverId),
-                () => openAgent(ask.ownerAgentId, undefined, hostOf(ask)?.serverId),
-              )
-            }
+            onPress={() => calls.showInChat(ask, openAgent)}
           />
         )}
       </View>
@@ -1000,12 +995,6 @@ export function AskDetailBody({
     },
     onError: (error) => showFailure(toast, failureOf(ask, error)),
   });
-  // The chat opens scrolled to where the agent raised the ask; at its end when that can't be found.
-  const showInChat = (open: OpenAgent) =>
-    void calls.locate(ask).then(
-      ({ agentId, position }) => open(agentId, position, serverId),
-      () => open(ask.ownerAgentId, undefined, serverId),
-    );
   const { locked, host } = answer;
   const busy = mutation.isPending || discussion.isPending || locked;
   const press = (action: Action) => {
@@ -1033,7 +1022,7 @@ export function AskDetailBody({
           },
         ]),
     ...(openAgent && ask.ownerAgentId !== viewingAgentId
-      ? [{ id: "chat", label: "Show in chat", icon: "MessageSquare", onSelect: () => showInChat(openAgent) }]
+      ? [{ id: "chat", label: "Show in chat", icon: "MessageSquare", onSelect: () => calls.showInChat(ask, openAgent) }]
       : []),
     ...(closed
       ? []
