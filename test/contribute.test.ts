@@ -68,6 +68,7 @@ async function load(withGetPluginRpc: boolean) {
     getPluginRpc: undefined,
     useHosts: undefined,
     getPaseoClient: undefined,
+    forkAgentInNewWorkspace: undefined,
     useProjectCategories: undefined,
     useProjects: undefined,
     useWorkspaces: undefined,
