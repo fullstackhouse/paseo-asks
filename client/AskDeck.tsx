@@ -238,6 +238,7 @@ function DeckCard(props: {
   // What dictation is hearing, shown above the reply field while you speak.
   const [heard, setHeard] = useState<string | null>(null);
   const answer = useAnswer(ask, props.onAnswered);
+  const calls = useAskCalls();
   const swipe = swipeAction(ask);
   const [width, setWidth] = useState(360);
   const pan = useRef(new Animated.Value(0)).current;
@@ -304,9 +305,22 @@ function DeckCard(props: {
               <Icon name={KIND_ICONS[ask.kind]} size={15} color={theme.colors.foreground} />
               <Text style={deckStyles.kind}>{KIND_LABELS[ask.kind]}</Text>
             </View>
-            <Text style={deckStyles.workspace} numberOfLines={1}>
-              {workspaceName}
-            </Text>
+            {openAgent ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityHint="Opens the ask in its chat"
+                onPress={() => calls.showInChat(ask, openAgent)}
+                style={deckStyles.workspaceLink}
+              >
+                <Text style={deckStyles.workspace} numberOfLines={1}>
+                  {workspaceName}
+                </Text>
+              </Pressable>
+            ) : (
+              <Text style={deckStyles.workspace} numberOfLines={1}>
+                {workspaceName}
+              </Text>
+            )}
           </View>
           <ScrollView style={deckStyles.body} contentContainerStyle={deckStyles.bodyContent}>
             <View style={deckStyles.titleBlock}>
@@ -604,6 +618,7 @@ function makeDeckStyles(theme: PluginTheme, compact: boolean) {
     kindRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
     kind: { color: colors.foreground, fontSize: 16, fontWeight: "700" as const },
     workspace: { color: colors.accent, fontSize: 13, maxWidth: "100%" as const },
+    workspaceLink: { maxWidth: "100%" as const },
     body: { flex: 1 },
     bodyContent: { paddingBottom: 16 },
     // The detail pads its own sides; the title block matches it.
