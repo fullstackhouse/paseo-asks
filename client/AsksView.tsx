@@ -43,7 +43,8 @@ import { openLink } from "./open-link";
 import { useRevealInScroll } from "./reveal";
 import { askQueue, nextWaitingAsk, type GroupOf, type QueueFilter } from "./queue";
 import { askKey } from "./deck";
-import { askName, failureOf, hostStore, useAskCalls, useAskHostState } from "./every-host";
+import { askName, failureOf, hostLabel, hostStore, useAskCalls, useAskHostState } from "./every-host";
+import { continuePrompt, forkAgentInNewWorkspace, movedNote } from "./continue-on-host";
 import { hostOf, snoozeKey } from "./hosted";
 import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
 import { afterAnswer, useScreenAsks } from "./screen-asks";
@@ -1006,6 +1007,24 @@ export function AskDetailBody({
   };
 
   const closed = ask.status === "done" || ask.status === "dropped";
+  const continueOnHost = () => {
+    forkAgentInNewWorkspace?.({
+      serverId,
+      agentId: ask.ownerAgentId,
+      prompt: continuePrompt(ask, serverId ? hostLabel(serverId) : undefined),
+      // Runs once the human starts the agent, after this card may be gone.
+      onStarted: (started) => {
+        const toHost = hostLabel(started.serverId);
+        calls.act(ask, { verb: "done", note: movedNote(started, toHost) }).then(
+          () => {
+            toast.show(`${askName(ask)} moved to ${toHost}`);
+            afterAnswer(ask, queryClient);
+          },
+          (error) => showFailure(toast, failureOf(ask, error)),
+        );
+      },
+    }).catch((error) => showFailure(toast, failureOf(ask, error)));
+  };
   const menuItems: MenuEntry[] = [
     ...(closed
       ? []
@@ -1021,6 +1040,10 @@ export function AskDetailBody({
             onSelect: () => discussion.mutate(),
           },
         ]),
+    // Hands the whole task to an agent the human starts elsewhere, with this agent's chat; the ask closes as moved.
+    ...(forkAgentInNewWorkspace && !closed && !ask.orphaned
+      ? [{ id: "continue", label: "Fork in a new workspace…", icon: "GitFork", onSelect: () => continueOnHost() }]
+      : []),
     ...(openAgent && ask.ownerAgentId !== viewingAgentId
       ? [{ id: "chat", label: "Show in chat", icon: "MessageSquare", onSelect: () => calls.showInChat(ask, openAgent) }]
       : []),
