@@ -5,7 +5,7 @@ import { parseAsksMessage } from "../shared/messages";
 const ask = { id: "A13", title: "Let the work box read the demo OpenRouter key" };
 const started = { serverId: "macbook", workspaceId: "ws-9", agentId: "agent-9" };
 
-describe("Continue on another host", () => {
+describe("Fork in a new workspace", () => {
   it("tells the new agent to take over the whole task, not to wait on the ask", () => {
     const prompt = continuePrompt(ask, "work-box");
     expect(prompt).toContain('moved here from work-box while ask A13 was open: "Let the work box read the demo OpenRouter key"');

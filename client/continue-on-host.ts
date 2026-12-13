@@ -18,7 +18,7 @@ interface ForkInput {
 /**
  * COMPAT(forkAgentInNewWorkspace): FSH apps from fullstackhouse/paseo `feat/plugin-fork-agent` open Fork in a new
  * workspace for an agent; typed locally until the npm SDK pin has it. Older apps leave it undefined and the card
- * offers no **Continue on another host…**. Remove the fallback after 2027-06-01.
+ * offers no **Fork in a new workspace…**. Remove the fallback after 2027-06-01.
  */
 export const forkAgentInNewWorkspace = (hostClient as { forkAgentInNewWorkspace?: (input: ForkInput) => Promise<void> })
   .forkAgentInNewWorkspace;

@@ -1042,7 +1042,7 @@ export function AskDetailBody({
         ]),
     // Hands the whole task to an agent the human starts elsewhere, with this agent's chat; the ask closes as moved.
     ...(forkAgentInNewWorkspace && !closed && !ask.orphaned
-      ? [{ id: "continue", label: "Continue on another host…", icon: "Laptop", onSelect: () => continueOnHost() }]
+      ? [{ id: "continue", label: "Fork in a new workspace…", icon: "GitFork", onSelect: () => continueOnHost() }]
       : []),
     ...(openAgent && ask.ownerAgentId !== viewingAgentId
       ? [{ id: "chat", label: "Show in chat", icon: "MessageSquare", onSelect: () => calls.showInChat(ask, openAgent) }]
