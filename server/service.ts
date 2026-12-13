@@ -99,6 +99,8 @@ export class AsksService {
     private readonly parentWorkspaceOf: (agentId: string, workspaceId: string) => Promise<string | null> = async () => null,
     /** Brings the agent's hidden workspace into the sidebar for a new ask, if it may; resolves to whether it did. */
     private readonly show: (agentId: string, workspaceId: string) => Promise<boolean> = async () => false,
+    /** Whether `show` may bring the agent's hidden workspace out; such an agent gets every tool as usual. */
+    private readonly mayShow: (agentId: string, workspaceId: string) => Promise<boolean> = async () => false,
   ) {}
 
   async callTool(agentId: string | null, name: string, args: unknown): Promise<ToolResult> {
@@ -110,8 +112,9 @@ export class AsksService {
       const background = await this.isBackground(workspaceId);
       const parentWorkspaceId = background || name === "ask_create" ? await this.parentWorkspaceOf(agentId, workspaceId) : null;
       const hidden = background && !parentWorkspaceId;
-      // Only a new ask brings the workspace out: a hidden one holds no asks for the other tools to act on.
-      if (hidden && name !== "ask_create") return { text: BACKGROUND_SKIP };
+      // Only a new ask brings the workspace out. A run it may bring out gets the other tools as usual: told "skipped" by
+      // ask_list, which agents call first, scheduled runs took asks as off and never created theirs.
+      if (hidden && name !== "ask_create" && !(await this.mayShow(agentId, workspaceId))) return { text: BACKGROUND_SKIP };
       switch (name) {
         case "ask_create": {
           const input = CreateInput.parse(args);

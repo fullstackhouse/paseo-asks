@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { isWorking, Outbox, type AgentState, type Courier } from "../server/outbox";
 import { attentionForOpenAsks } from "../server/schedule-attention";
-import { AsksService, BACKGROUND_SKIP } from "../server/service";
+import { AsksService, BACKGROUND_SKIP, TOOLS } from "../server/service";
 import { AskStore } from "../server/store";
 import { AskSchema, actOnAsk, showsIn } from "../shared/asks";
 import { addImages, MAX_IMAGE_BYTES, skippedText, type AskImage } from "../shared/images";
@@ -185,9 +185,12 @@ describe("asks", () => {
         background = false;
         return true;
       },
+      async () => true,
     );
 
-    expect(await run.callTool(AGENT, "ask_list", {})).toEqual({ text: BACKGROUND_SKIP });
+    // Agents list before creating: a "skipped" here read as "asks are off", and the run never raised its ask.
+    expect(await run.callTool(AGENT, "ask_list", {})).toEqual({ text: "No asks." });
+    expect(shown).toEqual([]);
     expect((await run.callTool(AGENT, "ask_create", decision)).text).toMatch(/^A1 /);
     expect(shown).toEqual([WS]);
     expect(attentionForOpenAsks(store.list(WS), AGENT)).toEqual({ reason: "plugin", message: "1 open ask: Squash-only merges?" });
@@ -202,6 +205,24 @@ describe("asks", () => {
   it("still skips a background agent with no visible parent", async () => {
     const orphan = new AsksService(store, outbox, async () => WS, async () => true, undefined, null, async () => null);
     expect(await orphan.callTool(AGENT, "ask_create", decision)).toEqual({ text: BACKGROUND_SKIP });
+  });
+
+  it("never answers a hidden run it may bring out with the skip, whichever tool it calls", async () => {
+    const run = new AsksService(store, outbox, async () => WS, async () => true, undefined, null, async () => null, async () => true, async () => true);
+    const calls: [string, unknown][] = [
+      ["ask_list", {}],
+      ["ask_update", { id: "A9", status: "done" }],
+      ["ask_resolve", { id: "A9" }],
+      ["ask_create", decision],
+    ];
+    expect(calls.map(([name]) => name).sort()).toEqual(TOOLS.map((tool) => tool.name).sort());
+    for (const [name, args] of calls) expect((await run.callTool(AGENT, name, args)).text, name).not.toBe(BACKGROUND_SKIP);
+  });
+
+  it("still skips every tool for a hidden agent it may not bring out", async () => {
+    const helper = new AsksService(store, outbox, async () => WS, async () => true, undefined, null, async () => null, async () => false, async () => false);
+    expect(await helper.callTool(AGENT, "ask_list", {})).toEqual({ text: BACKGROUND_SKIP });
+    expect(await helper.callTool(AGENT, "ask_resolve", { id: "A1" })).toEqual({ text: BACKGROUND_SKIP });
   });
 
   it("rejects a decision without two options, and a call with no agent id", async () => {
