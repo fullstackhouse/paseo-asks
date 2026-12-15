@@ -667,7 +667,9 @@ export function WorkspaceAskEntry(props: {
       theme={theme}
       expanded={expanded}
       onToggle={() => setExpanded?.(!expanded)}
-      onAnswered={() => setExpanded?.(false)}
+      // A host that owns the open state opens the next waiting move once this ask leaves Your move; closing it here
+      // would tell the host the human closed it, and nothing would open.
+      onAnswered={props.expanded === undefined ? () => setLocalExpanded(false) : undefined}
       openAgent={openAgent}
     />
   );
