@@ -174,6 +174,28 @@ describe("asks stuck in progress", () => {
     expect(sent).toHaveLength(0);
   });
 
+  it("does not remind about an ask whose owner said what it waits on", async () => {
+    await prAsk();
+    await service.callTool(AGENT, "ask_update", { id: "A1", status: "in_progress", waitingOn: "the reviewer on #30" });
+    await outbox.flush(AGENT);
+    sent.length = 0;
+    await turnEnds();
+    await turnEnds();
+    expect(sent).toHaveLength(0);
+    expect(store.get(WS, "A1")).toMatchObject({ status: "in_progress", waitingOn: "the reviewer on #30" });
+  });
+
+  it("reminds again once the ask stops naming what it waits on", async () => {
+    await prAsk();
+    await service.callTool(AGENT, "ask_update", { id: "A1", status: "in_progress", waitingOn: "the reviewer on #30" });
+    await service.callTool(AGENT, "ask_update", { id: "A1", waitingOn: "" });
+    await outbox.flush(AGENT);
+    sent.length = 0;
+    await turnEnds();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain("Your turn ended with A1 (Merge PR #30) in progress");
+  });
+
   it("hands an archived owner's in-progress asks back to the human", async () => {
     await prAsk();
     await service.callTool(AGENT, "ask_create", { kind: "followup", title: "Untouched" });

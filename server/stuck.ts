@@ -13,9 +13,18 @@ export function waitsOnChecks(ask: Pick<Ask, "subscribe" | "pr">): boolean {
   return Boolean(ask.subscribe && ask.pr?.state === "OPEN" && ask.pr.checks === "pending");
 }
 
+/**
+ * The owner said what the ask waits on (`ask_update` `waitingOn`, cleared whenever the ask leaves in progress). That is
+ * the answer the reminder asks for, so reminding again only costs the owner a turn that ends in no update. An ask left
+ * waiting too long still goes back to the human through `isStale`.
+ */
+export function waitsOnNamedParty(ask: Pick<Ask, "waitingOn">): boolean {
+  return Boolean(ask.waitingOn?.trim());
+}
+
 /** Owner ended a turn holding this ask in progress: remind once per change of the ask. */
 export function needsReminder(ask: Ask): boolean {
-  if (ask.status !== "in_progress" || ask.orphaned || waitsOnChecks(ask)) return false;
+  if (ask.status !== "in_progress" || ask.orphaned || waitsOnChecks(ask) || waitsOnNamedParty(ask)) return false;
   return !ask.remindedAt || ask.remindedAt < ask.updatedAt;
 }
 
