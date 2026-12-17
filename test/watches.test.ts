@@ -142,6 +142,29 @@ describe("an agent that also watches its ask's PR", () => {
     }
   };
 
+  it("reminds an owner whose stated wait the PR change may have ended, after a reply in chat alone", async () => {
+    await service.callTool(OWNER, "ask_update", { id: "A1", status: "in_progress", waitingOn: "CI on #30" });
+    await service.remindStuck(OWNER, WS);
+    await outbox.flush();
+    expect(sent).toEqual([]);
+    await change({ checks: "passing" });
+    expect(sent).toEqual(["[asks] A1 (Merge PR #30) PR #30 checks passing."]);
+    expect(store.get(WS, "A1")).toMatchObject({ status: "in_progress" });
+    expect(store.get(WS, "A1")?.waitingOn).toBeUndefined();
+    // The owner answers "CI is green, ready for you to merge" in chat and leaves the ask as it is.
+    sent.length = 0;
+    await service.remindStuck(OWNER, WS);
+    await outbox.flush();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain("Your turn ended with A1 (Merge PR #30) in progress");
+  });
+
+  it("keeps the stated wait while the PR stays as it was", async () => {
+    await service.callTool(OWNER, "ask_update", { id: "A1", status: "in_progress", waitingOn: "the reviewer on #30" });
+    await change({});
+    expect(store.get(WS, "A1")?.waitingOn).toBe("the reviewer on #30");
+  });
+
   it("hears about checks from the watch alone", async () => {
     startWatch();
     await change({ checks: "failing", failedCheck: true });

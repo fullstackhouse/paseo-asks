@@ -151,6 +151,9 @@ export class PrWatcher {
       const patch: AskPatch = { pr };
       if (watchedPr !== current.watchedPr) patch.watchedPr = watchedPr;
       if (pr.state === "OPEN" && current.pendingClose) patch.pendingClose = undefined;
+      // What the owner said it waits on ("CI on #12") may be what just changed. Kept, it would keep turning off the stuck
+      // reminder (`waitsOnNamedParty`) after a reply that hands the PR to the human in chat alone.
+      if (current.waitingOn && previous && describePrChange(previous, pr) !== null) patch.waitingOn = undefined;
       // Stored with the snapshot: a restart in between would otherwise lose the change.
       if (heldChange && previous && tellsOwner(current)) patch.pendingClose = { change: heldChange, openAt: previous.fetchedAt };
       // Each close waits on its own.

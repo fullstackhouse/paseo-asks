@@ -15,8 +15,9 @@ export function waitsOnChecks(ask: Pick<Ask, "subscribe" | "pr">): boolean {
 
 /**
  * The owner said what the ask waits on (`ask_update` `waitingOn`, cleared whenever the ask leaves in progress). That is
- * the answer the reminder asks for, so reminding again only costs the owner a turn that ends in no update. An ask left
- * waiting too long still goes back to the human through `isStale`.
+ * the answer the reminder asks for, so reminding again only costs the owner a turn that ends in no update. The watcher
+ * clears it when the ask's PR changes, since that may be what it waited on; the owner sets it again if it still holds.
+ * An ask left waiting too long still goes back to the human through `isStale`.
  */
 export function waitsOnNamedParty(ask: Pick<Ask, "waitingOn">): boolean {
   return Boolean(ask.waitingOn?.trim());
