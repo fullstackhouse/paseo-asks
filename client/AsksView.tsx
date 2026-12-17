@@ -440,35 +440,45 @@ export function AgentAsks(props: {
     onError: (error) => toast.error(error instanceof Error ? error.message : String(error)),
   });
 
-  if (asks.isPending) return <Message styles={styles} text="Loading asks…" />;
-  if (asks.isError)
-    return <Message styles={styles} text={`Could not load asks: ${asks.error.message}`} danger />;
+  // The host gives popovers and sheets a bounded canvas without a scroll view: scroll here. Mount
+  // the scroll view while loading too: a compact sheet sized to the loading text often misses one
+  // that appears later and stays that small.
   return (
-    <View style={styles.popover}>
-      {ordered.length === 0 && <Text style={styles.muted}>No open asks in this workspace.</Text>}
-      <StatusSections
-        asks={ordered}
-        styles={styles}
-        renderRow={(ask) => (
-          <AskRow
-            key={askKey(ask)}
-            ask={ask}
-            styles={styles}
-            theme={theme}
-            {...open.rowProps(ask)}
-            openAgent={openAgent}
-            viewingAgentId={agentId}
-          />
+    <View style={styles.popoverFrame}>
+      <ScrollView style={styles.popoverFrame} contentContainerStyle={styles.popover}>
+        {asks.isPending ? (
+          <Text style={styles.muted}>Loading asks…</Text>
+        ) : asks.isError ? (
+          <Text style={styles.danger}>Could not load asks: {asks.error.message}</Text>
+        ) : (
+          <>
+            {ordered.length === 0 && <Text style={styles.muted}>No open asks in this workspace.</Text>}
+            <StatusSections
+              asks={ordered}
+              styles={styles}
+              renderRow={(ask) => (
+                <AskRow
+                  key={askKey(ask)}
+                  ask={ask}
+                  styles={styles}
+                  theme={theme}
+                  {...open.rowProps(ask)}
+                  openAgent={openAgent}
+                  viewingAgentId={agentId}
+                />
+              )}
+            />
+            <View style={styles.buttons}>
+              <Button
+                styles={styles}
+                label={mutation.isPending ? "Asking…" : "Refresh asks"}
+                disabled={mutation.isPending}
+                onPress={() => mutation.mutate()}
+              />
+            </View>
+          </>
         )}
-      />
-      <View style={styles.buttons}>
-        <Button
-          styles={styles}
-          label={mutation.isPending ? "Asking…" : "Refresh asks"}
-          disabled={mutation.isPending}
-          onPress={() => mutation.mutate()}
-        />
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -1531,8 +1541,9 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
     },
     queueEmpty: { flexDirection: "row" as const, gap: 12, paddingVertical: 24 },
     queueEmptyText: { color: colors.foregroundMuted, fontSize: 14, lineHeight: 21, flex: 1 },
-    // The host popover already pads, scrolls and caps the size (420×440); sizing it here again clips it.
-    popover: { gap: 8 },
+    // The host caps the popover (420×440) and sheet but neither pads nor scrolls it: AgentAsks does both.
+    popoverFrame: { flex: 1, minHeight: 0 },
+    popover: { gap: 8, padding: 12 },
     inline: { gap: 6, paddingVertical: 4 },
     group: { gap: 12 },
     section: { gap: 6 },
