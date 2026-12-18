@@ -37,7 +37,7 @@ export function deploymentsOf(deployments: readonly HostDeployment[], descriptio
 export class PrFeed {
   private readonly entries = new Map<string, Entry>();
   /** Per PR, each environment's description, for hosts whose PR service doesn't send them. */
-  private readonly descriptions = new Map<string, Map<string, string | null>>();
+  private readonly descriptions = new Map<string, { headSha: string; byEnvironment: Map<string, string | null> }>();
   /** Per PR, when its last description read failed; it isn't read again for `DESCRIBE_RETRY_MS`. */
   private readonly describeFailedAt = new Map<string, number>();
   private warned = false;
@@ -93,8 +93,9 @@ export class PrFeed {
   }
 
   /**
-   * The PR's descriptions by environment, read again from GitHub only when an environment it hasn't seen shows up, so a
-   * redeploy costs nothing. A failed read leaves only new environments labelled by host until it is retried.
+   * The PR's descriptions by environment, read again from GitHub only for a new head commit or an environment it hasn't
+   * seen, so a redeploy costs nothing. A failed read keeps the last ones (a new environment is labelled by host until a
+   * retry works; after a restart, every one).
    * COMPAT(deploymentDescriptions): the host's PR service sends no description (fullstackhouse/paseo `fsh`, 2026-12);
    * a host that sends them needs no read.
    */
@@ -102,17 +103,18 @@ export class PrFeed {
     if (!read?.ok) return undefined;
     const deployments = read.deployments ?? [];
     if (!this.describe || !deployments.length || deployments.some((deployment) => "description" in deployment)) return undefined;
-    const cached = this.descriptions.get(url);
-    if (cached && deployments.every((deployment) => cached.has(environmentKey(deployment)))) return cached;
+    const entry = this.descriptions.get(url);
+    const cached = entry?.byEnvironment;
+    if (cached && entry.headSha === read.headSha && deployments.every((deployment) => cached.has(environmentKey(deployment)))) return cached;
     // A read that keeps failing (no access, an outage) costs one call per retry period, not one per pass.
     const failedAt = this.describeFailedAt.get(url);
     if (failedAt !== undefined && this.now() - failedAt < DESCRIBE_RETRY_MS) return cached;
     try {
       const known = await this.describe(url, read.headSha);
       // GitHub returns the head's newest 20, as the host reads them: an environment it didn't return stays undescribed
-      // rather than asked for on every pass.
+      // on this head rather than asked for on every pass.
       for (const deployment of deployments) if (!known.has(environmentKey(deployment))) known.set(environmentKey(deployment), null);
-      this.descriptions.set(url, known);
+      this.descriptions.set(url, { headSha: read.headSha, byEnvironment: known });
       this.describeFailedAt.delete(url);
       return known;
     } catch (error) {

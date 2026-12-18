@@ -249,6 +249,11 @@ describe("phase 2", () => {
       host.push(open(URL_A, { deployments: [guide, docs, preview] }));
       expect(await labels()).toEqual(["pr-1.example.dev", "Docs · API", "Docs · Guide"]);
       expect(describe).toHaveBeenCalledTimes(2);
+      // A new head commit reads again: its workflow may describe what the last one didn't.
+      describe.mockResolvedValueOnce(new Map([[docs.environment, "Docs · API v2"], [guide.environment, "Docs · Guide"]]));
+      host.push(open(URL_A, { headSha: "sha2", deployments: [guide, docs, preview] }));
+      expect(await labels()).toEqual(["pr-1.example.dev", "Docs · API v2", "Docs · Guide"]);
+      expect(describe).toHaveBeenCalledTimes(3);
       // A host that sends descriptions needs no read.
       const sending = fakeHost({ [URL_A]: open(URL_A, { deployments: [{ ...docs, description: "Docs · API" }] }) });
       const unused = vi.fn();
