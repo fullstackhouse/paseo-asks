@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PaseoApi } from "@getpaseo/client";
 import type { AgentTimelineItem } from "@getpaseo/protocol/agent-types";
 
+import { parseAsksMessage } from "../shared/messages";
 import { hasNudge, isNoUpdate, parseStuckReminder } from "../shared/prompts";
 import { askCardFor, type ToolCallLike } from "../shared/timeline";
 
@@ -22,7 +23,8 @@ export type Classify = (reply: string, human: readonly string[]) => Promise<bool
 /**
  * The final reply of a finished turn that left no ask open, or null when there is nothing to check.
  * Turns that answer the nudge or a stuck reminder are never checked: their reply re-sends one that was checked already,
- * or says only what the reminder changed. Neither is a turn that ended in no update: "the turn" can reach back to an
+ * or says only what the reminder changed. Nor are turns that answer a checks update on an ask still open or in progress
+ * (`answersChecksUpdate`). Neither is a turn that ended in no update: "the turn" can reach back to an
  * earlier answer, because a change-request update is not a user message. The reply is recorded when the turn created or updated an ask
  * that is still open, or when it points to one of its workspace's open asks. Resolving or listing asks records nothing:
  * a turn that closes the last ask often still lists what waits on the human. Ids of asks elsewhere (another
@@ -35,7 +37,7 @@ export function unrecordedReply(timeline: readonly AgentTimelineItem[], isOpenAs
   for (let index = timeline.length - 1; index >= 0; index--) {
     const item = timeline[index]!;
     if (item.type === "user_message") {
-      if (hasNudge(item.text) || parseStuckReminder(item.text)) return null;
+      if (hasNudge(item.text) || parseStuckReminder(item.text) || answersChecksUpdate(item.text, isOpenAsk)) return null;
       break;
     }
     if (item.type === "tool_call" && leftOpen(item as unknown as ToolCallLike, isOpenAsk)) return null;
@@ -44,6 +46,20 @@ export function unrecordedReply(timeline: readonly AgentTimelineItem[], isOpenAs
   const text = reply.join("").trim();
   if (!text) return null;
   return (text.match(ASK_ID) ?? []).some(isOpenAsk) ? null : text;
+}
+
+/** A watcher update that reports only the PR's checks: "PR #12 checks passing". */
+const CHECKS_ONLY = /^PR #\d+ checks (?:passing|failing)$/;
+
+/**
+ * The turn answers the watcher's report on the checks of an ask's PR, and the ask is still open or in progress: the
+ * ask already records what the PR waits on, so a reply that repeats it ("CI is green, still waiting on review") is
+ * not something new for the human. Reviews, merges and closes are still checked: they usually hand the next move
+ * to the human.
+ */
+function answersChecksUpdate(text: string, isOpenAsk: IsOpenAsk): boolean {
+  const update = parseAsksMessage(text);
+  return Boolean(update?.askId && CHECKS_ONLY.test(update.event) && isOpenAsk(update.askId));
 }
 
 /** An ask_create or ask_update call whose ask is still open. */

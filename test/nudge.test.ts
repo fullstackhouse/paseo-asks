@@ -115,6 +115,23 @@ describe("shouldNudge", () => {
     expect(await shouldNudge([user(stuckReminder([{ id: "A3", title: "Merge PR #30" }])), reply("Which one?")], none, yes)).toBe(false);
   });
 
+  it("does not check the reply to a checks update on an ask still held, which records what the PR waits on", async () => {
+    const passing = user("[asks] A3 (Request a review for the cache fix (#12)?) PR #12 checks passing.");
+    const waiting = reply("CI on #12 passed. The PR now waits only on the reviewer.");
+    expect(await shouldNudge([passing, waiting], openA3, yes)).toBe(false);
+    const failing = user("[asks] A3 (Request a review for the cache fix (#12)?) PR #12 checks failing.");
+    expect(await shouldNudge([failing, reply("Fixing the lint error.")], openA3, yes)).toBe(false);
+  });
+
+  it("still checks the reply to a checks update once the ask is closed, and to a review or a merge", async () => {
+    const passing = user("[asks] A3 (Merge PR #12) PR #12 checks passing.");
+    expect(await shouldNudge([passing, reply("Green. Merge it?")], none, yes)).toBe(true);
+    const approved = user("[asks] A3 (Merge PR #12) PR #12 review: approved (read the review body and comments before offering Merge).");
+    expect(await shouldNudge([approved, reply("Approved. Merge it?")], openA3, yes)).toBe(true);
+    const merged = user("[asks] A3 (Merge PR #12) PR #12 merged.");
+    expect(await shouldNudge([merged, reply("Merged. Deploy it?")], openA3, yes)).toBe(true);
+  });
+
   it("has every turn-end reminder ask for the full reply again, not a short one", () => {
     for (const text of [NUDGE, stuckReminder([{ id: "A3", title: "Merge PR #30" }])]) {
       expect(text).toMatch(/send your last reply to the human again, in full/);
