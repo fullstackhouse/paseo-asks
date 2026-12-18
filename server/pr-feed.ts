@@ -1,6 +1,6 @@
 import type { PaseoApi } from "@getpaseo/client";
 import type { Deployment, PrState } from "../shared/asks";
-import { summarizeDeployments } from "./deployments";
+import { deploymentKey, summarizeDeployments, type DescribeDeployments } from "./deployments";
 import { PrReadFailed, PrReadsPaused, PrReadsUnavailable, prStateOf, type FetchPrs } from "./github";
 import type { HostChangeRequestRead, HostDeployment, HostSubscription } from "./host-sdk";
 
@@ -9,11 +9,15 @@ interface Entry {
   read: HostChangeRequestRead | null;
 }
 
-/** The host's deployments in the shape `summarizeDeployments` reads (it was written for GitHub's GraphQL nodes). */
-export function deploymentsOf(deployments: readonly HostDeployment[]): Deployment[] {
+/**
+ * The host's deployments in the shape `summarizeDeployments` reads (it was written for GitHub's GraphQL nodes).
+ * `descriptions` fills in what a host without `description` leaves out, by `deploymentKey`.
+ */
+export function deploymentsOf(deployments: readonly HostDeployment[], descriptions?: ReadonlyMap<string, string | null>): Deployment[] {
   return summarizeDeployments(
     deployments.map((deployment) => ({
       environment: deployment.environment,
+      description: "description" in deployment ? deployment.description : descriptions?.get(deploymentKey(deployment)),
       createdAt: deployment.createdAt,
       latestStatus: { state: deployment.state, logUrl: deployment.logUrl ?? null },
       statuses: { nodes: deployment.url ? [{ environmentUrl: deployment.url }] : [] },
@@ -29,11 +33,15 @@ export function deploymentsOf(deployments: readonly HostDeployment[]): Deploymen
  */
 export class PrFeed {
   private readonly entries = new Map<string, Entry>();
+  /** Per PR, each deployment's description by `deploymentKey`, for hosts whose PR service doesn't send them. */
+  private readonly descriptions = new Map<string, Map<string, string | null>>();
   private warned = false;
 
   constructor(
     private readonly paseo: () => PaseoApi | null,
     private readonly onChange: (urls: string[]) => void = () => undefined,
+    /** Reads the PR's deployment descriptions from GitHub (`ghDeploymentDescriptions`). */
+    private readonly describe?: DescribeDeployments,
   ) {}
 
   /** Each URL's PR state, following any not followed yet. `previous` keeps deployments a read without them lacks. */
@@ -44,13 +52,14 @@ export class PrFeed {
     const reads = urls.map((url) => this.entries.get(url)?.read ?? null);
     const paused = reads.find((read) => read && !read.ok && read.reason === "paused");
     if (paused && !paused.ok) throw new PrReadsPaused(paused.retryAt);
+    const descriptions = await Promise.all(urls.map((url, index) => this.describedBy(url, reads[index])));
     const results = new Map<string, PrState | Error>();
     urls.forEach((url, index) => {
       const read = reads[index];
       if (!read) return void results.set(url, new PrReadFailed("the host returned no result"));
       if (!read.ok) return void results.set(url, new PrReadFailed(read.error));
       const state: PrState = { ...prStateOf(read), headSha: read.headSha };
-      if (read.deployments) return void results.set(url, { ...state, deployments: deploymentsOf(read.deployments), deploymentsAt: state.fetchedAt });
+      if (read.deployments) return void results.set(url, { ...state, deployments: deploymentsOf(read.deployments, descriptions[index]), deploymentsAt: state.fetchedAt });
       // No deployments in this read (a host that doesn't send them): the last ones stand while the head commit does.
       const before = previous.get(url);
       const kept = before?.headSha === read.headSha ? before : undefined;
@@ -66,6 +75,7 @@ export class PrFeed {
     for (const [url, entry] of this.entries) {
       if (keep.has(url)) continue;
       this.entries.delete(url);
+      this.descriptions.delete(url);
       done.push(entry.subscription.then((subscription) => subscription?.unsubscribe()).catch(() => undefined));
     }
     await Promise.all(done);
@@ -73,6 +83,28 @@ export class PrFeed {
 
   async close(): Promise<void> {
     await this.retain([]);
+  }
+
+  /**
+   * The PR's deployment descriptions, read again from GitHub only when a deployment it hasn't seen shows up.
+   * COMPAT(deploymentDescriptions): the host's PR service sends no description (fullstackhouse/paseo `fsh`, 2026-12);
+   * a host that sends them needs no read.
+   */
+  private async describedBy(url: string, read: HostChangeRequestRead | null): Promise<Map<string, string | null> | undefined> {
+    const deployments = read?.ok ? (read.deployments ?? []) : [];
+    if (!this.describe || !deployments.length || deployments.some((deployment) => "description" in deployment)) return undefined;
+    const cached = this.descriptions.get(url);
+    if (cached && deployments.every((deployment) => cached.has(deploymentKey(deployment)))) return cached;
+    try {
+      const known = await this.describe(url);
+      // GitHub returns the newest 20: one it didn't return stays undescribed rather than asked for on every pass.
+      for (const deployment of deployments) if (!known.has(deploymentKey(deployment))) known.set(deploymentKey(deployment), null);
+      this.descriptions.set(url, known);
+      return known;
+    } catch (error) {
+      console.error(`[asks] deployment descriptions of ${url}: ${error instanceof Error ? error.message : String(error)}`);
+      return cached;
+    }
   }
 
   private async follow(url: string, subscribe: Subscribe): Promise<void> {

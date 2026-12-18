@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PrState } from "../shared/asks";
 import { summarizeDeployments, type DeploymentNode } from "../server/deployments";
 import { describePrChange } from "../server/github";
+import { deployChips } from "../shared/deployments";
 
 const node = (createdAt: string, state: string | null, environmentUrl: string | null, logUrl = `https://ci.example.com/${createdAt}`): DeploymentNode => ({
   environment: "preview",
@@ -48,6 +49,78 @@ describe("summarizeDeployments", () => {
 
   it("returns nothing without deployments", () => {
     expect(summarizeDeployments([])).toEqual([]);
+  });
+});
+
+const described = (environment: string, description: string, createdAt: string, state: string | null, environmentUrl: string | null): DeploymentNode => ({
+  ...node(createdAt, state, environmentUrl),
+  environment,
+  description,
+});
+
+/** A preview and five design atlases on one head commit, each atlas its own environment with a description. */
+const ATLASES = ["orders", "invoices", "stock", "returns", "settings"];
+const previewWithAtlases = [
+  node("2026-12-18T10:00:00Z", "SUCCESS", APP),
+  ...ATLASES.map((slug, index) =>
+    described(`atlas/${slug}/pr-7`, `Atlas · ${slug[0].toUpperCase()}${slug.slice(1)}`, `2026-12-18T10:0${index + 1}:00Z`, "SUCCESS", `${APP}/prototypes/${slug}/index.html`),
+  ),
+];
+
+describe("summarizeDeployments with descriptions", () => {
+  it("labels described deployments by their description, one entry per environment", () => {
+    const entries = summarizeDeployments(previewWithAtlases);
+    expect(entries.map((entry) => entry.label)).toEqual(["pr-7.example.dev", "Atlas · Invoices", "Atlas · Orders", "Atlas · Returns", "Atlas · Settings", "Atlas · Stock"]);
+    expect(entries[0]).toEqual({ label: "pr-7.example.dev", state: "ready", url: APP, link: APP });
+    expect(entries[2]).toEqual({ label: "Atlas · Orders", state: "ready", url: `${APP}/prototypes/orders/index.html`, link: `${APP}/prototypes/orders/index.html`, described: true });
+  });
+
+  it("dedupes described deployments per environment, the newest winning even with a new URL", () => {
+    const entries = summarizeDeployments([
+      described("docs/pr-7", "Docs", "1", "SUCCESS", `${APP}/docs/v1`),
+      described("docs/pr-7", "Docs", "2", "SUCCESS", `${APP}/docs/v2`),
+      described("docs/pr-7", "Docs", "3", "INACTIVE", `${APP}/docs/v2`),
+      described("guide/pr-7", "Guide", "1", "SUCCESS", `${APP}/guide`),
+      described("guide/pr-7", "Guide", "2", "IN_PROGRESS", `${APP}/guide`),
+    ]);
+    expect(entries).toEqual([{ label: "Guide", state: "deploying", url: `${APP}/guide`, link: "https://ci.example.com/2", described: true }]);
+    expect(summarizeDeployments([described("docs/pr-7", "Docs", "1", "SUCCESS", `${APP}/docs/v1`), described("docs/pr-7", "Docs", "2", "SUCCESS", `${APP}/docs/v2`)])).toEqual([
+      { label: "Docs", state: "ready", url: `${APP}/docs/v2`, link: `${APP}/docs/v2`, described: true },
+    ]);
+  });
+
+  it("shows a described deployment without a URL only while it deploys or once it failed, without hiding the ready one", () => {
+    expect(summarizeDeployments([described("docs/pr-7", "Docs", "1", "SUCCESS", `${APP}/docs`), described("docs/pr-7", "Docs", "2", null, null)])).toEqual([
+      { label: "Docs", state: "ready", url: `${APP}/docs`, link: `${APP}/docs`, described: true },
+    ]);
+    expect(summarizeDeployments([described("docs/pr-7", "Docs", "1", "FAILURE", null)])).toEqual([
+      { label: "Docs", state: "failed", link: "https://ci.example.com/1", described: true },
+    ]);
+  });
+
+  it("puts undescribed entries first, then the rest by label, and a blank description counts as none", () => {
+    expect(
+      summarizeDeployments([described("b", "Beta", "1", "SUCCESS", `${APP}/b`), described("a", "Alpha", "2", "SUCCESS", `${APP}/a`), described("x", "  ", "3", "SUCCESS", DOCS)]).map((entry) => entry.label),
+    ).toEqual(["docs-pr-7.example.dev", "Alpha", "Beta"]);
+  });
+});
+
+describe("deployChips", () => {
+  const label = (chip: ReturnType<typeof deployChips>[number]) => (chip.kind === "link" ? chip.entry.label : `${chip.label} (${chip.entries.length})`);
+
+  it("folds a preview and five atlases into two chips: the preview and one Atlas group", () => {
+    const chips = deployChips(summarizeDeployments(previewWithAtlases));
+    expect(chips.map(label)).toEqual(["pr-7.example.dev", "Atlas (5)"]);
+    const group = chips[1];
+    expect(group.kind === "group" && group.entries.map((entry) => entry.label)).toEqual(["Atlas · Invoices", "Atlas · Orders", "Atlas · Returns", "Atlas · Settings", "Atlas · Stock"]);
+  });
+
+  it("orders undescribed links first, then single links by label, then groups, and keeps a group of one a plain chip", () => {
+    const entry = (label: string, isDescribed = true) => ({ label, state: "ready" as const, url: `https://x/${label}`, link: `https://x/${label}`, ...(isDescribed ? { described: true } : {}) });
+    const chips = deployChips([entry("Zed · One"), entry("Docs · B"), entry("Storybook"), entry("Docs · A"), entry("pr-7.example.dev", false), entry("Api")]);
+    expect(chips.map(label)).toEqual(["pr-7.example.dev", "Api", "Storybook", "Zed · One", "Docs (2)"]);
+    // " · " in an undescribed label (a host can't have one, but a "Deploying" entry stays put) never folds.
+    expect(deployChips([entry("A · B", false), entry("A · C", false)]).map(label)).toEqual(["A · B", "A · C"]);
   });
 });
 

@@ -90,6 +90,10 @@ export const asks: Ask[] = [
       deployments: [
         { label: "pr-29.shop-api.example.dev", state: "ready", url: "https://pr-29.shop-api.example.dev", link: "https://pr-29.shop-api.example.dev" },
         { label: "docs-pr-29.shop-api.example.dev", state: "deploying", url: "https://docs-pr-29.shop-api.example.dev", link: "https://github.com/acme/shop-api/actions/runs/1" },
+        ...["Checkout", "Coupons", "Orders"].map((title) => {
+          const url = `https://pr-29.shop-api.example.dev/prototypes/${title.toLowerCase()}/index.html`;
+          return { label: `Atlas · ${title}`, state: "ready" as const, url, link: url, described: true };
+        }),
       ],
       fetchedAt: ago(1),
     },

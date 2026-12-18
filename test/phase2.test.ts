@@ -229,6 +229,30 @@ describe("phase 2", () => {
       expect(result.headSha).toBe("sha1");
     });
 
+    it("reads deployment descriptions from GitHub once per new deployment, when the host doesn't send them", async () => {
+      const preview = { environment: "preview", state: "SUCCESS", createdAt: "2026-12-18T10:00:00Z", url: "https://pr-1.example.dev" };
+      const docs = { environment: "docs/api/pr-1", state: "SUCCESS", createdAt: "2026-12-18T10:01:00Z", url: "https://pr-1.example.dev/docs/api" };
+      const host = fakeHost({ [URL_A]: open(URL_A, { deployments: [docs, preview] }) });
+      const describe = vi.fn(async () => new Map([[`${docs.environment}@${docs.createdAt}`, "Docs · API"]]));
+      const feed = new PrFeed(() => host.api, undefined, describe);
+      const labels = async () => ((await feed.fetch([URL_A], new Map())).get(URL_A) as PrState).deployments?.map((entry) => entry.label);
+      expect(await labels()).toEqual(["pr-1.example.dev", "Docs · API"]);
+      expect(await labels()).toEqual(["pr-1.example.dev", "Docs · API"]);
+      expect(describe).toHaveBeenCalledTimes(1);
+      host.push(open(URL_A, { deployments: [{ ...docs, createdAt: "2026-12-18T11:00:00Z" }, docs, preview] }));
+      await feed.fetch([URL_A], new Map());
+      expect(describe).toHaveBeenCalledTimes(2);
+      // A host that sends descriptions needs no read; a failed read leaves the labels by host.
+      const sending = fakeHost({ [URL_A]: open(URL_A, { deployments: [{ ...docs, description: "Docs · API" }] }) });
+      const unused = vi.fn();
+      expect(((await new PrFeed(() => sending.api, undefined, unused).fetch([URL_A], new Map())).get(URL_A) as PrState).deployments?.[0]?.label).toBe("Docs · API");
+      expect(unused).not.toHaveBeenCalled();
+      const failing = new PrFeed(() => host.api, undefined, async () => Promise.reject(new Error("gh down")));
+      const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      expect(((await failing.fetch([URL_A], new Map())).get(URL_A) as PrState).deployments?.map((entry) => entry.label)).toEqual(["pr-1.example.dev", "pr-1.example.dev"]);
+      spy.mockRestore();
+    });
+
     it("keeps the last deployments of an unchanged head commit when a read has none", async () => {
       const host = fakeHost();
       const before = pr({ url: URL_A, headSha: "sha1", deployments: [{ label: "x.dev", state: "ready", url: "https://x.dev" }], deploymentsAt: "2026-11-27T09:00:00Z" });

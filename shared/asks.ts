@@ -26,12 +26,16 @@ export const OutcomeSchema = z.object({
   at: z.string(),
 });
 
-/** A preview deployment of the PR's head commit, one per URL. `link` is where tapping it goes. */
+/**
+ * A link deployed for the PR's head commit: one per environment when `described` (the label is the deployment's
+ * description), else one per URL (the label is its host). `link` is where tapping it goes.
+ */
 export const DeploymentSchema = z.object({
   label: z.string(),
   state: z.enum(["ready", "deploying", "failed"]),
   url: z.string().optional(),
   link: z.string().optional(),
+  described: z.boolean().optional(),
 });
 export type Deployment = z.infer<typeof DeploymentSchema>;
 
