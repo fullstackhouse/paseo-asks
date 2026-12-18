@@ -174,17 +174,18 @@ describe("describePrChange with deployments", () => {
 });
 
 describe("ghDeploymentDescriptions", () => {
-  it("reads the head commit's deployments in one GraphQL call, keyed by environment and creation time", async () => {
+  it("reads the head commit's deployments in one GraphQL call, each environment's newest description winning", async () => {
     const calls: string[][] = [];
     const describe = ghDeploymentDescriptions(async (args) => {
       calls.push(args);
       return JSON.stringify({ data: { repository: { object: { deployments: { nodes: [
-        { environment: "docs/pr-7", description: "Docs · API", createdAt: "2026-12-18T10:00:00Z" },
         { environment: "preview", description: null, createdAt: "2026-12-18T09:00:00Z" },
+        { environment: "docs/pr-7", description: "Docs", createdAt: "2026-12-18T09:30:00Z" },
+        { environment: "docs/pr-7", description: "Docs · API", createdAt: "2026-12-18T10:00:00Z" },
       ] } } } } });
     });
     expect(await describe("https://github.com/o/r/pull/7", "abc123")).toEqual(
-      new Map([["docs/pr-7@2026-12-18T10:00:00Z", "Docs · API"], ["preview@2026-12-18T09:00:00Z", null]]),
+      new Map([["preview", null], ["docs/pr-7", "Docs · API"]]),
     );
     expect(calls[0]).toEqual(expect.arrayContaining(["-f", "owner=o", "-f", "name=r", "-f", "sha=abc123"]));
   });

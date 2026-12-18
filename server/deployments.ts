@@ -65,10 +65,10 @@ function hostOf(url: string): string {
   }
 }
 
-/** Which deployment a description belongs to: the host's reads and GitHub's carry the same environment and creation time. */
-export const deploymentKey = (node: { environment?: string | null; createdAt: string }) => `${node.environment ?? ""}@${node.createdAt}`;
+/** Which environment a deployment belongs to: descriptions are kept per environment, as links are. */
+export const environmentKey = (node: { environment?: string | null }) => node.environment ?? "";
 
-/** Each deployment's description by `deploymentKey`, for one PR URL and the head commit the host read. */
+/** Each environment's description (its newest deployment's), for one PR URL and the head commit the host read. */
 export type DescribeDeployments = (url: string, headSha: string) => Promise<Map<string, string | null>>;
 
 /**
@@ -85,6 +85,7 @@ export function ghDeploymentDescriptions(run: (args: string[]) => Promise<string
     const out = await run(["api", "graphql", "-f", `query=${query}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-f", `sha=${headSha}`]);
     const nodes: { environment?: string | null; description?: string | null; createdAt: string }[] =
       JSON.parse(out).data?.repository?.object?.deployments?.nodes ?? [];
-    return new Map(nodes.map((node) => [deploymentKey(node), node.description ?? null] as const));
+    // Oldest first, so an environment's newest deployment wins.
+    return new Map(nodes.map((node) => [environmentKey(node), node.description ?? null] as const));
   };
 }
