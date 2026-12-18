@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { OPEN_STATUSES, prUrlOf, type Ask, type PrState } from "../shared/asks";
+import { OPEN_STATUSES, prUrlOf, type Ask, type Deployment, type PrState } from "../shared/asks";
+import { deployChips, memberLabel } from "../shared/deployments";
 import type { HostChangeRequestRead } from "./host-sdk";
 
 // The daemon is often launched from the Dock with a bare PATH, so after PATH look where gh usually lives.
@@ -84,11 +85,7 @@ function prChanges(before: PrState, after: PrState, review: boolean): PrChange[]
   if (before.checks !== after.checks && after.checks === "passing") changes.push({ text: "checks passing", watched: true });
   // The watch names the checks that failed, so it says nothing when none did.
   if (before.checks !== after.checks && after.checks === "failing") changes.push({ text: "checks failing", watched: after.failedCheck });
-  for (const deployment of after.deployments ?? []) {
-    if (deployment.state !== "ready" || !before.deployments) continue;
-    const was = before.deployments.find((entry) => entry.url === deployment.url);
-    if (was?.state !== "ready") changes.push({ text: `preview ready: ${deployment.url}` });
-  }
+  if (before.deployments) changes.push(...readyLinks(before.deployments, after.deployments ?? []).map((text) => ({ text })));
   if (review && before.reviewDecision !== after.reviewDecision && after.reviewDecision) {
     const decision = `review: ${after.reviewDecision.toLowerCase().replace(/_/g, " ")}`;
     // An approval often carries comments; agents told only "approved" offered Merge without reading them.
@@ -104,6 +101,30 @@ function prChanges(before: PrState, after: PrState, review: boolean): PrChange[]
     });
   }
   return changes;
+}
+
+/** A link is the same across snapshots by its label when described (one per environment), else by its URL. */
+const linkKey = (entry: Deployment) => (entry.described ? `label:${entry.label}` : `url:${entry.url ?? ""}`);
+
+/**
+ * The links that became ready, one line per card chip (`deployChips`): "preview ready: <url>" for a preview,
+ * "Docs ready: <url>" for a described link, and for a group "Atlas (5) ready" once all of it is, else the members that
+ * just became ready ("Atlas ready: Orders, Stock").
+ */
+function readyLinks(before: readonly Deployment[], after: readonly Deployment[]): string[] {
+  const wasReady = new Set(before.filter((entry) => entry.state === "ready").map(linkKey));
+  const newlyReady = (entry: Deployment) => entry.state === "ready" && !wasReady.has(linkKey(entry));
+  return deployChips(after).flatMap((chip) => {
+    if (chip.kind === "link") {
+      const { entry } = chip;
+      if (!newlyReady(entry)) return [];
+      return [entry.described ? `${entry.label} ready: ${entry.url}` : `preview ready: ${entry.url}`];
+    }
+    const fresh = chip.entries.filter(newlyReady);
+    if (!fresh.length) return [];
+    if (chip.entries.every((entry) => entry.state === "ready")) return [`${chip.label} (${chip.entries.length}) ready`];
+    return [`${chip.label} ready: ${fresh.map(memberLabel).join(", ")}`];
+  });
 }
 
 export function changesNewlyRequested(before: PrState, after: PrState): boolean {

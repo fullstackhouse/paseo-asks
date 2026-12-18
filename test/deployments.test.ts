@@ -145,6 +145,21 @@ describe("describePrChange with deployments", () => {
     expect(describePrChange(pr([ready]), pr([ready]))).toBeNull();
   });
 
+  it("reports links one line per chip: described ones by label, a group once as a whole", () => {
+    const atlas = (title: string, state: "ready" | "deploying") => ({ label: `Atlas · ${title}`, state, url: `${APP}/prototypes/${title}`, link: `${APP}/prototypes/${title}`, described: true });
+    const docs = { label: "Docs", state: "ready" as const, url: `${APP}/docs`, link: `${APP}/docs`, described: true };
+    const titles = ["Orders", "Stock", "Returns"];
+    expect(describePrChange(pr([deploying, ...titles.map((title) => atlas(title, "deploying"))]), pr([ready, docs, ...titles.map((title) => atlas(title, "ready"))]))).toBe(
+      `PR #7 preview ready: ${APP}, Docs ready: ${APP}/docs, Atlas (3) ready`,
+    );
+    // Part of a group: only the members that just became ready, by name.
+    expect(describePrChange(pr([ready, atlas("Orders", "deploying"), atlas("Stock", "deploying"), atlas("Returns", "ready")]), pr([ready, atlas("Orders", "ready"), atlas("Stock", "deploying"), atlas("Returns", "ready")]))).toBe(
+      "PR #7 Atlas ready: Orders",
+    );
+    // A described link keeps its identity across a new URL (one entry per environment).
+    expect(describePrChange(pr([docs]), pr([{ ...docs, url: `${APP}/docs2`, link: `${APP}/docs2` }]))).toBeNull();
+  });
+
   it("stays quiet when the earlier snapshot had no deployments lookup", () => {
     expect(describePrChange(pr(), pr([ready]))).toBeNull();
   });
