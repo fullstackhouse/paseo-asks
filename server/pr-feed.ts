@@ -4,6 +4,9 @@ import { deploymentKey, summarizeDeployments, type DescribeDeployments } from ".
 import { PrReadFailed, PrReadsPaused, PrReadsUnavailable, prStateOf, type FetchPrs } from "./github";
 import type { HostChangeRequestRead, HostDeployment, HostSubscription } from "./host-sdk";
 
+/** How long a PR whose description read failed waits before it is read again. */
+const DESCRIBE_RETRY_MS = 10 * 60_000;
+
 interface Entry {
   subscription: Promise<HostSubscription | null>;
   read: HostChangeRequestRead | null;
@@ -35,6 +38,8 @@ export class PrFeed {
   private readonly entries = new Map<string, Entry>();
   /** Per PR, each deployment's description by `deploymentKey`, for hosts whose PR service doesn't send them. */
   private readonly descriptions = new Map<string, Map<string, string | null>>();
+  /** Per PR, when its last description read failed; it isn't read again for `DESCRIBE_RETRY_MS`. */
+  private readonly describeFailedAt = new Map<string, number>();
   private warned = false;
 
   constructor(
@@ -42,6 +47,7 @@ export class PrFeed {
     private readonly onChange: (urls: string[]) => void = () => undefined,
     /** Reads the PR's deployment descriptions from GitHub (`ghDeploymentDescriptions`). */
     private readonly describe?: DescribeDeployments,
+    private readonly now: () => number = Date.now,
   ) {}
 
   /** Each URL's PR state, following any not followed yet. `previous` keeps deployments a read without them lacks. */
@@ -59,9 +65,14 @@ export class PrFeed {
       if (!read) return void results.set(url, new PrReadFailed("the host returned no result"));
       if (!read.ok) return void results.set(url, new PrReadFailed(read.error));
       const state: PrState = { ...prStateOf(read), headSha: read.headSha };
-      if (read.deployments) return void results.set(url, { ...state, deployments: deploymentsOf(read.deployments, descriptions[index]), deploymentsAt: state.fetchedAt });
-      // No deployments in this read (a host that doesn't send them): the last ones stand while the head commit does.
       const before = previous.get(url);
+      const described = descriptions[index];
+      // A described read stands; without descriptions known (the read failed), the last ones stand as for a read without
+      // deployments, so labels don't flip to hosts and back. A PR seen for the first time gets host labels.
+      if (read.deployments && (described !== null || before?.headSha !== read.headSha || !before.deployments)) {
+        return void results.set(url, { ...state, deployments: deploymentsOf(read.deployments, described ?? this.descriptions.get(url)), deploymentsAt: state.fetchedAt });
+      }
+      // No deployments in this read (a host that doesn't send them): the last ones stand while the head commit does.
       const kept = before?.headSha === read.headSha ? before : undefined;
       results.set(url, kept?.deployments ? { ...state, deployments: kept.deployments, deploymentsAt: kept.deploymentsAt } : state);
     });
@@ -76,6 +87,7 @@ export class PrFeed {
       if (keep.has(url)) continue;
       this.entries.delete(url);
       this.descriptions.delete(url);
+      this.describeFailedAt.delete(url);
       done.push(entry.subscription.then((subscription) => subscription?.unsubscribe()).catch(() => undefined));
     }
     await Promise.all(done);
@@ -90,20 +102,27 @@ export class PrFeed {
    * COMPAT(deploymentDescriptions): the host's PR service sends no description (fullstackhouse/paseo `fsh`, 2026-12);
    * a host that sends them needs no read.
    */
-  private async describedBy(url: string, read: HostChangeRequestRead | null): Promise<Map<string, string | null> | undefined> {
-    const deployments = read?.ok ? (read.deployments ?? []) : [];
+  private async describedBy(url: string, read: HostChangeRequestRead | null): Promise<Map<string, string | null> | undefined | null> {
+    if (!read?.ok) return undefined;
+    const deployments = read.deployments ?? [];
     if (!this.describe || !deployments.length || deployments.some((deployment) => "description" in deployment)) return undefined;
     const cached = this.descriptions.get(url);
     if (cached && deployments.every((deployment) => cached.has(deploymentKey(deployment)))) return cached;
+    // A read that keeps failing (no access, an outage) costs one call per retry period, not one per pass.
+    const failedAt = this.describeFailedAt.get(url);
+    if (failedAt !== undefined && this.now() - failedAt < DESCRIBE_RETRY_MS) return null;
     try {
-      const known = await this.describe(url);
-      // GitHub returns the newest 20: one it didn't return stays undescribed rather than asked for on every pass.
+      const known = await this.describe(url, read.headSha);
+      // GitHub returns the head's newest 20, as the host reads them: one it didn't return stays undescribed rather than
+      // asked for on every pass.
       for (const deployment of deployments) if (!known.has(deploymentKey(deployment))) known.set(deploymentKey(deployment), null);
       this.descriptions.set(url, known);
+      this.describeFailedAt.delete(url);
       return known;
     } catch (error) {
+      this.describeFailedAt.set(url, this.now());
       console.error(`[asks] deployment descriptions of ${url}: ${error instanceof Error ? error.message : String(error)}`);
-      return cached;
+      return null;
     }
   }
 

@@ -103,8 +103,12 @@ function prChanges(before: PrState, after: PrState, review: boolean): PrChange[]
   return changes;
 }
 
-/** A link is the same across snapshots by its label when described (one per environment), else by its URL. */
-const linkKey = (entry: Deployment) => (entry.described ? `label:${entry.label}` : `url:${entry.url ?? ""}`);
+/**
+ * A link's identities across snapshots: its URL, and its label when described (one per environment, which may move to a
+ * new URL). Both count, so a link whose label changes kind (a snapshot from before descriptions, a failed read) isn't
+ * reported as newly ready.
+ */
+const linkKeys = (entry: Deployment) => [`url:${entry.url ?? ""}`, ...(entry.described ? [`label:${entry.label}`] : [])];
 
 /**
  * The links that became ready, one line per card chip (`deployChips`): "preview ready: <url>" for a preview,
@@ -112,8 +116,8 @@ const linkKey = (entry: Deployment) => (entry.described ? `label:${entry.label}`
  * just became ready ("Atlas ready: Orders, Stock").
  */
 function readyLinks(before: readonly Deployment[], after: readonly Deployment[]): string[] {
-  const wasReady = new Set(before.filter((entry) => entry.state === "ready").map(linkKey));
-  const newlyReady = (entry: Deployment) => entry.state === "ready" && !wasReady.has(linkKey(entry));
+  const wasReady = new Set(before.filter((entry) => entry.state === "ready").flatMap(linkKeys));
+  const newlyReady = (entry: Deployment) => entry.state === "ready" && !linkKeys(entry).some((key) => wasReady.has(key));
   return deployChips(after).flatMap((chip) => {
     if (chip.kind === "link") {
       const { entry } = chip;

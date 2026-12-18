@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PrState } from "../shared/asks";
-import { summarizeDeployments, type DeploymentNode } from "../server/deployments";
+import { ghDeploymentDescriptions, summarizeDeployments, type DeploymentNode } from "../server/deployments";
 import { describePrChange } from "../server/github";
 import { deployChips } from "../shared/deployments";
 
@@ -160,7 +160,39 @@ describe("describePrChange with deployments", () => {
     expect(describePrChange(pr([docs]), pr([{ ...docs, url: `${APP}/docs2`, link: `${APP}/docs2` }]))).toBeNull();
   });
 
+  it("stays quiet when a ready link only changes label kind (snapshots from before descriptions, a failed read)", () => {
+    const url = `${APP}/prototypes/orders`;
+    const byHost = { label: "pr-7.example.dev", state: "ready" as const, url, link: url };
+    const described = { label: "Atlas · Orders", state: "ready" as const, url, link: url, described: true };
+    expect(describePrChange(pr([ready, byHost]), pr([ready, described]))).toBeNull();
+    expect(describePrChange(pr([ready, described]), pr([ready, byHost]))).toBeNull();
+  });
+
   it("stays quiet when the earlier snapshot had no deployments lookup", () => {
     expect(describePrChange(pr(), pr([ready]))).toBeNull();
+  });
+});
+
+describe("ghDeploymentDescriptions", () => {
+  it("reads the head commit's deployments in one GraphQL call, keyed by environment and creation time", async () => {
+    const calls: string[][] = [];
+    const describe = ghDeploymentDescriptions(async (args) => {
+      calls.push(args);
+      return JSON.stringify({ data: { repository: { object: { deployments: { nodes: [
+        { environment: "docs/pr-7", description: "Docs · API", createdAt: "2026-12-18T10:00:00Z" },
+        { environment: "preview", description: null, createdAt: "2026-12-18T09:00:00Z" },
+      ] } } } } });
+    });
+    expect(await describe("https://github.com/o/r/pull/7", "abc123")).toEqual(
+      new Map([["docs/pr-7@2026-12-18T10:00:00Z", "Docs · API"], ["preview@2026-12-18T09:00:00Z", null]]),
+    );
+    expect(calls[0]).toEqual(expect.arrayContaining(["-f", "owner=o", "-f", "name=r", "-f", "sha=abc123"]));
+  });
+
+  it("reads nothing for a PR outside github.com, or a commit GitHub doesn't know", async () => {
+    const run = vi.fn(async () => JSON.stringify({ data: { repository: { object: null } } }));
+    expect(await ghDeploymentDescriptions(run)("https://git.example.com/o/r/pull/7", "abc")).toEqual(new Map());
+    expect(run).not.toHaveBeenCalled();
+    expect(await ghDeploymentDescriptions(run)("https://github.com/o/r/pull/7", "abc")).toEqual(new Map());
   });
 });

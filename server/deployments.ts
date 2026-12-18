@@ -68,20 +68,23 @@ function hostOf(url: string): string {
 /** Which deployment a description belongs to: the host's reads and GitHub's carry the same environment and creation time. */
 export const deploymentKey = (node: { environment?: string | null; createdAt: string }) => `${node.environment ?? ""}@${node.createdAt}`;
 
-/** Each head deployment's description by `deploymentKey`, for one PR URL. */
-export type DescribeDeployments = (url: string) => Promise<Map<string, string | null>>;
+/** Each deployment's description by `deploymentKey`, for one PR URL and the head commit the host read. */
+export type DescribeDeployments = (url: string, headSha: string) => Promise<Map<string, string | null>>;
 
-/** The descriptions of the PR's newest 20 head deployments, in one GraphQL call. */
+/**
+ * The descriptions of the head commit's newest 20 deployments (the host reads the same 20), in one GraphQL call. A PR
+ * outside github.com has none to read: an empty map, so its links keep host labels without a retry per pass.
+ */
 export function ghDeploymentDescriptions(run: (args: string[]) => Promise<string>): DescribeDeployments {
-  return async (url) => {
-    const match = url.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)/);
-    if (!match) throw new Error(`Not a PR URL: ${url}`);
-    const [, owner, name, number] = match;
+  return async (url, headSha) => {
+    const match = url.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/\d+/);
+    if (!match) return new Map();
+    const [, owner, name] = match;
     const query =
-      "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){commits(last:1){nodes{commit{deployments(last:20){nodes{environment description createdAt}}}}}}}}";
-    const out = await run(["api", "graphql", "-f", `query=${query}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `number=${number}`]);
+      "query($owner:String!,$name:String!,$sha:GitObjectID!){repository(owner:$owner,name:$name){object(oid:$sha){... on Commit{deployments(last:20){nodes{environment description createdAt}}}}}}";
+    const out = await run(["api", "graphql", "-f", `query=${query}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-f", `sha=${headSha}`]);
     const nodes: { environment?: string | null; description?: string | null; createdAt: string }[] =
-      JSON.parse(out).data?.repository?.pullRequest?.commits?.nodes?.[0]?.commit?.deployments?.nodes ?? [];
+      JSON.parse(out).data?.repository?.object?.deployments?.nodes ?? [];
     return new Map(nodes.map((node) => [deploymentKey(node), node.description ?? null] as const));
   };
 }

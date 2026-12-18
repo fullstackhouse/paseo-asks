@@ -247,9 +247,28 @@ describe("phase 2", () => {
       const unused = vi.fn();
       expect(((await new PrFeed(() => sending.api, undefined, unused).fetch([URL_A], new Map())).get(URL_A) as PrState).deployments?.[0]?.label).toBe("Docs · API");
       expect(unused).not.toHaveBeenCalled();
-      const failing = new PrFeed(() => host.api, undefined, async () => Promise.reject(new Error("gh down")));
+    });
+
+    it("retries a failed description read only after a while, keeping the last labels meanwhile", async () => {
+      const preview = { environment: "preview", state: "SUCCESS", createdAt: "2026-12-18T10:00:00Z", url: "https://pr-1.example.dev" };
+      const docs = { environment: "docs/api/pr-1", state: "SUCCESS", createdAt: "2026-12-18T10:01:00Z", url: "https://pr-1.example.dev/docs/api" };
+      const host = fakeHost({ [URL_A]: open(URL_A, { deployments: [docs, preview] }) });
+      let now = 0;
+      const describe = vi.fn(async (): Promise<Map<string, string | null>> => {
+        throw new Error("gh down");
+      });
+      const feed = new PrFeed(() => host.api, undefined, describe, () => now);
       const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-      expect(((await failing.fetch([URL_A], new Map())).get(URL_A) as PrState).deployments?.map((entry) => entry.label)).toEqual(["pr-1.example.dev", "pr-1.example.dev"]);
+      // First sight with no descriptions: host labels.
+      const first = (await feed.fetch([URL_A], new Map())).get(URL_A) as PrState;
+      expect(first.deployments?.map((entry) => entry.label)).toEqual(["pr-1.example.dev", "pr-1.example.dev"]);
+      const described = { ...first, deployments: [{ label: "Docs · API", state: "ready" as const, url: docs.url, link: docs.url, described: true }] };
+      // Later passes keep the snapshot's labels and don't call gh again until the retry period passes.
+      expect(((await feed.fetch([URL_A], new Map([[URL_A, described]]))).get(URL_A) as PrState).deployments).toEqual(described.deployments);
+      expect(describe).toHaveBeenCalledTimes(1);
+      now = 11 * 60_000;
+      await feed.fetch([URL_A], new Map([[URL_A, described]]));
+      expect(describe).toHaveBeenCalledTimes(2);
       spy.mockRestore();
     });
 
