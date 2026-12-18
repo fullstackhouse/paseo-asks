@@ -28,6 +28,15 @@ export function deploymentsOf(deployments: readonly HostDeployment[], descriptio
   );
 }
 
+/** Each undescribed link that had a description on the last snapshot, under the same URL, takes that label back. */
+function keepLabels(deployments: Deployment[], before: readonly Deployment[] | undefined): Deployment[] {
+  const labels = new Map((before ?? []).filter((entry) => entry.described && entry.url).map((entry) => [entry.url!, entry.label] as const));
+  return deployments.map((entry) => {
+    const label = !entry.described && entry.url ? labels.get(entry.url) : undefined;
+    return label ? { ...entry, label, described: true } : entry;
+  });
+}
+
 /**
  * PR state for PR asks from the host's PR service (`paseo.changeRequests.subscribe`, fullstackhouse/paseo#285): one
  * subscription per watched PR, with its deployments. The host reads each PR once for every subscriber in the daemon, at
@@ -66,11 +75,11 @@ export class PrFeed {
       if (!read.ok) return void results.set(url, new PrReadFailed(read.error));
       const state: PrState = { ...prStateOf(read), headSha: read.headSha };
       const before = previous.get(url);
-      const described = descriptions[index];
-      // A described read stands; without descriptions known (the read failed), the last ones stand as for a read without
-      // deployments, so labels don't flip to hosts and back. A PR seen for the first time gets host labels.
-      if (read.deployments && (described !== null || before?.headSha !== read.headSha || !before.deployments)) {
-        return void results.set(url, { ...state, deployments: deploymentsOf(read.deployments, described ?? this.descriptions.get(url)), deploymentsAt: state.fetchedAt });
+      if (read.deployments) {
+        const described = descriptions[index];
+        const deployments = deploymentsOf(read.deployments, described ?? this.descriptions.get(url));
+        // While descriptions can't be read, a link keeps the label it had, so labels don't flip to hosts and back.
+        return void results.set(url, { ...state, deployments: described === null ? keepLabels(deployments, before?.deployments) : deployments, deploymentsAt: state.fetchedAt });
       }
       // No deployments in this read (a host that doesn't send them): the last ones stand while the head commit does.
       const kept = before?.headSha === read.headSha ? before : undefined;

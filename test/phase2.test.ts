@@ -263,8 +263,13 @@ describe("phase 2", () => {
       const first = (await feed.fetch([URL_A], new Map())).get(URL_A) as PrState;
       expect(first.deployments?.map((entry) => entry.label)).toEqual(["pr-1.example.dev", "pr-1.example.dev"]);
       const described = { ...first, deployments: [{ label: "Docs · API", state: "ready" as const, url: docs.url, link: docs.url, described: true }] };
-      // Later passes keep the snapshot's labels and don't call gh again until the retry period passes.
-      expect(((await feed.fetch([URL_A], new Map([[URL_A, described]]))).get(URL_A) as PrState).deployments).toEqual(described.deployments);
+      // Later passes keep each link's last label, with the host's live states, and don't call gh again until the retry
+      // period passes.
+      host.push(open(URL_A, { deployments: [{ ...docs, state: "IN_PROGRESS", createdAt: "2026-12-18T11:00:00Z" }, docs, preview] }));
+      expect(((await feed.fetch([URL_A], new Map([[URL_A, described]]))).get(URL_A) as PrState).deployments).toEqual([
+        { label: "Docs · API", state: "deploying", url: docs.url, link: docs.url, described: true },
+        { label: "pr-1.example.dev", state: "ready", url: preview.url, link: preview.url },
+      ]);
       expect(describe).toHaveBeenCalledTimes(1);
       now = 11 * 60_000;
       await feed.fetch([URL_A], new Map([[URL_A, described]]));
