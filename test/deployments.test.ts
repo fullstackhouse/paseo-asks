@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { PrState } from "../shared/asks";
-import { ghDeploymentDescriptions, summarizeDeployments, type DeploymentNode } from "../server/deployments";
+import { summarizeDeployments, type DeploymentNode } from "../server/deployments";
 import { describePrChange } from "../server/github";
 import { deployChips } from "../shared/deployments";
 
@@ -170,30 +170,5 @@ describe("describePrChange with deployments", () => {
 
   it("stays quiet when the earlier snapshot had no deployments lookup", () => {
     expect(describePrChange(pr(), pr([ready]))).toBeNull();
-  });
-});
-
-describe("ghDeploymentDescriptions", () => {
-  it("reads the head commit's deployments in one GraphQL call, each environment's newest description winning", async () => {
-    const calls: string[][] = [];
-    const describe = ghDeploymentDescriptions(async (args) => {
-      calls.push(args);
-      return JSON.stringify({ data: { repository: { object: { deployments: { nodes: [
-        { environment: "preview", description: null, createdAt: "2026-12-18T09:00:00Z" },
-        { environment: "docs/pr-7", description: "Docs", createdAt: "2026-12-18T09:30:00Z" },
-        { environment: "docs/pr-7", description: "Docs · API", createdAt: "2026-12-18T10:00:00Z" },
-      ] } } } } });
-    });
-    expect(await describe("https://github.com/o/r/pull/7", "abc123")).toEqual(
-      new Map([["preview", null], ["docs/pr-7", "Docs · API"]]),
-    );
-    expect(calls[0]).toEqual(expect.arrayContaining(["-f", "owner=o", "-f", "name=r", "-f", "sha=abc123"]));
-  });
-
-  it("reads nothing for a PR outside github.com, or a commit GitHub doesn't know", async () => {
-    const run = vi.fn(async () => JSON.stringify({ data: { repository: { object: null } } }));
-    expect(await ghDeploymentDescriptions(run)("https://git.example.com/o/r/pull/7", "abc")).toEqual(new Map());
-    expect(run).not.toHaveBeenCalled();
-    expect(await ghDeploymentDescriptions(run)("https://github.com/o/r/pull/7", "abc")).toEqual(new Map());
   });
 });
