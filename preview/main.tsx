@@ -5,6 +5,7 @@ import { AskDeck } from "../client/AskDeck";
 import { AsksSplit } from "../client/AsksSplit";
 import { AskCard, AsksView, WorkspaceAskEntry } from "../client/AsksView";
 import { OpenPrContext } from "../client/inbox";
+import { setOnline } from "./mocks/client";
 
 const theme = {
   colors: {
@@ -57,7 +58,29 @@ function Frame(props: {
   );
 }
 
-createRoot(document.getElementById("root")!).render(
+/** `?hosts`: the cards and the phone list from one host, "work-box", with a button that cuts it off and brings it back. */
+function Hosts() {
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      <View style={{ flexDirection: "row", gap: 8, padding: 8 }}>
+        <button id="offline" onClick={() => setOnline(false)}>Go offline</button>
+        <button id="online" onClick={() => setOnline(true)}>Back online</button>
+      </View>
+      <View style={{ flexDirection: "row", gap: 16 }}>
+        <Frame id="deck" title="Asks · cards" width={390} height={760}>
+          <AskDeck theme={theme} compact openAgent={() => {}} onShowList={() => {}} />
+        </Frame>
+        <Frame id="phone" title="Asks" width={390} height={760}>
+          <AsksView theme={theme} compact openAgent={() => {}} />
+        </Frame>
+      </View>
+    </QueryClientProvider>
+  );
+}
+
+const root = createRoot(document.getElementById("root")!);
+if (new URLSearchParams(location.search).has("hosts")) root.render(<Hosts />);
+else root.render(
   <QueryClientProvider client={new QueryClient()}>
     {/* PR links open the Inbox, as on an FSH host with paseo-inbox installed. */}
     <OpenPrContext.Provider value={(pr) => console.log("open in Inbox", pr)}>

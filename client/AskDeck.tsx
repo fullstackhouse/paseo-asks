@@ -82,8 +82,8 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
   const [held, setHeld] = useState<string | null>(null);
   const [lastMove, setLastMove] = useState<LastMove | null>(null);
   const lastUndo = useLastUndo();
-  // Needs you leaves out asks from hosts that can't be read now: a card you can't answer, or one read aloud out of date.
-  const queue = askQueue(asks.asks, asks.snoozed, asks.stale, asks.groupOf).needs_you;
+  // Asks from hosts that can't be read now stay in the deck: an answer to one waits for its host.
+  const queue = askQueue(asks.asks, asks.snoozed, asks.groupOf).needs_you;
   // The card on top stays there while you read it; asks that arrive meanwhile go under it. A card Undo brings back
   // goes on top again once it is back in the deck.
   const current = useRef<string | null>(null);
@@ -344,44 +344,42 @@ function DeckCard(props: {
               omitActionId={swipe?.id}
             />
           </ScrollView>
-          {!answer.host.stale && (
-            <View style={deckStyles.replyBar}>
-              {status !== null && (
-                <Text style={[deckStyles.status, heard !== null && deckStyles.heard]} numberOfLines={2}>
-                  {status}
-                </Text>
-              )}
-              {/* ReplyField fills a row; straight in this column its flex basis of 0 collapses it on native. */}
-              <View style={styles.replyRow}>
-                <ReplyField
-                note={answer.note}
-                setNote={answer.setNote}
-                images={answer.images}
-                onAddImages={answer.attach}
-                onRemoveImage={answer.removeImage}
-                busy={busy}
-                onSend={answer.reply}
-                styles={styles}
-                theme={theme}
-                placeholder="Reply to the agent"
-                inputStyle={deckStyles.replyInput}
-                trailing={
-                  useDictation && !ask.orphaned ? (
-                    <MicButton
-                      ask={ask}
-                      theme={theme}
-                      deckStyles={deckStyles}
-                      onHeard={setHeard}
-                      onSent={props.onSpokenReply}
-                      locked={answer.locked}
-                      answer={answer}
-                    />
-                  ) : undefined
-                }
-                />
-              </View>
+          <View style={deckStyles.replyBar}>
+            {status !== null && (
+              <Text style={[deckStyles.status, heard !== null && deckStyles.heard]} numberOfLines={2}>
+                {status}
+              </Text>
+            )}
+            {/* ReplyField fills a row; straight in this column its flex basis of 0 collapses it on native. */}
+            <View style={styles.replyRow}>
+              <ReplyField
+              note={answer.note}
+              setNote={answer.setNote}
+              images={answer.images}
+              onAddImages={answer.attach}
+              onRemoveImage={answer.removeImage}
+              busy={busy}
+              onSend={answer.reply}
+              styles={styles}
+              theme={theme}
+              placeholder="Reply to the agent"
+              inputStyle={deckStyles.replyInput}
+              trailing={
+                useDictation && !ask.orphaned ? (
+                  <MicButton
+                    ask={ask}
+                    theme={theme}
+                    deckStyles={deckStyles}
+                    onHeard={setHeard}
+                    onSent={props.onSpokenReply}
+                    locked={answer.locked || answer.host.stale}
+                    answer={answer}
+                  />
+                ) : undefined
+              }
+              />
             </View>
-          )}
+          </View>
           {/* What letting go does, shown while the card is dragged. */}
           <Animated.View {...stampProps} style={[deckStyles.stamp, deckStyles.stampLeft, { opacity: laterOpacity }]}>
             <Text style={deckStyles.stampText}>Later</Text>

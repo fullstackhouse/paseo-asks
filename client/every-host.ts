@@ -5,7 +5,7 @@ import { AppState, Platform } from "react-native";
 import { actOnAsk, discussAsk, locateAsk, putOffAsk, type Ask } from "../shared/asks";
 import type { OpenAgent } from "./navigation";
 import { isCurrent, isLocking, sendFailure, type HostAsks, type SendFailure, type SendVerb, type UnknownOutcome } from "./all-hosts";
-import { HostAsksStore, type FocusSource, type HostClients, type HostRpc, type HostsSnapshot } from "./host-store";
+import { HostAsksStore, type FocusSource, type HostClients, type HostRpc, type HostsSnapshot, type QueuedAnswer } from "./host-store";
 import { askKey, hostOf, sendFor } from "./hosted";
 import { sendChange } from "./send-change";
 import { getPaseoClient, getPluginRpc, useHosts } from "./hosts-api";
@@ -60,7 +60,7 @@ export function disposeHostStore(): void {
   store = undefined;
 }
 
-const EMPTY: HostsSnapshot = { hosts: [], unknown: new Map(), awaiting: new Set() };
+const EMPTY: HostsSnapshot = { hosts: [], unknown: new Map(), awaiting: new Set(), queued: new Map(), sending: new Set() };
 const noSubscribe = () => () => undefined;
 
 /** Every configured host's asks, kept live while the caller is mounted. */
@@ -102,13 +102,20 @@ export function askName(ask: Pick<Ask, "id">): string {
 
 /** What an ask's card shows about its host: whether it can be answered now, and any unknown outcome on it. */
 export interface AskHostState {
-  /** Its host can't be read now: the ask is out of date and offers no actions. */
+  /**
+   * Its host can't be read now: the ask is as last read, and its buttons, reply, Mark done and Drop wait here for the
+   * host (`queued`). Discuss, voice and the agent's chat need the host.
+   */
   stale: boolean;
   label?: string;
+  /** When the ask's host was last read (epoch ms). */
+  readAt?: number;
   unknown?: UnknownOutcome;
   /** Answered from here; waiting for a read of its host that started afterwards before it can be answered again. */
   confirming: boolean;
-  /** Buttons and reply are off: out of date, an answer's outcome is still unknown, or one is being confirmed. */
+  /** An answer given while the host couldn't be read, waiting for it. */
+  queued?: QueuedAnswer;
+  /** Buttons and reply are off: an answer waits, is being confirmed, or its outcome is still unknown. */
   locked: boolean;
 }
 
@@ -119,8 +126,11 @@ export function useAskHostState(ask: Ask): AskHostState {
   const entry = hostEntry(snapshot, host.serverId);
   const stale = !entry || !isCurrent(entry);
   const unknown = snapshot.unknown.get(askKey(ask));
-  const confirming = snapshot.awaiting.has(askKey(ask));
-  return { stale, label: entry?.label ?? host.serverId, unknown, confirming, locked: stale || confirming || isLocking(unknown) };
+  // An answer on its way (one that waited, sent on reconnect) is being confirmed too.
+  const confirming = snapshot.awaiting.has(askKey(ask)) || snapshot.sending.has(askKey(ask));
+  const queued = snapshot.queued.get(askKey(ask));
+  const locked = confirming || queued !== undefined || isLocking(unknown);
+  return { stale, label: entry?.label ?? host.serverId, readAt: entry?.readAt, unknown, confirming, queued, locked };
 }
 
 /** Set by the every-host screen: an ask on it without a host is refused rather than sent to the selected host. */

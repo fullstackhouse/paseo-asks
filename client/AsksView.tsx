@@ -13,7 +13,7 @@ import {
   type Ref,
 } from "react";
 import { Image, Platform, Pressable, Text, View } from "react-native";
-import { emptyText, settlementText } from "./all-hosts";
+import { clock, emptyText, settlementText } from "./all-hosts";
 import { useAsks } from "./asks-query";
 import { asksChanged } from "./changes";
 import { useDraft } from "./drafts";
@@ -50,7 +50,7 @@ import { hostOf, snoozeKey } from "./hosted";
 import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
 import { afterAnswer, useScreenAsks } from "./screen-asks";
 import { elsewhereText, NOTHING_WAITING, nothingWaitingText, type ScreenCategory } from "./categories";
-import { useUndoToast } from "./undo";
+import { useQueuedToast, useUndoToast } from "./undo";
 import { CategoryPicker } from "./CategoryPicker";
 import { imageUri, PasteTextInput, useOptionalImagePicker } from "./images";
 import { addImages, skippedText, type AskImage } from "../shared/images";
@@ -122,10 +122,8 @@ export function filterEmpty(filter: QueueFilter, unknown: readonly string[], cat
   return emptyText(elsewhere ? `${usual} ${elsewhere}` : usual, item.emptyFromAnswered, unknown);
 }
 
-/** Other's description, with the hosts that can't be read now when there are any. */
-export function filterDescription(filter: QueueFilter, unknown: readonly string[]): string {
-  const item = FILTERS.find((candidate) => candidate.id === filter)!;
-  return filter === "other" && unknown.length > 0 ? `${item.description} Also out-of-date asks from hosts that can't be read now.` : item.description;
+function filterDescription(filter: QueueFilter): string {
+  return FILTERS.find((candidate) => candidate.id === filter)!.description;
 }
 
 function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
@@ -134,8 +132,8 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
   const snoozed = asks.snoozed;
   const [filter, setFilter] = useState<QueueFilter>("needs_you");
   const queue = useMemo(
-    () => askQueue(asks.asks, snoozed, asks.stale, asks.groupOf),
-    [asks.asks, snoozed, asks.stale, asks.groupOf],
+    () => askQueue(asks.asks, snoozed, asks.groupOf),
+    [asks.asks, snoozed, asks.groupOf],
   );
   const open = useOpenAsk(queue[filter], asks.groupOf);
 
@@ -167,7 +165,7 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
           )}
         </QueueFilters>
         <HostNotices notices={asks.notices} theme={theme} />
-        <Text style={styles.queueDescription}>{filterDescription(filter, asks.unknown)}</Text>
+        <Text style={styles.queueDescription}>{filterDescription(filter)}</Text>
         {queue[filter].length === 0 ? (
           <View style={styles.queueEmpty}>
             <Icon
@@ -920,24 +918,30 @@ export function useAnswer(ask: Ask, onAnswered?: () => void) {
   // Held in memory only, unlike the text: a draft store of images would outgrow what it is for.
   const [images, setImages] = useState<AskImage[]>([]);
   const undoToast = useUndoToast();
+  const queuedToast = useQueuedToast();
   const host = useAskHostState(ask);
   const mutation = useMutation({
-    mutationFn: (input: { verb: "action" | "done" | "drop" | "reply"; actionId?: string }) =>
-      calls.act(ask, { note, ...(images.length ? { images } : {}), ...input }),
+    mutationFn: async (input: { verb: "action" | "done" | "drop" | "reply"; actionId?: string }) => {
+      const answer = { note, ...(images.length ? { images } : {}), ...input };
+      // Decided against the store at the tap: a host that can't be read now gets the answer when it is back.
+      if (hostOf(ask) && hostStore().isStale(ask)) return { queued: hostStore().queue(ask, answer) };
+      return { sent: await calls.act(ask, answer) };
+    },
     // An answer is sent once: a retry could act twice.
     retry: false,
-    onSuccess: ({ notified, ask: after }, { verb, actionId }) => {
-      undoToast(ask, verb, { actionId, note, notified, after });
+    onSuccess: (result, { verb, actionId }) => {
+      if (result.sent) undoToast(ask, verb, { actionId, note, notified: result.sent.notified, after: result.sent.ask });
+      else queuedToast(ask, result.queued);
       setNote("");
       setImages([]);
       onAnswered?.();
-      afterAnswer(ask, queryClient);
+      if (result.sent) afterAnswer(ask, queryClient);
     },
     // The text stays in the box either way. On an unknown outcome `useAskCalls` locked the ask until a read settles
     // it or the human confirms they checked.
     onError: (error) => showFailure(toast, failureOf(ask, error)),
   });
-  /** Out of date, or an earlier answer's outcome is still unknown: nothing may be sent. */
+  /** An answer waits for the host, is being confirmed, or its outcome is still unknown: nothing more may be sent. */
   const locked = host.locked;
   const attach = (incoming: AskImage[]) => {
     if (!incoming.length) return;
@@ -1073,20 +1077,28 @@ export function AskDetailBody({
           },
         ]),
   ];
-  // An ask from a host that can't be read now is out of date: it is shown, but nothing can be done with it there.
-  const menu = !host.stale && menuItems.length > 0 && <MoreMenu items={menuItems} disabled={busy} styles={styles} />;
-  const actions = ask.status === "open" && !host.stale ? ask.actions.filter((action) => action.id !== omitActionId) : [];
+  // An ask from a host that can't be read now keeps the moves that can wait for the host: its buttons, reply, Mark
+  // done and Drop. Discuss, forking and its chat need the host there and then.
+  const menuShown = host.stale ? menuItems.filter((item) => item.id === "done" || item.id === "sep" || item.id === "drop") : menuItems;
+  const menu = menuShown.length > 0 && <MoreMenu items={menuShown} disabled={busy} styles={styles} />;
+  const actions = ask.status === "open" ? ask.actions.filter((action) => action.id !== omitActionId) : [];
 
   return (
     <View style={styles.detail}>
-      {host.stale && (
+      {host.stale && !host.queued && (
         <Text style={styles.orphaned}>
-          Out of date: {host.label} can't be read now. Answer it once {host.label} is back.
+          {host.readAt ? `As read at ${clock(host.readAt)}. ` : ""}An answer waits here until {host.label} is back.
         </Text>
       )}
-      {host.stale && note.trim() ? (
-        <Text style={styles.muted}>Your text, kept until {host.label} is back: “{note.trim()}”</Text>
-      ) : null}
+      {host.queued && (
+        <View style={styles.unknownRow}>
+          <Text accessibilityLiveRegion="polite" style={[styles.muted, styles.unknownText]}>
+            Waiting for {host.label}: you {host.queued.what ?? "answered"}. It is sent once {host.label} is back, if the
+            ask hasn't changed.
+          </Text>
+          <Button styles={styles} label="Take back" onPress={() => hostStore().cancelQueued(askKey(ask))} />
+        </View>
+      )}
       {host.confirming && !host.unknown && (
         <Text accessibilityLiveRegion="polite" style={styles.muted}>
           Sent to {host.label}. It can be answered again once {host.label} confirms it.
@@ -1160,7 +1172,7 @@ export function AskDetailBody({
           {menu}
         </View>
       )}
-      {!host.stale && !replyOutside && (
+      {!replyOutside && (
         <View style={styles.replyRow}>
           <ReplyField
             note={note}
@@ -1177,7 +1189,7 @@ export function AskDetailBody({
           {actions.length === 0 && menu}
         </View>
       )}
-      {!host.stale && replyOutside && actions.length === 0 && menu ? <View style={styles.menuRow}>{menu}</View> : null}
+      {replyOutside && actions.length === 0 && menu ? <View style={styles.menuRow}>{menu}</View> : null}
     </View>
   );
 }

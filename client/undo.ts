@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { UNDO_WINDOW_MS, type ActVerb, type Ask } from "../shared/asks";
 import { asksChanged } from "./changes";
 import { writeDraft } from "./drafts";
-import { askName, failureOf, refreshHostOf, useAskCalls } from "./every-host";
+import { askName, failureOf, hostLabel, hostStore, refreshHostOf, useAskCalls } from "./every-host";
+import type { QueuedAnswer } from "./host-store";
 import { askKey, hostOf, withHost } from "./hosted";
 
 /** A toast button; FSH hosts from fullstackhouse/paseo#311 draw it, older ones show the message alone. Typed locally until the npm SDK has it. */
@@ -140,5 +141,45 @@ export function useUndoToast(): (ask: Ask, verb: DoneVerb, done: Done) => void {
       setLastUndo(entry);
     },
     [calls, queryClient, toast],
+  );
+}
+
+/**
+ * After an answer to an ask whose host can't be read now: a toast saying it waits for the host, with Undo, which takes
+ * it back before it goes out (the card's Take back does the same for as long as it waits).
+ */
+export function useQueuedToast(): (ask: Ask, queued: QueuedAnswer) => void {
+  const toast = useToast() as ToastWithAction;
+  return useCallback(
+    (ask, queued) => {
+      const key = askKey(ask);
+      const label = hostLabel(queued.serverId);
+      const name = askName(ask);
+      const takeBack = () => {
+        if (hostStore().cancelQueued(key)) toast.show(`Taken back: nothing was sent about ${name}.`);
+        else toast.show(`Too late to take back: ${name} already went to ${label}. Undo it from the ask.`, { variant: "warning" });
+      };
+      const entry: LastUndo = {
+        key,
+        until: Date.now() + UNDO_WINDOW_MS,
+        run: () => {
+          if (typeof close === "function") close();
+          takeBack();
+        },
+      };
+      const what = queued.what ? `${queued.what[0]!.toUpperCase()}${queued.what.slice(1)}` : "Answered";
+      const close = toast.show(`${what} on ${name}. It waits for ${label} and is sent once it's back, if the ask hasn't changed.`, {
+        durationMs: UNDO_WINDOW_MS,
+        action: {
+          label: "Undo",
+          onPress: () => {
+            if (lastUndo === entry) setLastUndo(null);
+            takeBack();
+          },
+        },
+      });
+      setLastUndo(entry);
+    },
+    [toast],
   );
 }

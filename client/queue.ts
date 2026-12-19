@@ -41,18 +41,17 @@ function byWorkspace<A extends Ask>(rows: A[], groupOf: GroupOf): A[] {
 
 /**
  * Keep the main queue's attention count consistent with the sidebar. `snoozed` holds `snoozeKey`s (workspace ids on
- * one host). Out-of-date asks (`stale`, from a host that can't be read now) go to Other, as the count leaves them out.
+ * one host). Asks from a host that can't be read now stay where they were: answers to them wait for the host.
  */
 export function askQueue<A extends Ask>(
   asks: readonly A[],
   snoozed: ReadonlySet<string>,
-  stale: (ask: A) => boolean = () => false,
   groupOf: GroupOf = snoozeKey,
 ): Record<QueueFilter, A[]> {
   const queue: Record<QueueFilter, A[]> = { needs_you: [], in_progress: [], other: [] };
   for (const ask of asks) {
     if (ask.status !== "open" && ask.status !== "in_progress") continue;
-    const filter = snoozed.has(snoozeKey(ask)) || stale(ask) ? "other" : awaitsYou(ask) ? "needs_you" : "in_progress";
+    const filter = snoozed.has(snoozeKey(ask)) ? "other" : awaitsYou(ask) ? "needs_you" : "in_progress";
     queue[filter].push(ask);
   }
   for (const rows of Object.values(queue)) byWorkspace(rows, groupOf);

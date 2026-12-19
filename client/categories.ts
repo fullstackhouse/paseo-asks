@@ -182,7 +182,7 @@ export function narrowToCategory(asks: ScreenAsks, category: CategoryFilterState
     if (category.matches(ask)) kept.push(ask);
     else if (!asks.awaiting?.has(askKey(ask))) elsewhere.push(ask);
   }
-  const needsYouElsewhere = askQueue(elsewhere, asks.snoozed, asks.stale).needs_you.length;
+  const needsYouElsewhere = askQueue(elsewhere, asks.snoozed).needs_you.length;
   return { ...asks, asks: kept, category: { name: categoryLabel(category.filter, category.categories), needsYouElsewhere } };
 }
 
