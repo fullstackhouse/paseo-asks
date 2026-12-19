@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrState } from "../shared/asks";
 import { prPreviewOf, prUrlOf } from "../shared/asks";
+import { deployChips } from "../shared/deployments";
 import { seedPrompt } from "../server/discuss";
 import { Gh, RateLimited } from "../server/gh";
 import { describePrChange, PrReadFailed, PrReadsPaused, PrReadsUnavailable, prStateOf, type FetchPrs } from "../server/github";
@@ -229,68 +230,23 @@ describe("phase 2", () => {
       expect(result.headSha).toBe("sha1");
     });
 
-    it("reads deployment descriptions from GitHub once per new environment, when the host doesn't send them", async () => {
+    it("labels links by the description the host sends, one per environment, and folds them into a group chip", async () => {
       const preview = { environment: "preview", state: "SUCCESS", createdAt: "2026-12-18T10:00:00Z", url: "https://pr-1.example.dev" };
-      const docs = { environment: "docs/api/pr-1", state: "SUCCESS", createdAt: "2026-12-18T10:01:00Z", url: "https://pr-1.example.dev/docs/api" };
-      const guide = { environment: "docs/guide/pr-1", state: "SUCCESS", createdAt: "2026-12-18T10:02:00Z", url: "https://pr-1.example.dev/docs/guide" };
-      const host = fakeHost({ [URL_A]: open(URL_A, { deployments: [docs, preview] }) });
-      const describe = vi.fn(async (): Promise<Map<string, string | null>> => new Map());
-      describe.mockResolvedValueOnce(new Map([[docs.environment, "Docs · API"]]));
-      describe.mockResolvedValueOnce(new Map([[docs.environment, "Docs · API"], [guide.environment, "Docs · Guide"]]));
-      const feed = new PrFeed(() => host.api, undefined, describe);
-      const labels = async () => ((await feed.fetch([URL_A], new Map())).get(URL_A) as PrState).deployments?.map((entry) => entry.label);
-      expect(await labels()).toEqual(["pr-1.example.dev", "Docs · API"]);
-      expect(await labels()).toEqual(["pr-1.example.dev", "Docs · API"]);
-      expect(describe).toHaveBeenCalledTimes(1);
-      // A redeploy of a known environment needs no read; a new environment does.
-      host.push(open(URL_A, { deployments: [{ ...docs, createdAt: "2026-12-18T11:00:00Z" }, docs, preview] }));
-      expect(await labels()).toEqual(["pr-1.example.dev", "Docs · API"]);
-      expect(describe).toHaveBeenCalledTimes(1);
-      host.push(open(URL_A, { deployments: [guide, docs, preview] }));
-      expect(await labels()).toEqual(["pr-1.example.dev", "Docs · API", "Docs · Guide"]);
-      expect(describe).toHaveBeenCalledTimes(2);
-      // A new head commit reads again: its workflow may describe what the last one didn't.
-      describe.mockResolvedValueOnce(new Map([[docs.environment, "Docs · API v2"], [guide.environment, "Docs · Guide"]]));
-      host.push(open(URL_A, { headSha: "sha2", deployments: [guide, docs, preview] }));
-      expect(await labels()).toEqual(["pr-1.example.dev", "Docs · API v2", "Docs · Guide"]);
-      expect(describe).toHaveBeenCalledTimes(3);
-      // A host that sends descriptions needs no read.
-      const sending = fakeHost({ [URL_A]: open(URL_A, { deployments: [{ ...docs, description: "Docs · API" }] }) });
-      const unused = vi.fn();
-      expect(((await new PrFeed(() => sending.api, undefined, unused).fetch([URL_A], new Map())).get(URL_A) as PrState).deployments?.[0]?.label).toBe("Docs · API");
-      expect(unused).not.toHaveBeenCalled();
-    });
-
-    it("retries a failed description read only after a while; known environments keep their labels and live states", async () => {
-      const preview = { environment: "preview", state: "SUCCESS", createdAt: "2026-12-18T10:00:00Z", url: "https://pr-1.example.dev" };
-      const docs = { environment: "docs/api/pr-1", state: "SUCCESS", createdAt: "2026-12-18T10:01:00Z", url: "https://pr-1.example.dev/docs/api" };
-      const guide = { environment: "docs/guide/pr-1", state: "SUCCESS", createdAt: "2026-12-18T10:02:00Z", url: "https://pr-1.example.dev/docs/guide" };
-      const host = fakeHost({ [URL_A]: open(URL_A, { deployments: [docs, preview] }) });
-      let now = 0;
-      let failing = false;
-      const describe = vi.fn(async () => {
-        if (failing) throw new Error("gh down");
-        return new Map([[docs.environment, "Docs · API"]]);
-      });
-      const feed = new PrFeed(() => host.api, undefined, describe, () => now);
-      const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-      const deployments = async () => ((await feed.fetch([URL_A], new Map())).get(URL_A) as PrState).deployments;
-      await deployments();
-      failing = true;
-      // A redeploy of docs and a new environment while GitHub fails: docs stays one described link, now deploying; the
-      // new one is labelled by host until a read works.
-      host.push(open(URL_A, { deployments: [guide, { ...docs, state: "IN_PROGRESS", createdAt: "2026-12-18T11:00:00Z", logUrl: "https://ci/log" }, docs, preview] }));
-      expect(await deployments()).toEqual([
-        { label: "pr-1.example.dev", state: "ready", url: guide.url, link: guide.url },
+      const docs = { environment: "docs/api/pr-1", description: "Docs · API", state: "SUCCESS", createdAt: "2026-12-18T10:01:00Z", url: "https://pr-1.example.dev/docs/api" };
+      const guide = { environment: "docs/guide/pr-1", description: "Docs · Guide", state: "SUCCESS", createdAt: "2026-12-18T10:02:00Z", url: "https://pr-1.example.dev/docs/guide" };
+      // A redeploy of docs stays one link, now deploying.
+      const redeploy = { ...docs, state: "IN_PROGRESS", createdAt: "2026-12-18T11:00:00Z", logUrl: "https://ci/log" };
+      const host = fakeHost({ [URL_A]: open(URL_A, { deployments: [redeploy, guide, docs, preview] }) });
+      const deployments = ((await new PrFeed(() => host.api).fetch([URL_A], new Map())).get(URL_A) as PrState).deployments ?? [];
+      expect(deployments).toEqual([
         { label: "pr-1.example.dev", state: "ready", url: preview.url, link: preview.url },
         { label: "Docs · API", state: "deploying", url: docs.url, link: "https://ci/log", described: true },
+        { label: "Docs · Guide", state: "ready", url: guide.url, link: guide.url, described: true },
       ]);
-      await deployments();
-      expect(describe).toHaveBeenCalledTimes(2);
-      now = 11 * 60_000;
-      await deployments();
-      expect(describe).toHaveBeenCalledTimes(3);
-      spy.mockRestore();
+      expect(deployChips(deployments).map((chip) => (chip.kind === "group" ? `${chip.label} (${chip.entries.length})` : chip.entry.label))).toEqual([
+        "pr-1.example.dev",
+        "Docs (2)",
+      ]);
     });
 
     it("keeps the last deployments of an unchanged head commit when a read has none", async () => {

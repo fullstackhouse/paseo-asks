@@ -3,7 +3,7 @@ import type { Deployment } from "../shared/asks";
 /** One deployment of the PR's head commit, in GitHub's GraphQL shape (`pr-feed.ts` maps the host's deployments into it). */
 export interface DeploymentNode {
   environment?: string | null;
-  /** The repo's own name for the link (e.g. "Docs · API"); the host's PR service doesn't send it, so `pr-feed.ts` reads it. */
+  /** The repo's own name for the link (e.g. "Docs · API"). */
   description?: string | null;
   createdAt: string;
   latestStatus?: { state?: string | null; logUrl?: string | null } | null;
@@ -63,29 +63,4 @@ function hostOf(url: string): string {
   } catch {
     return url;
   }
-}
-
-/** Which environment a deployment belongs to: descriptions are kept per environment, as links are. */
-export const environmentKey = (node: { environment?: string | null }) => node.environment ?? "";
-
-/** Each environment's description (its newest deployment's), for one PR URL and the head commit the host read. */
-export type DescribeDeployments = (url: string, headSha: string) => Promise<Map<string, string | null>>;
-
-/**
- * The descriptions of the head commit's newest 20 deployments (the host reads the same 20), in one GraphQL call. A PR
- * outside github.com has none to read: an empty map, so its links keep host labels without a retry per pass.
- */
-export function ghDeploymentDescriptions(run: (args: string[]) => Promise<string>): DescribeDeployments {
-  return async (url, headSha) => {
-    const match = url.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/\d+/);
-    if (!match) return new Map();
-    const [, owner, name] = match;
-    const query =
-      "query($owner:String!,$name:String!,$sha:GitObjectID!){repository(owner:$owner,name:$name){object(oid:$sha){... on Commit{deployments(last:20){nodes{environment description createdAt}}}}}}";
-    const out = await run(["api", "graphql", "-f", `query=${query}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-f", `sha=${headSha}`]);
-    const nodes: { environment?: string | null; description?: string | null; createdAt: string }[] =
-      JSON.parse(out).data?.repository?.object?.deployments?.nodes ?? [];
-    // Oldest first, so an environment's newest deployment wins.
-    return new Map(nodes.map((node) => [environmentKey(node), node.description ?? null] as const));
-  };
 }

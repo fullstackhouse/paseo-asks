@@ -1,26 +1,20 @@
 import type { PaseoApi } from "@getpaseo/client";
 import type { Deployment, PrState } from "../shared/asks";
-import { environmentKey, summarizeDeployments, type DescribeDeployments } from "./deployments";
+import { summarizeDeployments } from "./deployments";
 import { PrReadFailed, PrReadsPaused, PrReadsUnavailable, prStateOf, type FetchPrs } from "./github";
 import type { HostChangeRequestRead, HostDeployment, HostSubscription } from "./host-sdk";
-
-/** How long a PR whose description read failed waits before it is read again. */
-const DESCRIBE_RETRY_MS = 10 * 60_000;
 
 interface Entry {
   subscription: Promise<HostSubscription | null>;
   read: HostChangeRequestRead | null;
 }
 
-/**
- * The host's deployments in the shape `summarizeDeployments` reads (it was written for GitHub's GraphQL nodes).
- * `descriptions` fills in what a host without `description` leaves out, by environment.
- */
-export function deploymentsOf(deployments: readonly HostDeployment[], descriptions?: ReadonlyMap<string, string | null>): Deployment[] {
+/** The host's deployments in the shape `summarizeDeployments` reads (it was written for GitHub's GraphQL nodes). */
+export function deploymentsOf(deployments: readonly HostDeployment[]): Deployment[] {
   return summarizeDeployments(
     deployments.map((deployment) => ({
       environment: deployment.environment,
-      description: "description" in deployment ? deployment.description : descriptions?.get(environmentKey(deployment)),
+      description: deployment.description,
       createdAt: deployment.createdAt,
       latestStatus: { state: deployment.state, logUrl: deployment.logUrl ?? null },
       statuses: { nodes: deployment.url ? [{ environmentUrl: deployment.url }] : [] },
@@ -36,18 +30,11 @@ export function deploymentsOf(deployments: readonly HostDeployment[], descriptio
  */
 export class PrFeed {
   private readonly entries = new Map<string, Entry>();
-  /** Per PR, each environment's description, for hosts whose PR service doesn't send them. */
-  private readonly descriptions = new Map<string, { headSha: string; byEnvironment: Map<string, string | null> }>();
-  /** Per PR, when its last description read failed; it isn't read again for `DESCRIBE_RETRY_MS`. */
-  private readonly describeFailedAt = new Map<string, number>();
   private warned = false;
 
   constructor(
     private readonly paseo: () => PaseoApi | null,
     private readonly onChange: (urls: string[]) => void = () => undefined,
-    /** Reads the PR's deployment descriptions from GitHub (`ghDeploymentDescriptions`). */
-    private readonly describe?: DescribeDeployments,
-    private readonly now: () => number = Date.now,
   ) {}
 
   /** Each URL's PR state, following any not followed yet. `previous` keeps deployments a read without them lacks. */
@@ -58,7 +45,6 @@ export class PrFeed {
     const reads = urls.map((url) => this.entries.get(url)?.read ?? null);
     const paused = reads.find((read) => read && !read.ok && read.reason === "paused");
     if (paused && !paused.ok) throw new PrReadsPaused(paused.retryAt);
-    const descriptions = await Promise.all(urls.map((url, index) => this.describedBy(url, reads[index])));
     const results = new Map<string, PrState | Error>();
     urls.forEach((url, index) => {
       const read = reads[index];
@@ -66,7 +52,7 @@ export class PrFeed {
       if (!read.ok) return void results.set(url, new PrReadFailed(read.error));
       const state: PrState = { ...prStateOf(read), headSha: read.headSha };
       const before = previous.get(url);
-      if (read.deployments) return void results.set(url, { ...state, deployments: deploymentsOf(read.deployments, descriptions[index]), deploymentsAt: state.fetchedAt });
+      if (read.deployments) return void results.set(url, { ...state, deployments: deploymentsOf(read.deployments), deploymentsAt: state.fetchedAt });
       // No deployments in this read (a host that doesn't send them): the last ones stand while the head commit does.
       const kept = before?.headSha === read.headSha ? before : undefined;
       results.set(url, kept?.deployments ? { ...state, deployments: kept.deployments, deploymentsAt: kept.deploymentsAt } : state);
@@ -81,8 +67,6 @@ export class PrFeed {
     for (const [url, entry] of this.entries) {
       if (keep.has(url)) continue;
       this.entries.delete(url);
-      this.descriptions.delete(url);
-      this.describeFailedAt.delete(url);
       done.push(entry.subscription.then((subscription) => subscription?.unsubscribe()).catch(() => undefined));
     }
     await Promise.all(done);
@@ -90,38 +74,6 @@ export class PrFeed {
 
   async close(): Promise<void> {
     await this.retain([]);
-  }
-
-  /**
-   * The PR's descriptions by environment, read again from GitHub only for a new head commit or an environment it hasn't
-   * seen, so a redeploy costs nothing. A failed read keeps the last ones (a new environment is labelled by host until a
-   * retry works; after a restart, every one).
-   * COMPAT(deploymentDescriptions): the host's PR service sends no description (fullstackhouse/paseo `fsh`, 2026-12);
-   * a host that sends them needs no read.
-   */
-  private async describedBy(url: string, read: HostChangeRequestRead | null): Promise<Map<string, string | null> | undefined> {
-    if (!read?.ok) return undefined;
-    const deployments = read.deployments ?? [];
-    if (!this.describe || !deployments.length || deployments.some((deployment) => "description" in deployment)) return undefined;
-    const entry = this.descriptions.get(url);
-    const cached = entry?.byEnvironment;
-    if (cached && entry.headSha === read.headSha && deployments.every((deployment) => cached.has(environmentKey(deployment)))) return cached;
-    // A read that keeps failing (no access, an outage) costs one call per retry period, not one per pass.
-    const failedAt = this.describeFailedAt.get(url);
-    if (failedAt !== undefined && this.now() - failedAt < DESCRIBE_RETRY_MS) return cached;
-    try {
-      const known = await this.describe(url, read.headSha);
-      // GitHub returns the head's newest 20, as the host reads them: an environment it didn't return stays undescribed
-      // on this head rather than asked for on every pass.
-      for (const deployment of deployments) if (!known.has(environmentKey(deployment))) known.set(environmentKey(deployment), null);
-      this.descriptions.set(url, { headSha: read.headSha, byEnvironment: known });
-      this.describeFailedAt.delete(url);
-      return known;
-    } catch (error) {
-      this.describeFailedAt.set(url, this.now());
-      console.error(`[asks] deployment descriptions of ${url}: ${error instanceof Error ? error.message : String(error)}`);
-      return cached;
-    }
   }
 
   private async follow(url: string, subscribe: Subscribe): Promise<void> {

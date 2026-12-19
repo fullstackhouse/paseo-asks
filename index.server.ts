@@ -8,7 +8,6 @@ import { Discussions } from "./server/discuss";
 import { Gh, ghExec } from "./server/gh";
 import { findGh } from "./server/github";
 import { PrFeed } from "./server/pr-feed";
-import { ghDeploymentDescriptions } from "./server/deployments";
 import { LastOutputs } from "./server/last-output";
 import { HumanMessages } from "./server/human-messages";
 import { listen } from "./server/listener";
@@ -188,7 +187,6 @@ export default function contribute(server: PluginServerContext) {
         void watcher.refresh();
       }, PR_PUSH_DEBOUNCE_MS);
     },
-    gh ? ghDeploymentDescriptions((args) => gh.run(args)) : undefined,
   );
   const watches = new AgentWatches(() => paseo);
   const watcher = new PrWatcher(store, service, feed.fetch, actOnReviewChanges, liveWorkspaces, (urls) => feed.retain(urls), {
