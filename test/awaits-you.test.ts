@@ -116,7 +116,7 @@ describe("main ask queue", () => {
       ask("w2-ask", { workspaceId: "w2", createdAt: at(1) }),
       ask("lead-ask", { workspaceId: "lead", createdAt: at(0) }),
     ];
-    const queue = askQueue(asks, snoozed, undefined, (item) => listedUnder(names, item));
+    const queue = askQueue(asks, snoozed, (item) => listedUnder(names, item));
     expect(queue.needs_you.map((item) => item.id)).toEqual(["lead-ask", "child", "w2-ask"]);
     expect(listedUnder({ background: "Background", lead: "Lead" }, asks[0]!)).toBe("background");
   });

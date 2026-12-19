@@ -2,8 +2,14 @@ import { asks, workspaces } from "../fixtures";
 
 type Contract = { name: string };
 
+import { useSyncExternalStore } from "react";
+
 export function useRpc(contract: Contract) {
-  return async (input: any): Promise<any> => {
+  return (input: any) => call(contract, input);
+}
+
+async function call(contract: Contract, input: any): Promise<any> {
+  {
     if (contract.name === "asks.list") {
       if (input.workspaceId)
         return { asks: asks.filter((ask) => ask.workspaceId === input.workspaceId) };
@@ -19,8 +25,48 @@ export function useRpc(contract: Contract) {
     else if (contract.name === "asks.act" && ask.status === "open") ask.status = "in_progress";
     if (contract.name === "asks.locate") return { agentId: ask.ownerAgentId };
     return { ask, notified: true };
-  };
+  }
 }
+
+/**
+ * `?hosts`: the every-host screen with one host, "work-box", that the "Go offline" button cuts off and brings back,
+ * to show asks while their host can't be reached. Without it the preview is the one-host screen.
+ */
+const everyHost = new URLSearchParams(location.search).has("hosts");
+let online = true;
+const hostListeners = new Set<() => void>();
+let hosts = [{ serverId: "work-box", label: "work-box", status: "online" as "online" | "offline" }];
+
+export function setOnline(next: boolean) {
+  online = next;
+  hosts = [{ ...hosts[0]!, status: next ? "online" : "offline" }];
+  for (const listener of hostListeners) listener();
+}
+
+export const useHosts = everyHost
+  ? () =>
+      useSyncExternalStore(
+        (listener) => {
+          hostListeners.add(listener);
+          return () => hostListeners.delete(listener);
+        },
+        () => hosts,
+      )
+  : undefined;
+
+export const getPluginRpc = everyHost
+  ? (serverId: string) => {
+      if (!online) throw Object.assign(new Error(`Paseo host is disconnected: ${serverId}`), { code: "host_disconnected" });
+      return {
+        serverId,
+        rpc: (contract: Contract, input: any) => call(contract, input),
+        // No push: the store polls.
+        subscribe: () => {
+          throw new Error("no subscriptions");
+        },
+      };
+    }
+  : undefined;
 
 export function useAgent<T>(_agentId: string, selector: (agent: { workspaceId: string }) => T): T {
   return selector({ workspaceId: "api" });

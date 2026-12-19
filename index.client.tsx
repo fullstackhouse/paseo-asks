@@ -22,7 +22,7 @@ import { RenderingHost } from "./client/markdown";
 import { AgentAsks, AskCard, AsksView, POLL_MS, useAsks, WorkspaceAskEntry } from "./client/AsksView";
 import { SettingsScreen } from "./client/SettingsScreen";
 import { setPlayAudio } from "./client/voice";
-import { combinedCount, countBadge, settlementText } from "./client/all-hosts";
+import { combinedCount, countBadge, queuedOutcomeText, settlementText } from "./client/all-hosts";
 import { useCategoryFilter } from "./client/categories";
 import { CategoryPicker, PickerInHeader } from "./client/CategoryPicker";
 import { disposeHostStore, EveryHostContext, hostLabel, hostStore, useEveryHost } from "./client/every-host";
@@ -143,9 +143,13 @@ function GlobalScreen(props: PluginScreenProps) {
   );
 }
 
-/** Says how a read settled an answer whose outcome was unknown, while the Asks screen is open. */
+/**
+ * While the Asks screen is open: says how a read settled an answer whose outcome was unknown, and how an answer that
+ * waited for its host ended.
+ */
 function SettledToasts() {
   const toast = useToast();
+  useQueuedToasts();
   useEffect(
     () =>
       hostStore().onSettled(({ askId, serverId, settlement, verb }) => {
@@ -160,6 +164,31 @@ function SettledToasts() {
     [toast],
   );
   return null;
+}
+
+/** Mounted toasters for `useQueuedToasts`; only the newest shows an event, so the sidebar and screen don't both. */
+const queuedToasters: object[] = [];
+
+/**
+ * Says how an answer that waited for its host ended. The sidebar count reads hosts too, so the answer can go out while
+ * the Asks screen is closed: both mount this, and one of them speaks.
+ */
+function useQueuedToasts() {
+  const toast = useToast();
+  useEffect(() => {
+    const me = {};
+    queuedToasters.push(me);
+    const stop = hostStore().onQueued((event) => {
+      if (queuedToasters[queuedToasters.length - 1] !== me) return;
+      const text = queuedOutcomeText(event, hostLabel(event.serverId));
+      if (event.outcome === "sent" && event.notified !== false) toast.show(text);
+      else toast.show(text, { variant: "warning" });
+    });
+    return () => {
+      stop();
+      queuedToasters.splice(queuedToasters.indexOf(me), 1);
+    };
+  }, [toast]);
 }
 
 /** The FSH host's needs-input orange; older hosts only have the status warning. */
@@ -178,6 +207,7 @@ function SidebarItem(props: PluginSidebarItemProps) {
  */
 function EveryHostSidebarItem({ theme, currentScreen, openScreen }: PluginSidebarItemProps) {
   const snapshot = useEveryHost();
+  useQueuedToasts();
   const { matches } = useCategoryFilter();
   const badge = countBadge(combinedCount(snapshot.hosts, matches));
   const color = attentionColor(theme);
