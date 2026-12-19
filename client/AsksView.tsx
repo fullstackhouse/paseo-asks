@@ -17,7 +17,7 @@ import { emptyText, settlementText } from "./all-hosts";
 import { useAsks } from "./asks-query";
 import { asksChanged } from "./changes";
 import { useDraft } from "./drafts";
-import { MoreMenu, type MenuEntry } from "./menu";
+import { HostMenu, MoreMenu, type MenuEntry } from "./menu";
 import type { OpenAgent } from "./navigation";
 import {
   awaitsYou,
@@ -34,6 +34,7 @@ import {
   type WaitTone,
   canRemind,
 } from "../shared/asks";
+import { deployChips, memberLabel } from "../shared/deployments";
 import { displaySettings } from "../shared/settings";
 import type { AskCard as AskCardData } from "../shared/timeline";
 import { Markdown } from "@getpaseo/plugin/client/ui";
@@ -1380,31 +1381,73 @@ const DEPLOYMENT: Record<Deployment["state"], { mark: string; verb: string; tone
   failed: { mark: "✕", verb: "failed ", tone: "bad" },
 };
 
-/** Preview deployments of the PR's head commit: ready ones open the preview, the rest their logs. */
+/** A group's mark: failed if any link failed, else deploying if any deploys, else ready. */
+const groupState = (entries: readonly Deployment[]): Deployment["state"] =>
+  entries.some((entry) => entry.state === "failed") ? "failed" : entries.some((entry) => entry.state === "deploying") ? "deploying" : "ready";
+
+/**
+ * The PR's links (SPEC-060): `● pr-7.example.dev ↗` per preview URL, `● Docs ↗` for a described link, and links sharing
+ * the part of their label before " · " folded into one chip, `● Atlas (5) ▾`, whose menu lists the rest of each label.
+ * Ready ones open the page, the rest their logs.
+ */
 function Deployments({ deployments, styles }: { deployments: Deployment[]; styles: Styles }) {
   return (
     <View style={styles.chips}>
-      {deployments.map((deployment) => {
-        const { mark, verb, tone } = DEPLOYMENT[deployment.state];
-        // The URL-less entry's label already says "Deploying".
-        const text = `${mark} ${deployment.url ? verb : ""}${deployment.label}`;
-        const link = deployment.link;
-        return (
-          <Pressable
-            key={`${deployment.url ?? ""}:${deployment.label}`}
-            accessibilityRole="link"
-            accessibilityLabel={text.slice(2)}
-            disabled={!link}
-            onPress={() => link && openLink(link)}
-            style={styles.chip}
-          >
-            <Text style={[styles.chipText, styles[tone]]} numberOfLines={1}>
-              {text}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {deployChips(deployments).map((chip) =>
+        chip.kind === "link" ? (
+          <DeploymentChip key={`${chip.entry.url ?? ""}:${chip.entry.label}`} deployment={chip.entry} styles={styles} />
+        ) : (
+          <DeploymentGroup key={`group:${chip.label}`} label={chip.label} entries={chip.entries} styles={styles} />
+        ),
+      )}
     </View>
+  );
+}
+
+function DeploymentChip({ deployment, label = deployment.label, styles }: { deployment: Deployment; label?: string; styles: Styles }) {
+  const { mark, verb, tone } = DEPLOYMENT[deployment.state];
+  // The URL-less entry's label already says "Deploying".
+  const text = `${deployment.url || deployment.described ? verb : ""}${label}`;
+  const link = deployment.link;
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={text} disabled={!link} onPress={() => link && openLink(link)} style={styles.chip}>
+      <Text style={[styles.chipText, styles[tone]]} numberOfLines={1}>
+        {`${mark} ${text}${link ? " ↗" : ""}`}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Links of one kind as one chip: the host's menu, or on hosts without one a chip that expands them in place. */
+function DeploymentGroup({ label, entries, styles }: { label: string; entries: Deployment[]; styles: Styles }) {
+  const [open, setOpen] = useState(false);
+  const { mark, tone } = DEPLOYMENT[groupState(entries)];
+  const title = `${label} (${entries.length})`;
+  const accessibilityLabel = `${label}: ${entries.length} links`;
+  if (HostMenu) {
+    const items: MenuEntry[] = entries.map((entry) => ({
+      id: entry.label,
+      label: entry.state === "ready" ? memberLabel(entry) : `${DEPLOYMENT[entry.state].verb}${memberLabel(entry)}`,
+      icon: "ExternalLink",
+      disabled: !entry.link,
+      onSelect: () => entry.link && openLink(entry.link),
+    }));
+    return (
+      <View style={[styles.chip, styles.groupChip]}>
+        <Text style={[styles.chipText, styles[tone]]}>{mark}</Text>
+        <HostMenu items={items} compactMode="sheet" trigger={{ icon: "ChevronDown", label: title, accessibilityLabel }} />
+      </View>
+    );
+  }
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={styles.chip}>
+        <Text style={[styles.chipText, styles[tone]]} numberOfLines={1}>
+          {`${mark} ${title} ${open ? "▴" : "▾"}`}
+        </Text>
+      </Pressable>
+      {open ? entries.map((entry) => <DeploymentChip key={entry.label} deployment={entry} label={memberLabel(entry)} styles={styles} />) : null}
+    </>
   );
 }
 
@@ -1658,6 +1701,7 @@ export function makeStyles(theme: PluginTheme, compact: boolean) {
     },
     chipText: { fontSize: 12 },
     linkChip: { flexDirection: "row" as const, alignItems: "center" as const, gap: 4 },
+    groupChip: { flexDirection: "row" as const, alignItems: "center" as const, gap: 2, paddingVertical: 0, paddingRight: 0 },
     reminded: { flexDirection: "row" as const, alignItems: "center" as const, gap: 4, paddingHorizontal: 4 },
     unknownRow: { flexDirection: "row" as const, alignItems: "center" as const, gap: 8 },
     unknownText: { flex: 1, lineHeight: 18 },

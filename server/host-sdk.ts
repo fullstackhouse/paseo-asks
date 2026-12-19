@@ -67,6 +67,8 @@ declare module "@getpaseo/client" {
 /** One deployment of the PR's head commit, with GitHub's raw state. Mirrors fullstackhouse/paseo#285's protocol. */
 export interface HostDeployment {
   environment: string | null;
+  /** Not sent by fullstackhouse/paseo `fsh` as of 2026-12; `PrFeed` reads it from GitHub then. */
+  description?: string | null;
   state: string | null;
   createdAt: string;
   url?: string;

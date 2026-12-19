@@ -18,7 +18,7 @@ export function Markdown({ children }: { children?: string }) {
 // Stands in for the FSH host's menu engine: a ⋯ button that opens its items in a popover.
 export function Menu(props: {
   items: readonly ({ id: string; separator: true } | { id: string; label: string; destructive?: boolean; onSelect(): void })[];
-  trigger: { accessibilityLabel: string };
+  trigger: { accessibilityLabel: string; icon?: string; label?: string };
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -31,7 +31,9 @@ export function Menu(props: {
         onPress={() => setOpen(!open)}
         style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 }}
       >
-        <Text style={{ color: "#8b9099", fontSize: 16 }}>⋯</Text>
+        <Text style={{ color: "#8b9099", fontSize: props.trigger.label ? 12 : 16 }}>
+          {props.trigger.label ? `${props.trigger.label} ▾` : "⋯"}
+        </Text>
       </Pressable>
       {open && (
         <View
