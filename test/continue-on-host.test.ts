@@ -6,20 +6,21 @@ const ask = { id: "A13", title: "Let the work box read the demo OpenRouter key" 
 const started = { serverId: "macbook", workspaceId: "ws-9", agentId: "agent-9" };
 
 describe("Fork in a new workspace", () => {
-  it("tells the new agent to take over the whole task, not to wait on the ask", () => {
+  it("tells the new agent to take over only the ask, not to wait on it", () => {
     const prompt = continuePrompt(ask, "work-box");
-    expect(prompt).toContain('moved here from work-box while ask A13 was open: "Let the work box read the demo OpenRouter key"');
-    expect(prompt).toContain("Take over the whole task on this host");
+    expect(prompt).toContain('forked here from work-box to take over ask A13: "Let the work box read the demo OpenRouter key"');
+    expect(prompt).toContain("Work on that ask only; the original agent keeps the rest of the task.");
+    expect(prompt).not.toContain("whole task");
     expect(prompt).toContain("don't wait for an answer");
   });
 
   it("leaves out the source host when the card doesn't know it", () => {
-    expect(continuePrompt(ask, undefined)).toMatch(/^This chat moved here while ask A13/);
+    expect(continuePrompt(ask, undefined)).toMatch(/^This chat was forked here to take over ask A13/);
   });
 
-  it("closes the ask with a link to the new agent and tells the old one to stop", () => {
+  it("closes the ask with a link to the new agent and keeps the old one on the rest of the task", () => {
     expect(movedNote(started, "MacBook")).toBe(
-      "Moved to MacBook: a new agent there carries on the whole task (paseo://h/macbook/agent/agent-9). Stop working on it here.",
+      "Only this ask moved to MacBook: a new agent there takes it over (paseo://h/macbook/agent/agent-9). Stop working on this ask here and carry on with the rest of the task.",
     );
   });
 

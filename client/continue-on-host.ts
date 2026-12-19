@@ -27,8 +27,8 @@ export const forkAgentInNewWorkspace = (hostClient as { forkAgentInNewWorkspace?
 export function continuePrompt(ask: Pick<Ask, "id" | "title">, fromHost: string | undefined): string {
   const from = fromHost ? ` from ${fromHost}` : "";
   return [
-    `This chat moved here${from} while ask ${ask.id} was open: "${ask.title}".`,
-    "Take over the whole task on this host; what blocked it there may work here.",
+    `This chat was forked here${from} to take over ask ${ask.id}: "${ask.title}".`,
+    "Work on that ask only; the original agent keeps the rest of the task.",
     `${ask.id} is closed as moved, so don't wait for an answer to it.`,
   ].join(" ");
 }
@@ -36,8 +36,8 @@ export function continuePrompt(ask: Pick<Ask, "id" | "title">, fromHost: string 
 /** The note the ask closes with; the asking agent gets it in its "marked done" message. */
 export function movedNote(started: ContinuedAgent, toHost: string): string {
   return [
-    `Moved to ${toHost}: a new agent there carries on the whole task`,
+    `Only this ask moved to ${toHost}: a new agent there takes it over`,
     `(paseo://h/${started.serverId}/agent/${started.agentId}).`,
-    "Stop working on it here.",
+    "Stop working on this ask here and carry on with the rest of the task.",
   ].join(" ");
 }
