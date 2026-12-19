@@ -1053,7 +1053,7 @@ export function AskDetailBody({
             onSelect: () => discussion.mutate(),
           },
         ]),
-    // Hands the whole task to an agent the human starts elsewhere, with this agent's chat; the ask closes as moved.
+    // Hands this ask to an agent the human starts elsewhere, with this agent's chat; the ask closes as moved and the asking agent keeps the rest of its workspace.
     ...(forkAgentInNewWorkspace && !closed && !ask.orphaned
       ? [{ id: "continue", label: "Fork in a new workspace…", icon: "GitFork", onSelect: () => continueOnHost() }]
       : []),
