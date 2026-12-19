@@ -60,7 +60,7 @@ export function disposeHostStore(): void {
   store = undefined;
 }
 
-const EMPTY: HostsSnapshot = { hosts: [], unknown: new Map(), awaiting: new Set(), queued: new Map() };
+const EMPTY: HostsSnapshot = { hosts: [], unknown: new Map(), awaiting: new Set(), queued: new Map(), sending: new Set() };
 const noSubscribe = () => () => undefined;
 
 /** Every configured host's asks, kept live while the caller is mounted. */
@@ -126,7 +126,8 @@ export function useAskHostState(ask: Ask): AskHostState {
   const entry = hostEntry(snapshot, host.serverId);
   const stale = !entry || !isCurrent(entry);
   const unknown = snapshot.unknown.get(askKey(ask));
-  const confirming = snapshot.awaiting.has(askKey(ask));
+  // An answer on its way (one that waited, sent on reconnect) is being confirmed too.
+  const confirming = snapshot.awaiting.has(askKey(ask)) || snapshot.sending.has(askKey(ask));
   const queued = snapshot.queued.get(askKey(ask));
   const locked = confirming || queued !== undefined || isLocking(unknown);
   return { stale, label: entry?.label ?? host.serverId, readAt: entry?.readAt, unknown, confirming, queued, locked };

@@ -412,6 +412,14 @@ export function settlementText(state: UnknownPhase | Settlement, label: string):
 
 /** How an answer that waited for its host ended (`QueuedEvent` in host-store.ts), for a toast. */
 export function queuedOutcomeText(
+  event: { askId: string; what?: string; outcome: "sent" | "changed" | "closed" | "failed"; notified?: boolean; message?: string; images?: number },
+  label: string,
+): string {
+  const text = queuedText(event, label);
+  return event.images && event.outcome !== "sent" ? `${text} Attach its images again.` : text;
+}
+
+function queuedText(
   event: { askId: string; what?: string; outcome: "sent" | "changed" | "closed" | "failed"; notified?: boolean; message?: string },
   label: string,
 ): string {

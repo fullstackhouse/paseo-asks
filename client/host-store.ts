@@ -97,6 +97,8 @@ export interface HostsSnapshot {
   readonly awaiting: ReadonlySet<string>;
   /** Answers given while the ask's host couldn't be read, by `askKey`, waiting for its next fresh read. */
   readonly queued: ReadonlyMap<string, QueuedAnswer>;
+  /** Answers that waited and are on their way to their host now, by `askKey`: locked and out of Needs you. */
+  readonly sending: ReadonlySet<string>;
 }
 
 /** What an answer may wait with: the moves on the ask itself. Discuss and voice need the host there and then. */
@@ -112,6 +114,8 @@ export interface QueuedAnswer {
   images?: readonly AskImage[];
   /** The ask as the human answered it: the answer goes out only while a fresh read still shows it so. */
   before: Seen;
+  /** Its PR as the human saw it (`prSeen`): the watcher updates it without touching `updatedAt`. */
+  beforePr?: string;
   /** What the human did ("chose \"Merge\""), for the card and the toasts. */
   what?: string;
 }
@@ -129,6 +133,8 @@ export interface QueuedEvent {
   notified?: boolean;
   message?: string;
   unknown?: boolean;
+  /** Images that rode an answer that didn't go out: only its text goes back in the reply box. */
+  images?: number;
 }
 
 /** Thrown by `guardSend`; `sendFailure` reads `send_refused` as "nothing was sent". */
@@ -188,6 +194,8 @@ export class HostAsksStore {
   private readonly queuedListeners = new Set<(event: QueuedEvent) => void>();
   /** `askKey` → an answer waiting for its host's next fresh read. */
   private readonly queued = new Map<string, QueuedAnswer>();
+  /** `askKey`s of queued answers being sent now. */
+  private readonly flushing = new Set<string>();
   private readonly unknown = new Map<
     string,
     UnknownOutcome & { askId: string; workspaceId: string; settleAfter: number; afterRead: number }
@@ -198,7 +206,9 @@ export class HostAsksStore {
   private readonly sending = new Set<string>();
   private stopFocus?: () => void;
   private hiddenSince?: number;
-  private snapshot: HostsSnapshot = { hosts: [], unknown: new Map(), awaiting: new Set(), queued: new Map() };
+  private snapshot: HostsSnapshot = { hosts: [], unknown: new Map(), awaiting: new Set(), queued: new Map(), sending: new Set() };
+  /** Per host, calls to make after its next fresh read (`afterFreshRead`). */
+  private readonly whenFresh = new Map<string, (() => void)[]>();
   private consumers = 0;
   private reads = 0;
   private disposed = false;
@@ -255,7 +265,12 @@ export class HostAsksStore {
       this.entries.delete(serverId);
       for (const [key, pending] of this.unknown) if (pending.serverId === serverId) this.unknown.delete(key);
       for (const [key, pending] of this.awaiting) if (pending.serverId === serverId) this.awaiting.delete(key);
-      for (const [key, pending] of this.queued) if (pending.serverId === serverId) this.queued.delete(key);
+      for (const [key, pending] of this.queued) {
+        if (pending.serverId !== serverId) continue;
+        this.queued.delete(key);
+        keepText(pending);
+      }
+      this.whenFresh.delete(serverId);
       changed = true;
     }
     for (const summary of summaries) {
@@ -424,6 +439,7 @@ export class HostAsksStore {
       ...(note === undefined ? {} : { note }),
       ...(answer.images?.length ? { images: answer.images } : {}),
       before: seen(ask),
+      ...(ask.pr ? { beforePr: prSeen(ask.pr) } : {}),
       what: answerWhat(ask, answer.verb, answer.actionId, note, answer.images?.length),
     };
     this.queued.set(key, queued);
@@ -444,6 +460,14 @@ export class HostAsksStore {
     return queued;
   }
 
+  /**
+   * Runs `call` after the host's next fresh read, for a change that only this device knew while the host couldn't be
+   * read (a Later). Dropped with the host.
+   */
+  afterFreshRead(serverId: string, call: () => void): void {
+    this.whenFresh.set(serverId, [...(this.whenFresh.get(serverId) ?? []), call]);
+  }
+
   dispose(): void {
     this.disposed = true;
     this.stopFocus?.();
@@ -454,6 +478,7 @@ export class HostAsksStore {
     this.entries.clear();
     this.unknown.clear();
     this.queued.clear();
+    this.whenFresh.clear();
     this.listeners.clear();
     this.settledListeners.clear();
     this.queuedListeners.clear();
@@ -468,6 +493,7 @@ export class HostAsksStore {
       unknown: new Map(this.unknown),
       awaiting: new Set(this.awaiting.keys()),
       queued: new Map(this.queued),
+      sending: new Set(this.flushing),
     };
     for (const listener of this.listeners) listener();
   }
@@ -683,7 +709,11 @@ export class HostAsksStore {
     }
     this.emit();
     for (const event of events) for (const listener of this.settledListeners) listener(event);
-    if (fresh) this.sendQueued(entry, byKey);
+    if (!fresh) return;
+    this.sendQueued(entry, byKey);
+    const calls = this.whenFresh.get(serverId);
+    this.whenFresh.delete(serverId);
+    for (const call of calls ?? []) call();
   }
 
   /**
@@ -697,10 +727,11 @@ export class HostAsksStore {
       if (queued.serverId !== serverId) continue;
       this.queued.delete(key);
       const base = { key, askId: queued.askId, serverId, what: queued.what };
+      const lost = queued.images?.length ? { images: queued.images.length } : {};
       const now = byKey.get(key);
-      if (!now || !same(seen(now), queued.before)) {
+      if (!now || !same(seen(now), queued.before) || (now.pr ? prSeen(now.pr) : undefined) !== queued.beforePr) {
         keepText(queued);
-        this.emitQueued({ ...base, outcome: now ? "changed" : "closed" });
+        this.emitQueued({ ...base, ...lost, outcome: now ? "changed" : "closed" });
         continue;
       }
       const { verb, actionId, note, images } = queued;
@@ -713,16 +744,23 @@ export class HostAsksStore {
         ...(note === undefined ? {} : { note }),
         ...(images ? { images: [...images] } : {}),
       };
+      this.flushing.add(key);
+      const settled = () => {
+        this.flushing.delete(key);
+        this.emit();
+      };
       sendChange(this, label, now, { verb, actionId, note, images }, () => this.clients.rpc(serverId).rpc(actOnAsk, input)).then(
         (result) => {
+          settled();
           this.refresh(serverId);
           this.emitQueued({ ...base, outcome: "sent", notified: (result as { notified?: boolean } | null)?.notified !== false });
         },
         (error: unknown) => {
+          settled();
           const failure = sendFailure(error, label);
           // Back in the box either way; an unknown outcome also locks the ask, and clears it if the answer landed.
           keepText(queued);
-          this.emitQueued({ ...base, outcome: "failed", message: failure.message, unknown: failure.unknown });
+          this.emitQueued({ ...base, ...lost, outcome: "failed", message: failure.message, unknown: failure.unknown });
         },
       );
     }
@@ -737,6 +775,12 @@ export class HostAsksStore {
     entry.state = { ...entry.state, problem: readProblem(error) };
     this.emit();
   }
+}
+
+/** What of a PR an answer may rest on: merged or closed, checks, review, head. Deployments and fetch times don't count. */
+function prSeen(pr: NonNullable<HostedAsk["pr"]>): string {
+  const { state, isDraft, reviewDecision, checks, failedCheck, mergeable, headSha } = pr;
+  return JSON.stringify([state, isDraft, reviewDecision, checks, failedCheck ?? false, mergeable, headSha ?? null]);
 }
 
 /** A queued answer that won't go out: its text goes back in the ask's reply box, after anything typed since. */

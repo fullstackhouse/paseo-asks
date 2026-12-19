@@ -149,15 +149,7 @@ function GlobalScreen(props: PluginScreenProps) {
  */
 function SettledToasts() {
   const toast = useToast();
-  useEffect(
-    () =>
-      hostStore().onQueued((event) => {
-        const text = queuedOutcomeText(event, hostLabel(event.serverId));
-        if (event.outcome === "sent" && event.notified !== false) toast.show(text);
-        else toast.show(text, { variant: "warning" });
-      }),
-    [toast],
-  );
+  useQueuedToasts();
   useEffect(
     () =>
       hostStore().onSettled(({ askId, serverId, settlement, verb }) => {
@@ -172,6 +164,31 @@ function SettledToasts() {
     [toast],
   );
   return null;
+}
+
+/** Mounted toasters for `useQueuedToasts`; only the newest shows an event, so the sidebar and screen don't both. */
+const queuedToasters: object[] = [];
+
+/**
+ * Says how an answer that waited for its host ended. The sidebar count reads hosts too, so the answer can go out while
+ * the Asks screen is closed: both mount this, and one of them speaks.
+ */
+function useQueuedToasts() {
+  const toast = useToast();
+  useEffect(() => {
+    const me = {};
+    queuedToasters.push(me);
+    const stop = hostStore().onQueued((event) => {
+      if (queuedToasters[queuedToasters.length - 1] !== me) return;
+      const text = queuedOutcomeText(event, hostLabel(event.serverId));
+      if (event.outcome === "sent" && event.notified !== false) toast.show(text);
+      else toast.show(text, { variant: "warning" });
+    });
+    return () => {
+      stop();
+      queuedToasters.splice(queuedToasters.indexOf(me), 1);
+    };
+  }, [toast]);
 }
 
 /** The FSH host's needs-input orange; older hosts only have the status warning. */
@@ -190,6 +207,7 @@ function SidebarItem(props: PluginSidebarItemProps) {
  */
 function EveryHostSidebarItem({ theme, currentScreen, openScreen }: PluginSidebarItemProps) {
   const snapshot = useEveryHost();
+  useQueuedToasts();
   const { matches } = useCategoryFilter();
   const badge = countBadge(combinedCount(snapshot.hosts, matches));
   const color = attentionColor(theme);

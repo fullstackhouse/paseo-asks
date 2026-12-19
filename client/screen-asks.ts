@@ -94,7 +94,10 @@ function useAllHosts(): ScreenAsks {
       },
       notices: only && only.asks === undefined ? [] : hostNotices(hosts),
       unknown: unknownHosts(hosts),
-      awaiting: snapshot.queued.size ? new Set([...snapshot.awaiting, ...snapshot.queued.keys()]) : snapshot.awaiting,
+      awaiting:
+        snapshot.queued.size || snapshot.sending.size
+          ? new Set([...snapshot.awaiting, ...snapshot.queued.keys(), ...snapshot.sending])
+          : snapshot.awaiting,
     };
   }, [snapshot]);
 }

@@ -157,6 +157,7 @@ export function useQueuedToast(): (ask: Ask, queued: QueuedAnswer) => void {
       const name = askName(ask);
       const takeBack = () => {
         if (hostStore().cancelQueued(key)) toast.show(`Taken back: nothing was sent about ${name}.`);
+        else toast.show(`Too late to take back: ${name} already went to ${label}. Undo it from the ask.`, { variant: "warning" });
       };
       const entry: LastUndo = {
         key,

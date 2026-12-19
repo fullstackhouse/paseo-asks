@@ -712,11 +712,62 @@ describe("answers given while a host can't be read", () => {
     expect(() => store.queue(kept, { verb: "done" })).toThrow(/can be answered now/);
   });
 
-  it("drops a removed host's waiting answers", async () => {
+  it("drops a removed host's waiting answers, their text back in the reply box", async () => {
     const { store, kept, summaries } = await offline();
-    store.queue(kept, { verb: "done" });
+    writeDraft("w", "A1", "", "srv_b");
+    store.queue(kept, { verb: "reply", note: "later" });
     store.setHosts(summaries().filter((summary) => summary.serverId !== "srv_b"));
     expect(store.getSnapshot().queued.size).toBe(0);
+    expect(readDraft("w", "A1", "srv_b")).toBe("later");
+  });
+
+  it("sends nothing when the ask's PR changed meanwhile, though the watcher left updatedAt alone", async () => {
+    const pr = { number: 7, url: "u", state: "OPEN" as const, isDraft: false, reviewDecision: "APPROVED", checks: "passing" as const, mergeable: "MERGEABLE", fetchedAt: "t1" };
+    const env = setup("srv_b");
+    const fake = env.fakes.get("srv_b")!;
+    fake.asks = [ask("A1", "w", { kind: "pr", pr })];
+    env.store.setHosts(env.summaries());
+    env.store.retain();
+    await flush();
+    env.online.delete("srv_b");
+    env.store.setHosts(env.summaries());
+    env.store.queue(env.host("srv_b").asks![0]!, { verb: "done" });
+    // A newer fetch alone doesn't count; failing checks do.
+    fake.asks = [ask("A1", "w", { kind: "pr", pr: { ...pr, fetchedAt: "t2", checks: "failing" } })];
+    env.online.add("srv_b");
+    env.store.setHosts(env.summaries());
+    await flush();
+    expect(fake.acts).toEqual([]);
+  });
+
+  it("locks the ask and keeps it out of Needs you while a waiting answer is on its way", async () => {
+    const { store, kept, back, fake } = await offline();
+    store.queue(kept, { verb: "done" });
+    let release!: () => void;
+    const rpc = fake.rpc.bind(fake);
+    fake.rpc = () => {
+      const inner = rpc();
+      return {
+        ...inner,
+        rpc: (contract, input) =>
+          contract.name === "asks.act" ? new Promise((resolve) => (release = () => resolve(inner.rpc(contract, input)))) : inner.rpc(contract, input),
+      };
+    };
+    await back();
+    expect(store.getSnapshot().queued.size).toBe(0);
+    expect(store.getSnapshot().sending.has(askKey(kept))).toBe(true);
+    release();
+    await flush();
+    expect(store.getSnapshot().sending.size).toBe(0);
+  });
+
+  it("runs what waited for a fresh read once the host is back", async () => {
+    const { store, back } = await offline();
+    const calls: string[] = [];
+    store.afterFreshRead("srv_b", () => calls.push("later"));
+    store.afterFreshRead("srv_a", () => calls.push("other host"));
+    await back();
+    expect(calls).toEqual(["later"]);
   });
 });
 
