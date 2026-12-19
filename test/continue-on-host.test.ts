@@ -9,8 +9,8 @@ describe("Fork in a new workspace", () => {
   it("tells the new agent to take over only the ask, not to wait on it", () => {
     const prompt = continuePrompt(ask, "work-box");
     expect(prompt).toContain('forked here from work-box to take over ask A13: "Let the work box read the demo OpenRouter key"');
-    expect(prompt).toContain("Work on that ask only; the original agent keeps the rest of the task.");
-    expect(prompt).not.toContain("whole task");
+    expect(prompt).toContain("Work on that ask only; the original agent keeps everything else in its workspace.");
+    expect(prompt).not.toContain("task");
     expect(prompt).toContain("don't wait for an answer");
   });
 
@@ -18,9 +18,9 @@ describe("Fork in a new workspace", () => {
     expect(continuePrompt(ask, undefined)).toMatch(/^This chat was forked here to take over ask A13/);
   });
 
-  it("closes the ask with a link to the new agent and keeps the old one on the rest of the task", () => {
+  it("closes the ask with a link to the new agent and keeps the old one on the rest of its workspace", () => {
     expect(movedNote(started, "MacBook")).toBe(
-      "Only this ask moved to MacBook: a new agent there takes it over (paseo://h/macbook/agent/agent-9). Stop working on this ask here and carry on with the rest of the task.",
+      "Only this ask moved to MacBook: a new agent there takes it over (paseo://h/macbook/agent/agent-9). Stop working on this ask here and carry on with everything else in this workspace.",
     );
   });
 

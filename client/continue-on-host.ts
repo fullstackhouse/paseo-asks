@@ -28,7 +28,7 @@ export function continuePrompt(ask: Pick<Ask, "id" | "title">, fromHost: string 
   const from = fromHost ? ` from ${fromHost}` : "";
   return [
     `This chat was forked here${from} to take over ask ${ask.id}: "${ask.title}".`,
-    "Work on that ask only; the original agent keeps the rest of the task.",
+    "Work on that ask only; the original agent keeps everything else in its workspace.",
     `${ask.id} is closed as moved, so don't wait for an answer to it.`,
   ].join(" ");
 }
@@ -38,6 +38,6 @@ export function movedNote(started: ContinuedAgent, toHost: string): string {
   return [
     `Only this ask moved to ${toHost}: a new agent there takes it over`,
     `(paseo://h/${started.serverId}/agent/${started.agentId}).`,
-    "Stop working on this ask here and carry on with the rest of the task.",
+    "Stop working on this ask here and carry on with everything else in this workspace.",
   ].join(" ");
 }
