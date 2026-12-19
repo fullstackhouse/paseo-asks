@@ -267,6 +267,20 @@ function pillFace(count: number): { label: string; visible: boolean } {
   return { label: String(count), visible: count > 0 };
 }
 
+/**
+ * The pill shows only while asks wait on you, so it always `needsYou`: FSH hosts put it first on the
+ * composer track, ahead of Tasks and Subagents (fullstackhouse/paseo, plugin `PluginButton.needsYou`).
+ * Not in the SDK pin, so the descriptor is a variable, which skips the excess-property check; older
+ * hosts ignore the field.
+ */
+const pillButton = {
+  title: "Asks",
+  icon: "MessageCircleQuestionMark",
+  ...pillFace(0),
+  needsYou: true,
+  behavior: asksPopover,
+};
+
 /** A composer pill per agent whose workspace has asks waiting on you; pressing it shows them and a Refresh. */
 function contributePills(client: PluginClientContext): () => void {
   const pills = new Map<string, { workspaceId: string; pill: PluginButtonRegistration }>();
@@ -282,7 +296,7 @@ function contributePills(client: PluginClientContext): () => void {
         id: "asks",
         workspaceId,
         agentId,
-        button: { title: "Asks", icon: "MessageCircleQuestionMark", ...pillFace(0), behavior: asksPopover },
+        button: pillButton,
       }),
     });
   };
