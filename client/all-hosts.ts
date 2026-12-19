@@ -90,7 +90,7 @@ export function readProblem(error: unknown): HostProblem {
   }
 }
 
-/** "14:02": when a host's out-of-date asks were read. */
+/** "14:02": when a host's kept asks were read. */
 export function clock(epochMs: number): string {
   const date = new Date(epochMs);
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
@@ -101,7 +101,9 @@ export function noticeText(host: HostAsks): string | undefined {
   const { problem, label } = host;
   if (!problem) return undefined;
   const kept = host.asks !== undefined && host.readAt !== undefined;
-  const old = kept ? ` Its asks from ${clock(host.readAt!)} are under Other, out of date, without actions.` : "";
+  const old = kept
+    ? ` Showing its asks from ${clock(host.readAt!)}. Answers wait here and are sent once ${label} is read again, if the ask hasn't changed.`
+    : "";
   switch (problem.kind) {
     case "loading":
       return kept ? `Reading ${label} again…${old}` : `Loading asks from ${label}…`;
@@ -294,7 +296,8 @@ export function trimmedNote(note: string | undefined): string | undefined {
  */
 export type Settlement = "reached" | "closed" | "no_sign" | "changed";
 
-function same(a: Seen, b: Seen): boolean {
+/** Nothing an answer or the agent changes differs between the two reads of an ask. */
+export function same(a: Seen, b: Seen): boolean {
   return (
     a.updatedAt === b.updatedAt &&
     a.status === b.status &&
@@ -404,5 +407,25 @@ export function settlementText(state: UnknownPhase | Settlement, label: string):
       return `It reached ${label}.`;
     case "closed":
       return `This ask is no longer open on ${label}; your answer may have closed it.`;
+  }
+}
+
+/** How an answer that waited for its host ended (`QueuedEvent` in host-store.ts), for a toast. */
+export function queuedOutcomeText(
+  event: { askId: string; what?: string; outcome: "sent" | "changed" | "closed" | "failed"; notified?: boolean; message?: string },
+  label: string,
+): string {
+  const answer = event.what ? `your answer (${event.what})` : "your answer";
+  switch (event.outcome) {
+    case "sent":
+      return event.notified === false
+        ? `${event.askId}: ${answer} reached ${label}; its agent is gone, so nobody was told.`
+        : `${event.askId}: ${answer} reached ${label}.`;
+    case "changed":
+      return `${event.askId} changed on ${label} while it couldn't be reached, so ${answer} wasn't sent. Any text is back in its reply box.`;
+    case "closed":
+      return `${event.askId} is no longer open on ${label}, so ${answer} wasn't sent.`;
+    case "failed":
+      return `${event.askId}: ${event.message ?? `${answer} couldn't be sent to ${label}.`}`;
   }
 }

@@ -148,7 +148,7 @@ describe("narrowToCategory", () => {
     expect(narrowToCategory(asks, work(null))).toBe(asks);
   });
 
-  it("keeps the category's asks and counts only the ones waiting on you elsewhere", () => {
+  it("keeps the category's asks and counts the ones waiting on you elsewhere, offline hosts' too", () => {
     const narrowed = narrowToCategory(
       screen([inWork, open, working, snoozed, stale, answered], {
         snoozed: new Set([snoozeKey(snoozed)]),
@@ -158,7 +158,8 @@ describe("narrowToCategory", () => {
       work("work"),
     );
     expect(narrowed.asks).toEqual([inWork]);
-    expect(narrowed.category).toEqual({ name: "Work", needsYouElsewhere: 1 });
+    // A2, and A5 from a host that can't be read now: answers to it wait for its host.
+    expect(narrowed.category).toEqual({ name: "Work", needsYouElsewhere: 2 });
   });
 });
 

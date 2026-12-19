@@ -7,6 +7,7 @@ import {
   hostNotices,
   isCurrent,
   noticeText,
+  queuedOutcomeText,
   readProblem,
   sendFailure,
   settle,
@@ -172,7 +173,7 @@ describe("host notices", () => {
       "work-box is offline. What's waiting there isn't known.",
     );
     expect(noticeText(host("s", "work-box", [ask("A1", "w")], { problem: { kind: "offline" } }))).toBe(
-      "work-box is offline. Its asks from 14:02 are under Other, out of date, without actions.",
+      "work-box is offline. Showing its asks from 14:02. Answers wait here and are sent once work-box is read again, if the ask hasn't changed.",
     );
   });
 
@@ -277,9 +278,20 @@ class FakeHost {
     this.subscribers--;
     this.onClosed?.({ error });
   }
+  /** `asks.act` calls this host got, and how it answers them. */
+  acts: Record<string, unknown>[] = [];
+  actBehaviour: "ok" | { code: string; message?: string; outcome?: string } = "ok";
   rpc(): HostRpc {
     return {
-      rpc: async () => {
+      rpc: async (contract, input) => {
+        if (contract.name === "asks.act") {
+          this.acts.push(input as Record<string, unknown>);
+          const behaviour = this.actBehaviour;
+          if (behaviour !== "ok") throw Object.assign(new Error(behaviour.message ?? behaviour.code), behaviour);
+          const { id, workspaceId } = input as { id: string; workspaceId: string };
+          const answered = this.asks.find((item) => item.id === id && item.workspaceId === workspaceId)!;
+          return { ask: { ...answered, status: "done" }, notified: true };
+        }
         this.reads++;
         const behaviour = this.behaviour;
         if (behaviour === "hang") return new Promise(() => undefined);
@@ -598,5 +610,121 @@ describe("a host the app can't finish connecting to", () => {
     expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 0, uncounted: [], loading: ["box"] });
     vi.advanceTimersByTime(10_000);
     expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 0, uncounted: ["box"], loading: [] });
+  });
+});
+
+describe("answers given while a host can't be read", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** srv_b read once with A1 (a decision with a "Merge" button), then offline. */
+  async function offline() {
+    const env = setup("srv_a", "srv_b");
+    const merge = ask("A1", "w", { kind: "decision", actions: [{ id: "a1", label: "Merge", kind: "resolve" }] });
+    env.fakes.get("srv_b")!.asks = [merge];
+    env.store.setHosts(env.summaries());
+    env.store.retain();
+    await flush();
+    env.online.delete("srv_b");
+    env.store.setHosts(env.summaries());
+    const kept = env.host("srv_b").asks![0]!;
+    const back = async () => {
+      env.online.add("srv_b");
+      env.store.setHosts(env.summaries());
+      await flush();
+    };
+    const events: unknown[] = [];
+    env.store.onQueued((event) => events.push(event));
+    return { ...env, kept, back, events, fake: env.fakes.get("srv_b")! };
+  }
+
+  it("keeps the offline host's asks in Needs you", async () => {
+    const { store, kept } = await offline();
+    expect(store.isStale(kept)).toBe(true);
+    expect(askQueue(store.getSnapshot().hosts.flatMap((h) => h.asks ?? []), new Set()).needs_you).toEqual([kept]);
+  });
+
+  it("sends a waiting answer on the first read after the host is back, when the ask didn't change", async () => {
+    const { store, kept, back, events, fake } = await offline();
+    store.queue(kept, { verb: "action", actionId: "a1", note: " ship it " });
+    expect(store.getSnapshot().queued.get(askKey(kept))).toMatchObject({ verb: "action", what: 'chose "Merge"', note: "ship it" });
+    // Nothing else goes out for it meanwhile.
+    expect(() => store.guardSend(kept, "reply")).toThrow(/already waits for srv_b/);
+    expect(() => store.queue(kept, { verb: "done" })).toThrow(/already waits/);
+    await back();
+    expect(fake.acts).toEqual([{ workspaceId: "w", id: "A1", verb: "action", actionId: "a1", note: "ship it" }]);
+    expect(events).toEqual([{ key: askKey(kept), askId: "A1", serverId: "srv_b", what: 'chose "Merge"', outcome: "sent", notified: true }]);
+    expect(store.getSnapshot().queued.size).toBe(0);
+    // Like any answer, it waits for a read that started after it; the store reads the host again right away.
+    // Read before going offline, on return, then once more after the answer.
+    expect(fake.reads).toBe(3);
+    expect(store.getSnapshot().awaiting.has(askKey(kept))).toBe(false);
+  });
+
+  it("sends nothing when the ask changed meanwhile, and puts the text back", async () => {
+    const { store, kept, back, events, fake } = await offline();
+    writeDraft("w", "A1", "", "srv_b");
+    store.queue(kept, { verb: "reply", note: "use the old API" });
+    fake.asks = [{ ...fake.asks[0]!, updatedAt: "2026-12-01T11:00:00Z", body: "Edited" }];
+    await back();
+    expect(fake.acts).toEqual([]);
+    expect(events).toMatchObject([{ askId: "A1", outcome: "changed" }]);
+    expect(readDraft("w", "A1", "srv_b")).toBe("use the old API");
+    expect(store.getSnapshot().queued.size).toBe(0);
+  });
+
+  it("sends nothing when the ask is gone", async () => {
+    const { store, kept, back, events, fake } = await offline();
+    store.queue(kept, { verb: "done" });
+    fake.asks = [];
+    await back();
+    expect(fake.acts).toEqual([]);
+    expect(events).toMatchObject([{ askId: "A1", outcome: "closed", what: "marked it done" }]);
+  });
+
+  it("takes an answer back before the host is back", async () => {
+    const { store, kept, back, fake } = await offline();
+    writeDraft("w", "A1", "", "srv_b");
+    store.queue(kept, { verb: "reply", note: "never mind" });
+    expect(store.cancelQueued(askKey(kept))?.note).toBe("never mind");
+    expect(readDraft("w", "A1", "srv_b")).toBe("never mind");
+    expect(store.cancelQueued(askKey(kept))).toBeUndefined();
+    await back();
+    expect(fake.acts).toEqual([]);
+  });
+
+  it("puts the text back when sending fails, and locks the ask when the outcome is unknown", async () => {
+    const { store, kept, back, events, fake } = await offline();
+    writeDraft("w", "A1", "", "srv_b");
+    fake.actBehaviour = { code: "DAEMON_REQUEST_TIMEOUT" };
+    store.queue(kept, { verb: "reply", note: "ok" });
+    await back();
+    expect(fake.acts).toHaveLength(1);
+    expect(events).toMatchObject([{ outcome: "failed", unknown: true }]);
+    expect(readDraft("w", "A1", "srv_b")).toBe("ok");
+    expect(store.getSnapshot().unknown.get(askKey(kept))?.phase).toBe("pending");
+  });
+
+  it("answers straight away once the host can be read: nothing waits", async () => {
+    const { store, kept, back } = await offline();
+    await back();
+    expect(store.isStale(kept)).toBe(false);
+    expect(() => store.queue(kept, { verb: "done" })).toThrow(/can be answered now/);
+  });
+
+  it("drops a removed host's waiting answers", async () => {
+    const { store, kept, summaries } = await offline();
+    store.queue(kept, { verb: "done" });
+    store.setHosts(summaries().filter((summary) => summary.serverId !== "srv_b"));
+    expect(store.getSnapshot().queued.size).toBe(0);
+  });
+});
+
+describe("queuedOutcomeText", () => {
+  it("says what happened to an answer that waited", () => {
+    const base = { askId: "A3", what: 'chose "Merge"' };
+    expect(queuedOutcomeText({ ...base, outcome: "sent", notified: true }, "work-box")).toBe('A3: your answer (chose "Merge") reached work-box.');
+    expect(queuedOutcomeText({ ...base, outcome: "changed" }, "work-box")).toMatch(/^A3 changed on work-box .* wasn't sent/);
+    expect(queuedOutcomeText({ ...base, outcome: "closed" }, "work-box")).toMatch(/no longer open on work-box/);
   });
 });

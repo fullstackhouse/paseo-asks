@@ -59,7 +59,7 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
   // Until the screen is measured the column keeps its width; after that a narrow window pulls it in.
   const shownQueueWidth = screenWidth ? clampQueueWidth(queueWidth, screenWidth) : queueWidth;
 
-  const queue = askQueue(asks.asks, snoozed, asks.stale, asks.groupOf);
+  const queue = askQueue(asks.asks, snoozed, asks.groupOf);
   // Needs you keeps put-off asks at the back; the phone's deck leaves them out.
   const rows = filter === "needs_you" ? queueOrder(queue.needs_you, hidden) : queue[filter];
   const found = rows.findIndex((ask) => askKey(ask) === selectedKey);
@@ -302,7 +302,7 @@ function SplitDetail(props: {
   const { ask, workspaceName, styles, split, theme, openAgent } = props;
   const answer = useAnswer(ask, props.onAnswered);
   const replyRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const actions = ask.status === "open" && !answer.host.stale ? ask.actions : [];
+  const actions = ask.status === "open" ? ask.actions : [];
   useShortcuts(props.root, {
     move: props.onMove,
     later: props.onLater,

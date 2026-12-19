@@ -26,12 +26,15 @@ export interface ScreenAsks {
   groupOf(ask: Pick<Ask, "workspaceId" | "parentWorkspaceId">): string;
   /** `snoozeKey`s of snoozed workspaces. */
   snoozed: ReadonlySet<string>;
-  /** The ask's host can't be read now: shown out of date, without actions. */
+  /** The ask's host can't be read now: shown as last read; answers to it wait for the host. */
   stale(ask: Ask): boolean;
   notices: HostNotice[];
   /** Hosts whose asks aren't known now; while any are, no view may say nothing waits. */
   unknown: string[];
-  /** Every host: answered asks waiting for a fresh read of their host (the store's lock); they leave Needs you. */
+  /**
+   * Every host: answered asks waiting for a fresh read of their host (the store's lock), and answers waiting for their
+   * host to be back; they leave Needs you.
+   */
   awaiting?: ReadonlySet<string>;
   /** The project category picked on the screen; absent while it shows every project. */
   category?: ScreenCategory;
@@ -91,7 +94,7 @@ function useAllHosts(): ScreenAsks {
       },
       notices: only && only.asks === undefined ? [] : hostNotices(hosts),
       unknown: unknownHosts(hosts),
-      awaiting: snapshot.awaiting,
+      awaiting: snapshot.queued.size ? new Set([...snapshot.awaiting, ...snapshot.queued.keys()]) : snapshot.awaiting,
     };
   }, [snapshot]);
 }

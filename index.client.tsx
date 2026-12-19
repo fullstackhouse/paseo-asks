@@ -22,7 +22,7 @@ import { RenderingHost } from "./client/markdown";
 import { AgentAsks, AskCard, AsksView, POLL_MS, useAsks, WorkspaceAskEntry } from "./client/AsksView";
 import { SettingsScreen } from "./client/SettingsScreen";
 import { setPlayAudio } from "./client/voice";
-import { combinedCount, countBadge, settlementText } from "./client/all-hosts";
+import { combinedCount, countBadge, queuedOutcomeText, settlementText } from "./client/all-hosts";
 import { useCategoryFilter } from "./client/categories";
 import { CategoryPicker, PickerInHeader } from "./client/CategoryPicker";
 import { disposeHostStore, EveryHostContext, hostLabel, hostStore, useEveryHost } from "./client/every-host";
@@ -143,9 +143,21 @@ function GlobalScreen(props: PluginScreenProps) {
   );
 }
 
-/** Says how a read settled an answer whose outcome was unknown, while the Asks screen is open. */
+/**
+ * While the Asks screen is open: says how a read settled an answer whose outcome was unknown, and how an answer that
+ * waited for its host ended.
+ */
 function SettledToasts() {
   const toast = useToast();
+  useEffect(
+    () =>
+      hostStore().onQueued((event) => {
+        const text = queuedOutcomeText(event, hostLabel(event.serverId));
+        if (event.outcome === "sent" && event.notified !== false) toast.show(text);
+        else toast.show(text, { variant: "warning" });
+      }),
+    [toast],
+  );
   useEffect(
     () =>
       hostStore().onSettled(({ askId, serverId, settlement, verb }) => {
