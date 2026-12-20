@@ -40,7 +40,8 @@ import type { AskCard as AskCardData } from "../shared/timeline";
 import { Markdown } from "@getpaseo/plugin/client/ui";
 import { AskMarkdown } from "./markdown";
 import { OpenPrContext } from "./inbox";
-import { openLink, useCopyLink } from "./open-link";
+import { Link } from "./link";
+import { openLink } from "./open-link";
 import { useRevealInScroll } from "./reveal";
 import { askQueue, nextWaitingAsk, type GroupOf, type QueueFilter } from "./queue";
 import { askKey } from "./deck";
@@ -585,7 +586,6 @@ function EventRow(
   const title = snapshot.title ?? current?.title ?? askId;
   const event = eventSummary(props);
   const hasDetail = Boolean(snapshot.note || snapshot.body?.trim() || snapshot.actions?.length || snapshot.links?.length);
-  const copyLink = useCopyLink();
   return (
     <View style={[styles.card, styles.quiet]}>
       <Pressable
@@ -619,14 +619,9 @@ function EventRow(
             </View>
           ) : null}
           {snapshot.links?.map((link) => (
-            <Pressable
-              key={link.url}
-              accessibilityRole="link"
-              onPress={() => openLink(link.url)}
-              onLongPress={() => copyLink(link.url)}
-            >
+            <Link key={link.url} url={link.url}>
               <Text style={styles.link}>{link.label} ↗</Text>
-            </Pressable>
+            </Link>
           ))}
         </View>
       )}
@@ -759,7 +754,6 @@ function InProgressDetail({
   const openPr = useContext(OpenPrContext);
   const queryClient = useQueryClient();
   const toast = useToast();
-  const copyLink = useCopyLink();
   const [bodyOpened, setBodyOpened] = useState(false);
   const [bodyHeight, setBodyHeight] = useState(0);
   const undoToast = useUndoToast();
@@ -811,12 +805,11 @@ function InProgressDetail({
           {ask.links.map((link) => {
             const pr = openPr && prPreviewOf(link.url);
             return (
-              <Pressable
+              <Link
                 key={link.url}
-                accessibilityRole="link"
+                url={link.url}
                 accessibilityHint={pr ? "Opens in Inbox" : undefined}
-                onPress={() => (pr ? openPr(pr) : openLink(link.url))}
-                onLongPress={() => copyLink(link.url)}
+                onPress={pr ? () => openPr(pr) : undefined}
                 style={[styles.chip, styles.linkChip]}
               >
                 <Icon name={prLinkOf(link.url) ? "GitPullRequest" : "Link"} size={12} color={theme.colors.foregroundMuted} />
@@ -824,7 +817,7 @@ function InProgressDetail({
                   {link.label}
                   {pr ? "" : " ↗"}
                 </Text>
-              </Pressable>
+              </Link>
             );
           })}
         </View>
@@ -1005,7 +998,6 @@ export function AskDetailBody({
   const openPr = useContext(OpenPrContext);
   const queryClient = useQueryClient();
   const toast = useToast();
-  const copyLink = useCopyLink();
   const { note, setNote, mutation } = answer;
   const [bodyOpened, setBodyOpened] = useState(false);
   const bodyShown = !foldBody || bodyOpened;
@@ -1139,23 +1131,18 @@ export function AskDetailBody({
       {ask.links.map((link) => {
         const pr = openPr && prPreviewOf(link.url);
         return pr ? (
-          <InboxLink key={link.url} onPress={() => openPr(pr)} onLongPress={() => copyLink(link.url)}>
+          <InboxLink key={link.url} url={link.url} onPress={() => openPr(pr)}>
             <Text style={styles.link}>{link.label}</Text>
           </InboxLink>
         ) : (
-          <Pressable
-            key={link.url}
-            accessibilityRole="link"
-            onPress={() => openLink(link.url)}
-            onLongPress={() => copyLink(link.url)}
-          >
+          <Link key={link.url} url={link.url}>
             <Text style={styles.link}>{link.label} ↗</Text>
-          </Pressable>
+          </Link>
         );
       })}
       {ask.pr &&
         (openPr ? (
-          <InboxLink onPress={() => openPr(ask.pr!.url)} onLongPress={() => copyLink(ask.pr!.url)}>
+          <InboxLink url={ask.pr.url} onPress={() => openPr(ask.pr!.url)}>
             <PrDetail pr={ask.pr} styles={styles} />
           </InboxLink>
         ) : (
@@ -1435,20 +1422,19 @@ function DeploymentChip({ deployment, label = deployment.label, styles }: { depl
   // The URL-less entry's label already says "Deploying".
   const text = `${deployment.url || deployment.described ? verb : ""}${label}`;
   const link = deployment.link;
-  const copyLink = useCopyLink();
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={text}
-      disabled={!link}
-      onPress={() => link && openLink(link)}
-      onLongPress={() => link && copyLink(link)}
-      style={styles.chip}
-    >
-      <Text style={[styles.chipText, styles[tone]]} numberOfLines={1}>
-        {`${mark} ${text}${link ? " ↗" : ""}`}
-      </Text>
-    </Pressable>
+  const content = (
+    <Text style={[styles.chipText, styles[tone]]} numberOfLines={1}>
+      {`${mark} ${text}${link ? " ↗" : ""}`}
+    </Text>
+  );
+  return link ? (
+    <Link url={link} accessibilityLabel={text} style={styles.chip}>
+      {content}
+    </Link>
+  ) : (
+    <View accessibilityLabel={text} style={styles.chip}>
+      {content}
+    </View>
   );
 }
 
@@ -1486,17 +1472,11 @@ function DeploymentGroup({ label, entries, styles }: { label: string; entries: D
 }
 
 /** A PR link that opens the PR's review screen in paseo-inbox. */
-function InboxLink({ onPress, onLongPress, children }: { onPress(): void; onLongPress(): void; children: ReactNode }) {
+function InboxLink({ url, onPress, children }: { url: string; onPress(): void; children: ReactNode }) {
   return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityHint="Opens in Inbox"
-      onPress={onPress}
-      onLongPress={onLongPress}
-      style={{ alignSelf: "flex-start" }}
-    >
+    <Link url={url} accessibilityHint="Opens in Inbox" onPress={onPress} style={{ alignSelf: "flex-start" }}>
       {children}
-    </Pressable>
+    </Link>
   );
 }
 
