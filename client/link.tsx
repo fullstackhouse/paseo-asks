@@ -15,7 +15,7 @@ export interface LinkProps {
   testID?: string;
 }
 
-// COMPAT(hostLink): FSH hosts from fullstackhouse/paseo `fix-copy-url-link-long-press` export `Link`
+// COMPAT(hostLink): FSH hosts from fullstackhouse/paseo from f9b7a6191 (#478) export `Link`
 // (a link with the Markdown link menu: open, Copy link); typed locally until the npm SDK has it.
 // Older hosts get a link that copies its URL on long press, so a phone can still get it out.
 // Remove the fallback after 2027-03-20.
