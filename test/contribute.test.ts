@@ -15,6 +15,8 @@ vi.mock("@getpaseo/plugin/client/ui", () => ({
   SidebarRow: "SidebarRow",
   Markdown: "Markdown",
   Menu: undefined,
+  Link: undefined,
+  copyText: undefined,
   useRevealInScroll: undefined,
 }));
 vi.mock("@getpaseo/plugin/client/react-native", () => ({
