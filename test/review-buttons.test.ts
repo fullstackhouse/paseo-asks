@@ -18,6 +18,7 @@ const review = (overrides: Partial<PrReview> = {}): PrReview => ({
   reviewDecision: "REVIEW_REQUIRED",
   viewerCanMergeAsAdmin: false,
   author: "maker",
+  reviewRequests: 0,
   ...overrides,
 });
 
@@ -27,6 +28,7 @@ const bob = send("Request review from bob", "Request review on PR #30 from bob")
 const admin = send("Merge with --admin", "Merge PR #30 with --admin");
 const deliver = send("Deliver PR #30 to dev", "Deliver PR #30 to dev");
 const copilot = send("Request Copilot review", "Request a Copilot review on PR #30");
+const waitingMerge = send("Merge (squash) once approved", "Merge PR #30 with squash once approved");
 
 describe("review buttons", () => {
   it("tells merges and reviewer requests apart", () => {
@@ -53,7 +55,15 @@ describe("review buttons", () => {
     expect(reviewButtonsProblem(review({ viewerCanMergeAsAdmin: true }), [send("Merge when green", "Merge PR #30 with squash once checks pass")])).toBeNull();
     expect(reviewButtonsProblem(review({ viewerCanMergeAsAdmin: true }), [admin])).toBeNull();
     expect(reviewButtonsProblem(review({ viewerCanMergeAsAdmin: true }), [alice, bob])).toBeNull();
-    expect(reviewButtonsProblem(review(), [send("Merge (squash) once approved", "Merge PR #30 with squash once alice approves")])).toBeNull();
+    expect(reviewButtonsProblem(review({ reviewRequests: 1 }), [waitingMerge])).toBeNull();
+    expect(reviewButtonsProblem(review(), [alice, waitingMerge])).toBeNull();
+    expect(reviewButtonsProblem(review(), [send("Queue via merge-queue (skips review)", "Add the merge-queue label to PR #30")])).toBeNull();
+  });
+
+  it("refuses a merge that waits for an approval nobody was asked for", () => {
+    expect(reviewButtonsProblem(review(), [waitingMerge])).toContain("nobody has been asked for");
+    expect(reviewButtonsProblem(review(), [copilot, waitingMerge])).toContain("nobody has been asked for");
+    expect(reviewButtonsProblem(review({ viewerCanMergeAsAdmin: true }), [waitingMerge])).toBeNull();
   });
 
   it("refuses a merge the human cannot perform", () => {
@@ -82,7 +92,7 @@ describe("review buttons", () => {
     const read = ghPrReviewOf(async (args) => {
       calls.push(args);
       return JSON.stringify({
-        data: { repository: { pullRequest: { number: 30, state: "OPEN", isDraft: false, reviewDecision: "REVIEW_REQUIRED", viewerCanMergeAsAdmin: true, author: { login: "maker" } } } },
+        data: { repository: { pullRequest: { number: 30, state: "OPEN", isDraft: false, reviewDecision: "REVIEW_REQUIRED", viewerCanMergeAsAdmin: true, author: { login: "maker" }, reviewRequests: { totalCount: 0 } } } },
       });
     });
     expect(await read(`${URL}/files`)).toEqual(review({ viewerCanMergeAsAdmin: true }));
@@ -129,6 +139,14 @@ describe("ask_create and ask_update on a PR that needs a review", () => {
     expect(result.isError).toBe(true);
     expect(result.text).toContain("viewerCanMergeAsAdmin is false");
     expect(store.list(WS)).toHaveLength(0);
+  });
+
+  it("points a refused merge at the review-bypass move, not at a merge that waits on the human", async () => {
+    const result = await create([send("Merge once approved", "Merge PR #30 with squash once approved")]);
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain("nobody has been asked for");
+    expect(result.text).toContain('"Queue via merge-queue (skips review)"');
+    expect(result.text).not.toContain("with squash once approved");
   });
 
   it("accepts an ask with only a Deliver button", async () => {

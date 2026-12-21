@@ -476,8 +476,8 @@ export class AsksService {
   }
 
   /**
-   * Refuses buttons that cannot work on a PR that waits for a review: a merge the human cannot perform, a review from
-   * Copilot or the author. Agents offered both despite the instructions. Read live, since the watcher's snapshot may be
+   * Refuses buttons that cannot work on a PR that waits for a review: a merge the human cannot perform or that waits on
+   * an approval nobody was asked for, a review from Copilot or the author. Agents offered both despite the instructions. Read live, since the watcher's snapshot may be
    * minutes old or missing. When gh fails the ask goes through.
    */
   private async checkReviewButtons(ask: Pick<Ask, "kind" | "links">, actions: readonly z.output<typeof ActionInput>[]): Promise<void> {

@@ -10,6 +10,8 @@ export interface PrReview {
   /** True when the human may merge past the review: an admin past branch protection, or a ruleset bypass actor. */
   viewerCanMergeAsAdmin: boolean;
   author: string | null;
+  /** Reviews requested and not yet given. */
+  reviewRequests: number;
 }
 
 export type PrReviewOf = (url: string) => Promise<PrReview>;
@@ -67,13 +69,19 @@ export function isPrMove(ask: Pick<Ask, "kind" | "links">, actions: readonly Act
  * What cannot work among these buttons on a PR that waits for a review, or null when every one can. Only buttons whose
  * click cannot succeed are refused (SPEC-051): a merge the human cannot perform (no admin or ruleset bypass), and a
  * review request to Copilot or the author, whose review never counts toward the required one. Which buttons to offer is
- * the repo's delivery process's call, so none is required. A merge that waits for an approval can work.
+ * the repo's delivery process's call, so none is required. A merge that waits for an approval works only once someone
+ * is asked for it, on the PR or by a button beside it: otherwise the click waits on the human, who has to come back and
+ * approve or label it (casteo #4112's "Merge once approved", on a PR whose author the repo lets skip review).
  */
 export function reviewButtonsProblem(pr: PrReview, actions: readonly ActionLike[]): string | null {
   if (pr.state !== "OPEN" || pr.isDraft || pr.reviewDecision !== "REVIEW_REQUIRED") return null;
   const problems: string[] = [];
-  const merge = pr.viewerCanMergeAsAdmin ? undefined : actions.find((action) => isMergeAction(action) && !WAITS_FOR_APPROVAL.test(text(action)));
+  const merges = pr.viewerCanMergeAsAdmin ? [] : actions.filter(isMergeAction);
+  const merge = merges.find((action) => !WAITS_FOR_APPROVAL.test(text(action)));
   if (merge) problems.push(`"${merge.label}" merges a PR that still needs a review, and the human cannot merge past it (viewerCanMergeAsAdmin is false)`);
+  const reviewAsked = pr.reviewRequests > 0 || actions.some((action) => reviewerOf(action) !== null);
+  const waiting = reviewAsked ? undefined : merges.find((action) => WAITS_FOR_APPROVAL.test(text(action)));
+  if (waiting) problems.push(`"${waiting.label}" waits for an approval nobody has been asked for, so the click leaves the human a second step`);
   const bot = actions.find(isBotReview);
   if (bot) problems.push(`"${bot.label}" asks Copilot, whose review does not count toward the required one`);
   const author = pr.author ? actions.map(reviewerOf).find((login) => login?.toLowerCase() === pr.author!.toLowerCase()) : undefined;
@@ -85,7 +93,8 @@ export function reviewButtonsRefusal(pr: PrReview, problem: string): string {
   const author = pr.author ? ` or ${pr.author} (the author)` : "";
   return (
     `PR #${pr.number} is REVIEW_REQUIRED on GitHub: ${problem}. Nothing was saved. ` +
-    `Drop the buttons that cannot work. A merge must wait for the approval ("Merge PR #${pr.number} with squash once approved"); a review request names a person, never Copilot${author}.`
+    `Drop the buttons that cannot work. If the repo lets this PR merge without a review (its author on a bypass list such as reviewBypassAuthors in .ai/agentic.config.json, or a merge queue that takes it unapproved), offer that move and name it: "Queue via merge-queue (skips review)", its prompt naming the label to add. ` +
+    `Otherwise offer review requests that name a person, never Copilot${author}; a merge that waits for that approval goes beside them.`
   );
 }
 
@@ -96,7 +105,7 @@ export function ghPrReviewOf(run: (args: string[]) => Promise<string>): PrReview
     if (!match) throw new Error(`Not a PR URL: ${url}`);
     const [, owner, name, number] = match;
     const query =
-      "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){number state isDraft reviewDecision viewerCanMergeAsAdmin author{login}}}}";
+      "query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){number state isDraft reviewDecision viewerCanMergeAsAdmin author{login} reviewRequests{totalCount}}}}";
     const out = await run(["api", "graphql", "-f", `query=${query}`, "-f", `owner=${owner}`, "-f", `name=${name}`, "-F", `number=${number}`]);
     const pr = JSON.parse(out).data?.repository?.pullRequest;
     if (!pr) throw new Error(`No PR at ${url}`);
@@ -107,6 +116,7 @@ export function ghPrReviewOf(run: (args: string[]) => Promise<string>): PrReview
       reviewDecision: pr.reviewDecision || null,
       viewerCanMergeAsAdmin: Boolean(pr.viewerCanMergeAsAdmin),
       author: pr.author?.login ?? null,
+      reviewRequests: pr.reviewRequests?.totalCount ?? 0,
     };
   };
 }
