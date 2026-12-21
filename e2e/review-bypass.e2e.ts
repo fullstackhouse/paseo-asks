@@ -59,7 +59,10 @@ describe("a merge ask on a PR whose author may skip review", () => {
 
     // The check read the fake GitHub and refused the button that waits on nobody.
     expect(calls().some(({ argv }) => /viewerCanMergeAsAdmin author\{login\} reviewRequests/.test(argv.join(" "))), "the plugin's review read").toBe(true);
-    expect(await sandbox.timeline(agent), "the refusal").toMatch(/PR #7 is REVIEW_REQUIRED on GitHub/);
+    // The timeline shows tool calls, not their results: a refused first call shows as a second one.
+    const creates = (await sandbox.timeline(agent)).split("\n").filter((line) => line.startsWith("[mcp__asks__ask_create]"));
+    expect(creates[0], "the first try is the button from #4112").toContain("Merge once approved");
+    expect(creates.length, "refused, then created again").toBeGreaterThanOrEqual(2);
 
     const asks = sandbox.asks();
     expect(asks, "one ask").toHaveLength(1);
