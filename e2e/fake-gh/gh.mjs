@@ -198,6 +198,7 @@ function pr(sub, rest) {
       if (target.state !== "OPEN") fail(`X Pull request ${slug}#${target.number} (${target.title}) can't be merged: it is ${target.state.toLowerCase()}`);
       const head = one(flags, "--match-head-commit");
       if (head && head !== target.headRefOid) fail(`X Pull request ${slug}#${target.number} (${target.title}) has a different head: ${target.headRefOid}`);
+      if (flags["--admin"] && target.viewerCanMergeAsAdmin === false) fail(`X Pull request ${slug}#${target.number} is not mergeable: you are not allowed to bypass the base branch policy.`);
       if (target.mergeStateStatus === "BLOCKED" && !flags["--admin"]) {
         fail(
           `X Pull request ${slug}#${target.number} is not mergeable: the base branch policy prohibits the merge.\n` +
@@ -272,7 +273,7 @@ function restGet(path) {
   if ((match = rest.match(/^branches\/([^/]+(?:\/[^/]+)*)$/))) return { name: match[1], protected: match[1] === repo.defaultBranch };
   if ((match = rest.match(/^rules\/branches\/(.+)$/))) return [];
   if (rest === "rulesets") return [];
-  if (rest === "labels") return [...new Set(Object.values(state.prs).flatMap((candidate) => candidate.labels).concat("qa-approved"))].map((name) => ({ name }));
+  if (rest === "labels") return [...new Set(Object.values(state.prs).flatMap((candidate) => candidate.labels).concat("qa-approved", repo.labels ?? []))].map((name) => ({ name }));
   if (rest === "environments") return { total_count: 0, environments: [] };
   if (rest.startsWith("environments/")) return null;
   if (rest === "actions/workflows") return { total_count: 1, workflows: [{ id: 1, name: "CI", path: ".github/workflows/ci.yml", state: "active" }] };
@@ -287,7 +288,8 @@ function graphql(query, variables) {
   const threads = target ? threadsOf(target) : [];
   const pullRequest = target && {
     ...prJson(target),
-    viewerCanMergeAsAdmin: true,
+    // The plugin's review-button check reads these two (its gh fallback: the fake doesn't answer the host's batched read).
+    viewerCanMergeAsAdmin: target.viewerCanMergeAsAdmin ?? true,
     viewerCanUpdate: true,
     reviewRequests: { totalCount: 0, nodes: [] },
     reviewThreads: {

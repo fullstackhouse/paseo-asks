@@ -36,7 +36,7 @@ export type SandboxOptions = { path?: string[]; skills?: Record<string, string>;
 
 export type ScheduleRun = { status: string; agentId: string | null; workspaceId: string | null; attention: { reason: string; message: string | null } | null };
 
-export type Ask = { id: string; workspaceId: string; title: string; kind: string; status: string; ownerAgentId?: string; actions: { id: string; label: string; kind: string }[] };
+export type Ask = { id: string; workspaceId: string; title: string; kind: string; status: string; ownerAgentId?: string; actions: { id: string; label: string; kind: string; prompt?: string }[] };
 
 /**
  * A throwaway Paseo daemon with this plugin installed, in its own home, talking to the
