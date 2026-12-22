@@ -8,6 +8,7 @@ import {
   narrowToCategory,
   nothingWaitingText,
   UNCATEGORIZED,
+  WORKSPACES_BY_PROJECT,
 } from "../client/categories";
 import { askKey, snoozeKey } from "../client/hosted";
 import type { ScreenAsks } from "../client/screen-asks";
@@ -61,6 +62,17 @@ describe("categoryLookup", () => {
 
   it("matches by workspace id alone for asks read without a host", () => {
     expect(categoryOf(ask("w2"))).toBe(UNCATEGORIZED);
+  });
+});
+
+describe("workspaces without a project", () => {
+  // A throw here takes down everything that reads the filter: the sidebar row and the Asks screen.
+  it("are grouped apart from every project and filed in no category", () => {
+    const key = WORKSPACES_BY_PROJECT.groupBy({ project: null });
+    expect(projects.flatMap((group) => group.items.map((project) => project.key))).not.toContain(key);
+    const lookup = categoryLookup(projects, [...workspaces, { key, items: [ref("laptop", "loose")] }]);
+    expect(lookup(withHost(ask("loose"), "laptop"))).toBeUndefined();
+    expect(lookup(withHost(ask("w1"), "laptop"))).toBe("work");
   });
 });
 
