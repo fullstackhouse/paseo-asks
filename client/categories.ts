@@ -28,7 +28,8 @@ interface ProjectSnapshot {
   readonly category: Category | null;
 }
 interface WorkspaceSnapshot {
-  readonly project: Ref;
+  /** Null for a workspace that belongs to no project. */
+  readonly project: Ref | null;
 }
 
 const sdk = hostClient as {
@@ -152,7 +153,11 @@ function useCategories(): CategoryFilterState {
 }
 
 const PROJECTS_BY_CATEGORY = { groupBy: (project: ProjectSnapshot) => project.category?.id ?? UNCATEGORIZED };
-const WORKSPACES_BY_PROJECT = { groupBy: (workspace: WorkspaceSnapshot) => workspace.project.key };
+/**
+ * Exported for tests. Workspaces without a project share a key no project has, so `categoryLookup` files them nowhere:
+ * like in the sidebar, a category never shows them, Uncategorized included.
+ */
+export const WORKSPACES_BY_PROJECT = { groupBy: (workspace: WorkspaceSnapshot) => workspace.project?.key ?? "" };
 
 /** The Asks category filter, for the screen and the sidebar count. Hosts without the category hooks get none: every ask, no picker. */
 export const useCategoryFilter: () => CategoryFilterState = hooks ? useCategories : useNoCategories;
