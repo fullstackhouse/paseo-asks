@@ -15,7 +15,7 @@ export const INSTRUCTIONS_LIMIT = 4096;
 // declined most of those asks. Only *whether* to fix is settled: a fix with no clear pick still asks, and "you find" keeps
 // it off review comments, which have their own rules. A repo's delivery process sets how many fix rounds it takes.
 const OWN_GAPS = `- Gaps you find that your change creates or opens to more people belong to it: fix them in its PR (a new one if merged), don't ask whether.`;
-// Measured on the "nudges a deferred follow-up" e2e test (noisy: main passed 8 of 18 recordings, this line 9 of 14):
+// Measured on the "nudges a deferred follow-up" e2e test (noisy: main passed 10 of 21 recordings, this line 9 of 14):
 // without its example and "or it is lost" it passed 0 of 3, and with "skip minor older ones" 6 of 15. Record that test
 // several times before rewording it.
 const FOLLOW_UPS = `- Work you recommend or defer ("worth doing next time") gets a followup ask even when nothing blocks you, or it is lost with this chat; rules against offers don't apply. Skip only work you'd advise against.`;
