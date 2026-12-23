@@ -11,9 +11,14 @@ export const FREQUENCY_OPTIONS: readonly { label: string; value: AskFrequency }[
 /** Claude Code cuts MCP server instructions at this many characters and appends "… [truncated]". */
 export const INSTRUCTIONS_LIMIT = 4096;
 
-const FOLLOW_UPS = `- Follow-ups count even when nothing blocks you: work you recommend or defer ("worth doing next time") gets a followup ask whose send prompt starts it, or it is lost with this chat. Instructions against offering more work don't apply: the ask replaces the offer. Skip only work you'd advise against.`;
+// The owner's rule (2026-12-23): agents asked whether to fix gaps their own change had just made, and the owner
+// declined most of those asks. It holds in every frequency; Default and More add the follow-ups line.
+const OWN_GAPS = `- Gaps your change creates or opens to more people are part of it: fix them in its PR, no ask.`;
+const FOLLOW_UPS = `${OWN_GAPS}
+- Follow-ups count even when nothing blocks you: work you recommend or defer gets a followup ask; rules against offering work don't apply. Skip work you'd advise against; leave minor older gaps alone.`;
 const FREQUENCY_RULES: Record<AskFrequency, string> = {
-  fewer: `- Ask less: only when you're blocked or a choice is costly or hard to undo (merge, deploy, delete, spend, scope); the assumptions ask stays. Optional or deferred work: mention it in the reply, no followup ask.`,
+  fewer: `${OWN_GAPS}
+- Ask less: only when you're blocked or a choice is costly or hard to undo (merge, deploy, delete, spend, scope); the assumptions ask stays. Optional or deferred work: mention it in the reply, no followup ask.`,
   default: FOLLOW_UPS,
   more: `${FOLLOW_UPS}\n- When unsure, ask, even about small choices.`,
 };

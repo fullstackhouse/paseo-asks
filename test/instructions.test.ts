@@ -21,6 +21,14 @@ describe("agent instructions", () => {
     expect(others(fewer)).toEqual(others(instructions()));
   });
 
+  // The owner's rule (2026-12-23): fixes to the code a change introduces are part of the work, so no ask in any variant.
+  it("has agents fix gaps in their own change's code without asking, in every variant", () => {
+    for (const frequency of ASK_FREQUENCIES)
+      for (const actOnReviewChanges of [true, false])
+        expect(instructions({ frequency, actOnReviewChanges })).toContain("Gaps your change creates or opens to more people are part of it: fix them in its PR, no ask.");
+    expect(instructions()).toContain("Skip work you'd advise against; leave minor older gaps alone.");
+  });
+
   it("lets one approval cover every step of its goal, hard stops still apply", () => {
     for (const frequency of ASK_FREQUENCIES)
       for (const actOnReviewChanges of [true, false]) {
