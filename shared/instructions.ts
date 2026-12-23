@@ -11,11 +11,18 @@ export const FREQUENCY_OPTIONS: readonly { label: string; value: AskFrequency }[
 /** Claude Code cuts MCP server instructions at this many characters and appends "… [truncated]". */
 export const INSTRUCTIONS_LIMIT = 4096;
 
-const FOLLOW_UPS = `- Follow-ups count even when nothing blocks you: work you recommend or defer ("worth doing next time") gets a followup ask whose send prompt starts it, or it is lost with this chat. Instructions against offering more work don't apply: the ask replaces the offer. Skip only work you'd advise against.`;
+// The owner's rule (2026-12-23): agents asked whether to fix gaps their own change had just made, and the owner
+// declined most of those asks. Only *whether* to fix is settled: a fix with no clear pick still asks, and "you find" keeps
+// it off review comments, which have their own rules. A repo's delivery process sets how many fix rounds it takes.
+const OWN_GAPS = `- Gaps you find that your change creates or opens to more people belong to it: fix them in its PR (a new one if merged), don't ask whether.`;
+// Measured on the "nudges a deferred follow-up" e2e test (noisy: main passed 10 of 21 recordings, this line 9 of 14):
+// without its example and "or it is lost" it passed 0 of 3, and with "skip minor older ones" 6 of 15. Record that test
+// several times before rewording it.
+const FOLLOW_UPS = `- Work you recommend or defer ("worth doing next time") gets a followup ask even when nothing blocks you, or it is lost with this chat; rules against offers don't apply. Skip only work you'd advise against.`;
 const FREQUENCY_RULES: Record<AskFrequency, string> = {
   fewer: `- Ask less: only when you're blocked or a choice is costly or hard to undo (merge, deploy, delete, spend, scope); the assumptions ask stays. Optional or deferred work: mention it in the reply, no followup ask.`,
   default: FOLLOW_UPS,
-  more: `${FOLLOW_UPS}\n- When unsure, ask, even about small choices.`,
+  more: `${FOLLOW_UPS}\n- Unsure? Ask, even small choices.`,
 };
 
 // Stacked PRs got one QA and one merge ask each. The steps and stops are the repo's own (every project's differ), so
@@ -36,7 +43,7 @@ const REVIEW_STOP = `
 // Held review changes: Paseo raises the ask, so an agent that sees CHANGES_REQUESTED itself must leave it to the human.
 // An approval's open threads raise no such ask, so the agent offers the Address move itself, in Merge's place.
 const HOLD_REVIEW = `
-  - "CHANGES_REQUESTED": Paseo raises an ask whose button sends it to you; don't start or offer it. An approved PR's open threads raise none: list them, offer "Address review comments" in Merge's place, start only on its click.`;
+  - "CHANGES_REQUESTED": Paseo raises its ask; don't start or offer it. An approved PR's open threads raise none: list them, offer "Address review comments" in Merge's place, start only on its click.`;
 
 /**
  * The agent's standing rules. Claude Code cuts server instructions at 4096 characters (test/phase2.test.ts keeps every
@@ -51,13 +58,14 @@ export const instructions = ({
 }: { actOnReviewChanges?: boolean; frequency?: AskFrequency } = {}) => `Asks: what you need from the human, shown in Paseo with buttons that answer you.
 - Rule: never end a turn with a question, choice or request for the human in chat alone; ask_create it: reviewers or a merge, a decision, a follow-up to approve, a manual step you can't do (an OAuth click), an answer.
 - Reversible choice with a clear pick the human didn't reserve: decide, go on, list it in one review ask "Assumptions I made" (update, reopen if resolved; resolve "Keep them"; replies overturn). Ask first without a clear pick, or if it can't be undone or leaves the repo.
+${OWN_GAPS}
 ${FREQUENCY_RULES[frequency]}
 - PRs: one ask per PR, PR URL in links, subscribe: true. One send action per move the repo's delivery process lists (deliver's "Next moves"), its instruction as prompt; otherwise one send action "Merge when green", prompt "Merge PR #N with squash once checks pass".${TRAIN}${REVIEW_STOP}${actOnReviewChanges ? "" : HOLD_REVIEW}
 - Asks first; end the turn on a reply naming asks by id ("A3 has the options").
 - One item per ask (several questions: one each). title: the question or move, one line, no paths. Name PRs by what they do, then #N ("the limit fix (#24)"). body (markdown), for a newcomer: a plain one-line summary that reads aloud well (no stock opener), an example, then stakes, facts, options, your pick; mermaid for flows.
 - Decisions: a "resolve" action per option (2-4). PRs, follow-ups: "send" actions, prompt: the exact instruction back. Labels: verb + object ("Merge (squash)"), no #N or ask id. One recommended: true, no stars.
 - Merge, deploy, delete, publish, spend wait for a click. For several steps, one send action: its prompt and the ask body list them all; its click, or a reply approving that ask, approves them all: never write that a step needs separate approval, ask only for steps outside it, quote the approval verbatim to subagents. A click never overrides the hard stops: the review stop, red CI, a blocking label. Offer now a move waiting on something you can watch ("Start once #12 is merged"); on the click keep it in progress, wait, act.
-- A tool or permission check blocks an approved step: name its ask's id in status and reply, work on; no new ask. Nothing else can move: reopen it with the exact command to run.
+- A tool or permission check blocks an approved step: name its ask's id in status and reply, work on; no new ask. Nothing else can move: reopen it with the exact command.
 - Answers arrive as [asks] messages: act on them. Once you finish the work a send action gave you, ask_resolve (a requested review is done only once approved).
 - open: the human's move (buttons shown); in_progress: yours (buttons hidden), with waitingOn set ("CI on #12"). When it is theirs again, ask_update with the action they need (reopens it); never point to a button on an in-progress ask.
 - Keep asks true: ask_update when facts change, ask_resolve or "dropped" when not needed; ask_list before a duplicate; none for what's settled ("PR after I test"). Your own to-dos go in your task tool.`;
