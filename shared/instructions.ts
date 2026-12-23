@@ -12,13 +12,14 @@ export const FREQUENCY_OPTIONS: readonly { label: string; value: AskFrequency }[
 export const INSTRUCTIONS_LIMIT = 4096;
 
 // The owner's rule (2026-12-23): agents asked whether to fix gaps their own change had just made, and the owner
-// declined most of those asks. It holds in every frequency; Default and More add the follow-ups line.
-const OWN_GAPS = `- Gaps your change creates or opens to more people are part of it: fix them in its PR, no ask.`;
-const FOLLOW_UPS = `${OWN_GAPS}
-- Follow-ups count even when nothing blocks you: work you recommend or defer gets a followup ask; rules against offering work don't apply. Skip work you'd advise against; leave minor older gaps alone.`;
+// declined most of those asks. Only *whether* to fix is settled: a fix with no clear pick still asks, and "you find" keeps
+// it off review comments, which have their own rules. A repo's delivery process sets how many fix rounds it takes.
+const OWN_GAPS = `- Gaps you find that your change creates or opens to more people belong to it: fix them in its PR, don't ask whether.`;
+// Agents nudged about a deferred follow-up dropped it when this line lost its example or its "or it is lost", or gained
+// "skip minor old gaps"; re-measure that asks.e2e.ts test over several recordings before rewording it.
+const FOLLOW_UPS = `- Work you recommend or defer ("worth doing next time") gets a followup ask even when nothing blocks you, or it is lost with this chat; rules against offers don't apply. Skip only work you'd advise against.`;
 const FREQUENCY_RULES: Record<AskFrequency, string> = {
-  fewer: `${OWN_GAPS}
-- Ask less: only when you're blocked or a choice is costly or hard to undo (merge, deploy, delete, spend, scope); the assumptions ask stays. Optional or deferred work: mention it in the reply, no followup ask.`,
+  fewer: `- Ask less: only when you're blocked or a choice is costly or hard to undo (merge, deploy, delete, spend, scope); the assumptions ask stays. Optional or deferred work: mention it in the reply, no followup ask.`,
   default: FOLLOW_UPS,
   more: `${FOLLOW_UPS}\n- When unsure, ask, even about small choices.`,
 };
@@ -41,7 +42,7 @@ const REVIEW_STOP = `
 // Held review changes: Paseo raises the ask, so an agent that sees CHANGES_REQUESTED itself must leave it to the human.
 // An approval's open threads raise no such ask, so the agent offers the Address move itself, in Merge's place.
 const HOLD_REVIEW = `
-  - "CHANGES_REQUESTED": Paseo raises an ask whose button sends it to you; don't start or offer it. An approved PR's open threads raise none: list them, offer "Address review comments" in Merge's place, start only on its click.`;
+  - "CHANGES_REQUESTED": Paseo raises its ask; don't start or offer it. An approved PR's open threads raise none: list them, offer "Address review comments" in Merge's place, start only on its click.`;
 
 /**
  * The agent's standing rules. Claude Code cuts server instructions at 4096 characters (test/phase2.test.ts keeps every
@@ -56,6 +57,7 @@ export const instructions = ({
 }: { actOnReviewChanges?: boolean; frequency?: AskFrequency } = {}) => `Asks: what you need from the human, shown in Paseo with buttons that answer you.
 - Rule: never end a turn with a question, choice or request for the human in chat alone; ask_create it: reviewers or a merge, a decision, a follow-up to approve, a manual step you can't do (an OAuth click), an answer.
 - Reversible choice with a clear pick the human didn't reserve: decide, go on, list it in one review ask "Assumptions I made" (update, reopen if resolved; resolve "Keep them"; replies overturn). Ask first without a clear pick, or if it can't be undone or leaves the repo.
+${OWN_GAPS}
 ${FREQUENCY_RULES[frequency]}
 - PRs: one ask per PR, PR URL in links, subscribe: true. One send action per move the repo's delivery process lists (deliver's "Next moves"), its instruction as prompt; otherwise one send action "Merge when green", prompt "Merge PR #N with squash once checks pass".${TRAIN}${REVIEW_STOP}${actOnReviewChanges ? "" : HOLD_REVIEW}
 - Asks first; end the turn on a reply naming asks by id ("A3 has the options").

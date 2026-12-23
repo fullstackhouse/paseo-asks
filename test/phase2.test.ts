@@ -641,8 +641,8 @@ describe("phase 2", () => {
   it("tells agents to leave requested changes to the human only while reviews are held", () => {
     const told = instructions();
     const held = instructions({ actOnReviewChanges: false });
-    expect(told).not.toContain("Paseo raises an ask");
-    expect(held).toContain("Paseo raises an ask whose button sends it to you; don't start or offer it");
+    expect(told).not.toContain("Paseo raises its ask");
+    expect(held).toContain("Paseo raises its ask; don't start or offer it");
     expect(held).toContain(`An approved PR's open threads raise none: list them, offer "Address review comments" in Merge's place`);
     expect(held).not.toContain("next to Merge");
     expect(held.replace(/\n  - "CHANGES_REQUESTED".*/, "")).toBe(told);

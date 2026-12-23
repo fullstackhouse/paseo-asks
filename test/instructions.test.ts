@@ -6,27 +6,26 @@ describe("agent instructions", () => {
   it("keeps the follow-up rule on Default and adds a rule on More", () => {
     const base = instructions();
     expect(instructions({ frequency: "default" })).toBe(base);
-    expect(base).toContain("Follow-ups count even when nothing blocks you");
-    expect(instructions({ frequency: "more" })).toContain("Follow-ups count even when nothing blocks you");
+    expect(base).toContain("Work you recommend or defer (\"worth doing next time\") gets a followup ask even when nothing blocks you");
+    expect(instructions({ frequency: "more" })).toContain("Work you recommend or defer (\"worth doing next time\") gets a followup ask even when nothing blocks you");
     expect(instructions({ frequency: "more" })).toContain("When unsure, ask, even about small choices.");
   });
 
   it("swaps the follow-up rule for an ask-less rule on Fewer", () => {
     const fewer = instructions({ frequency: "fewer" });
-    expect(fewer).not.toContain("Follow-ups count");
+    expect(fewer).not.toContain("gets a followup ask");
     expect(fewer).toContain("Ask less: only when you're blocked");
     expect(fewer).toContain("the assumptions ask stays");
     // Only that line changes.
-    const others = (text: string) => text.split("\n").filter((line) => !line.startsWith("- Follow-ups") && !line.startsWith("- Ask less"));
+    const others = (text: string) => text.split("\n").filter((line) => !line.startsWith("- Work you recommend") && !line.startsWith("- Ask less"));
     expect(others(fewer)).toEqual(others(instructions()));
   });
 
-  // The owner's rule (2026-12-23): fixes to the code a change introduces are part of the work, so no ask in any variant.
+  // The owner's rule (2026-12-23): fixes to gaps a change creates, or exposes to more people, are part of the work.
   it("has agents fix gaps in their own change's code without asking, in every variant", () => {
     for (const frequency of ASK_FREQUENCIES)
       for (const actOnReviewChanges of [true, false])
-        expect(instructions({ frequency, actOnReviewChanges })).toContain("Gaps your change creates or opens to more people are part of it: fix them in its PR, no ask.");
-    expect(instructions()).toContain("Skip work you'd advise against; leave minor older gaps alone.");
+        expect(instructions({ frequency, actOnReviewChanges })).toContain("Gaps you find that your change creates or opens to more people belong to it: fix them in its PR, don't ask whether.");
   });
 
   it("lets one approval cover every step of its goal, hard stops still apply", () => {
