@@ -668,6 +668,16 @@ describe("phase 2", () => {
     }
   });
 
+  // 16 of 19 follow-up fixes the owner approved came back as a separate merge ask (2026-12-17..23): a code fix's
+  // button carries it to the repo's merge move, with a stop-at-ready option beside it.
+  it("offers a code fix as Fix and ship, plus Fix, stop at ready, in every variant", () => {
+    for (const frequency of ASK_FREQUENCIES) {
+      for (const rules of [instructions({ frequency }), instructions({ frequency, actOnReviewChanges: false })]) {
+        expect(rules).toContain(`Code fix: "Fix and ship" (fix, then the repo's merge move), "Fix, stop at ready".`);
+      }
+    }
+  });
+
   // SPEC-051: the plugin holds no delivery policy; the repo's delivery process names the buttons.
   it("gives PRs one generic rule: the repo's buttons, else one Merge that waits for green", () => {
     for (const rules of [instructions(), instructions({ actOnReviewChanges: false })]) {
