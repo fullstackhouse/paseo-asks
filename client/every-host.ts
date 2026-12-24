@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } f
 import { AppState, Platform } from "react-native";
 import { actOnAsk, discussAsk, locateAsk, putOffAsk, type Ask } from "../shared/asks";
 import type { OpenAgent } from "./navigation";
-import { isCurrent, isLocking, sendFailure, type HostAsks, type SendFailure, type SendVerb, type UnknownOutcome } from "./all-hosts";
+import { isCatchingUp, isCurrent, isLocking, sendFailure, type HostAsks, type SendFailure, type SendVerb, type UnknownOutcome } from "./all-hosts";
 import { HostAsksStore, type FocusSource, type HostClients, type HostRpc, type HostsSnapshot, type QueuedAnswer } from "./host-store";
 import { askKey, hostOf, sendFor } from "./hosted";
 import { sendChange } from "./send-change";
@@ -107,6 +107,8 @@ export interface AskHostState {
    * host (`queued`). Discuss, voice and the agent's chat need the host.
    */
   stale: boolean;
+  /** Stale only because its host is being read again: takes a moment, so the card doesn't mention it. */
+  catchingUp: boolean;
   label?: string;
   /** When the ask's host was last read (epoch ms). */
   readAt?: number;
@@ -122,7 +124,7 @@ export interface AskHostState {
 export function useAskHostState(ask: Ask): AskHostState {
   const host = hostOf(ask);
   const snapshot = useSnapshot(host !== undefined);
-  if (!host) return { stale: false, confirming: false, locked: false };
+  if (!host) return { stale: false, catchingUp: false, confirming: false, locked: false };
   const entry = hostEntry(snapshot, host.serverId);
   const stale = !entry || !isCurrent(entry);
   const unknown = snapshot.unknown.get(askKey(ask));
@@ -130,7 +132,8 @@ export function useAskHostState(ask: Ask): AskHostState {
   const confirming = snapshot.awaiting.has(askKey(ask)) || snapshot.sending.has(askKey(ask));
   const queued = snapshot.queued.get(askKey(ask));
   const locked = confirming || queued !== undefined || isLocking(unknown);
-  return { stale, label: entry?.label ?? host.serverId, readAt: entry?.readAt, unknown, confirming, queued, locked };
+  const catchingUp = entry !== undefined && isCatchingUp(entry);
+  return { stale, catchingUp, label: entry?.label ?? host.serverId, readAt: entry?.readAt, unknown, confirming, queued, locked };
 }
 
 /** Set by the every-host screen: an ask on it without a host is refused rather than sent to the selected host. */

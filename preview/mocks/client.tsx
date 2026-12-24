@@ -35,11 +35,12 @@ async function call(contract: Contract, input: any): Promise<any> {
 const everyHost = new URLSearchParams(location.search).has("hosts");
 let online = true;
 const hostListeners = new Set<() => void>();
-let hosts = [{ serverId: "work-box", label: "work-box", status: "online" as "online" | "offline" }];
+let hosts = [{ serverId: "work-box", label: "work-box", status: "online" as "online" | "offline" | "error" }];
 
-export function setOnline(next: boolean) {
+/** `dropped`: the connection broke and the app is reconnecting, as after a phone reopens it. */
+export function setOnline(next: boolean, dropped = false) {
   online = next;
-  hosts = [{ ...hosts[0]!, status: next ? "online" : "offline" }];
+  hosts = [{ ...hosts[0]!, status: next ? "online" : dropped ? "error" : "offline" }];
   for (const listener of hostListeners) listener();
 }
 

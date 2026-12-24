@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import type { Ask } from "../shared/asks";
-import { hostNotices, isCurrent, noticeText, unknownHosts, type HostNotice } from "./all-hosts";
+import { hostNotices, isCatchingUp, isChecking, isCurrent, noticeText, unknownHosts, type HostNotice } from "./all-hosts";
 import { asksChanged } from "./changes";
 import { hostStore, useEveryHost } from "./every-host";
 import { askKey, hostOf, workspaceKey } from "./hosted";
@@ -28,9 +28,13 @@ export interface ScreenAsks {
   snoozed: ReadonlySet<string>;
   /** The ask's host can't be read now: shown as last read; answers to it wait for the host. */
   stale(ask: Ask): boolean;
+  /** `stale`, and not merely being read again: the row says so. */
+  outOfDate(ask: Ask): boolean;
   notices: HostNotice[];
   /** Hosts whose asks aren't known now; while any are, no view may say nothing waits. */
   unknown: string[];
+  /** Those hosts are all just being read, so an empty view says it is checking. */
+  checking: boolean;
   /**
    * Every host: answered asks waiting for a fresh read of their host (the store's lock), and answers waiting for their
    * host to be back; they leave Needs you.
@@ -53,8 +57,10 @@ function useOneHost(): ScreenAsks {
       groupOf: (ask: Pick<Ask, "workspaceId" | "parentWorkspaceId">) => listedUnder(asks.data?.workspaceNames, ask),
       snoozed,
       stale: () => false,
+      outOfDate: () => false,
       notices: [],
       unknown: [],
+      checking: false,
     }),
     [asks.isPending, asks.isError, asks.error, asks.data, asks.dataUpdatedAt, snoozed],
   );
@@ -92,8 +98,14 @@ function useAllHosts(): ScreenAsks {
         const entry = host && byId.get(host.serverId);
         return !entry || !isCurrent(entry);
       },
+      outOfDate: (ask: Ask) => {
+        const host = hostOf(ask);
+        const entry = host && byId.get(host.serverId);
+        return !entry || (!isCurrent(entry) && !isCatchingUp(entry));
+      },
       notices: only && only.asks === undefined ? [] : hostNotices(hosts),
       unknown: unknownHosts(hosts),
+      checking: isChecking(hosts),
       awaiting:
         snapshot.queued.size || snapshot.sending.size
           ? new Set([...snapshot.awaiting, ...snapshot.queued.keys(), ...snapshot.sending])

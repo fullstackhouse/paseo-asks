@@ -264,6 +264,25 @@ describe("coming back from the background", () => {
     expect(t.store.getSnapshot().hosts[0]!.problem).toBeUndefined();
   });
 
+  it("on native, gives a connection that dropped in the background its full time to reconnect", async () => {
+    const focus = new Focus(true);
+    const t = await setup({ focus });
+    const problem = () => t.store.getSnapshot().hosts[0]!.problem;
+    focus.set(false);
+    t.store.setHosts([{ serverId: "srv", label: "laptop", status: "error" }]);
+    await new Promise((resolve) => setTimeout(resolve, 250)); // its time runs out in the background
+    expect(problem()).toEqual({ kind: "offline" });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 60_000);
+    focus.set(true);
+    vi.useRealTimers();
+    expect(problem()).toEqual({ kind: "loading" });
+    t.store.setHosts([{ serverId: "srv", label: "laptop", status: "connecting" }]);
+    expect(problem()).toEqual({ kind: "loading" });
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(problem()).toEqual({ kind: "offline" });
+  });
+
   it("on web and desktop, keeps a subscribed host current across a tab switch", async () => {
     const focus = new Focus(false);
     const t = await setup({ focus });
