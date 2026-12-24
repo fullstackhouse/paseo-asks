@@ -144,6 +144,8 @@ describe("narrowToCategory", () => {
     groupOf: (ask) => ask.workspaceId,
     snoozed: new Set(),
     stale: () => false,
+    outOfDate: () => false,
+    checking: false,
     notices: [],
     unknown: [],
     ...fields,

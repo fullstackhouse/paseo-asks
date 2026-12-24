@@ -20,6 +20,7 @@ import {
 import { askKey, queueOrder } from "./deck";
 import { usePutOff } from "./put-off";
 import { snoozeKey } from "./hosted";
+import { CHECKING_TEXT } from "./all-hosts";
 import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
 import { useAnswered, useScreenAsks } from "./screen-asks";
 import { elsewhereText, nothingWaitingText } from "./categories";
@@ -85,7 +86,7 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
           select(next, true);
         }
       : undefined;
-  const empty = filterEmpty(filter, asks.unknown, asks.category);
+  const empty = asks.checking ? CHECKING_TEXT : filterEmpty(filter, asks.unknown, asks.category);
 
   return (
     <View
@@ -117,7 +118,7 @@ export function AsksSplit(props: { theme: PluginTheme; openAgent?: OpenAgent }) 
                 ask={ask}
                 workspaceName={asks.workspaceName(ask)}
                 snoozed={snoozed.has(snoozeKey(ask))}
-                stale={asks.stale(ask)}
+                stale={asks.outOfDate(ask)}
                 selected={ask === selected}
                 revealPass={ask === selected ? revealPass : 0}
                 styles={styles}

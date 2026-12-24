@@ -21,7 +21,7 @@ export function hostSuffix(ask: object): string {
   return label ? `, on ${label}` : "";
 }
 
-/** One line per host whose asks aren't current: offline, failing, not answering, without Asks, or still loading. */
+/** One line per host in trouble (offline, failing, not answering, without Asks), and one for all first reads. */
 export function HostNotices({ notices, theme }: { notices: readonly HostNotice[]; theme: PluginTheme }) {
   if (notices.length === 0) return null;
   return (
@@ -29,7 +29,7 @@ export function HostNotices({ notices, theme }: { notices: readonly HostNotice[]
       {notices.map((notice) => {
         const color = notice.tone === "warning" ? theme.colors.statusWarning : theme.colors.foregroundMuted;
         return (
-          <View key={notice.serverId} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+          <View key={`${notice.tone}:${notice.serverId}`} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
             <View style={{ paddingTop: 2 }}>
               <Icon name={notice.tone === "warning" ? "TriangleAlert" : "LoaderCircle"} size={14} color={color} />
             </View>

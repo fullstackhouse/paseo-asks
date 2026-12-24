@@ -5,6 +5,7 @@ import {
   countBadge,
   emptyText,
   hostNotices,
+  isChecking,
   isCurrent,
   noticeText,
   queuedOutcomeText,
@@ -173,8 +174,24 @@ describe("host notices", () => {
       "work-box is offline. What's waiting there isn't known.",
     );
     expect(noticeText(host("s", "work-box", [ask("A1", "w")], { problem: { kind: "offline" } }))).toBe(
-      "work-box is offline. Showing its asks from 14:02. Answers wait here and are sent once work-box is read again, if the ask hasn't changed.",
+      "work-box is offline. Showing its asks from 14:02.",
     );
+  });
+
+  it("says nothing while hosts read before are read again, and an empty view says it is checking", () => {
+    const again = ["a", "b", "c"].map((id) => host(id, id, [ask("A1", "w")], { problem: { kind: "loading" } }));
+    expect(hostNotices(again)).toEqual([]);
+    expect(isChecking(again)).toBe(true);
+    expect(isChecking([...again, host("d", "d", undefined, { problem: { kind: "offline" } })])).toBe(false);
+    expect(isChecking([host("a", "a", [])])).toBe(false);
+  });
+
+  it("names every host read for the first time in one notice, after the ones in trouble", () => {
+    const loading = ["a", "b"].map((id) => host(id, id, undefined, { problem: { kind: "loading" } }));
+    expect(hostNotices([...loading, host("c", "c", undefined, { problem: { kind: "offline" } })]).map((notice) => [notice.tone, notice.text])).toEqual([
+      ["warning", "c is offline. What's waiting there isn't known."],
+      ["muted", "Loading asks from a and b…"],
+    ]);
   });
 
   it("says what went wrong on one host for each failure", () => {
@@ -404,6 +421,47 @@ describe("HostAsksStore", () => {
     expect(host("broken").problem).toEqual({ kind: "failed", message: "boom" });
     expect(host("old").problem).toEqual({ kind: "version" });
     expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 1, uncounted: ["missing", "broken", "old"], loading: [] });
+  });
+
+  it("says nothing about a short drop, then offline once it lasts, without flickering through the retries", async () => {
+    const { store, summaries, host } = setup("srv_a");
+    const status = (next: HostSummary["status"]) => store.setHosts(summaries().map((summary) => ({ ...summary, status: next })));
+    status("online");
+    store.retain();
+    await flush();
+    status("error");
+    expect(hostNotices(store.getSnapshot().hosts)).toEqual([]);
+    status("connecting");
+    status("online");
+    await flush();
+    vi.advanceTimersByTime(10_000);
+    await flush();
+    expect(host("srv_a").problem).toBeUndefined();
+
+    status("error");
+    vi.advanceTimersByTime(6000);
+    status("connecting");
+    vi.advanceTimersByTime(4000);
+    expect(host("srv_a").problem).toEqual({ kind: "offline" });
+    status("error");
+    status("connecting");
+    expect(host("srv_a").problem).toEqual({ kind: "offline" });
+    status("online");
+    await flush();
+    expect(host("srv_a").problem).toBeUndefined();
+  });
+
+  it("treats a read that failed on a lost connection as a drop", async () => {
+    const { fakes, store, summaries, host } = setup("srv_a");
+    store.setHosts(summaries());
+    store.retain();
+    await flush();
+    fakes.get("srv_a")!.behaviour = { code: "DAEMON_CONNECTION_LOST" };
+    store.refresh("srv_a");
+    await flush();
+    expect(host("srv_a").problem).toEqual({ kind: "loading" });
+    vi.advanceTimersByTime(10_000);
+    expect(host("srv_a").problem).toEqual({ kind: "offline" });
   });
 
   it("doesn't read an offline host, keeps its last asks out of date, and refreshes it when it's back", async () => {

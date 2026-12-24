@@ -13,7 +13,7 @@ import {
   type Ref,
 } from "react";
 import { Image, Platform, Pressable, Text, View } from "react-native";
-import { clock, emptyText, settlementText } from "./all-hosts";
+import { CHECKING_TEXT, clock, emptyText, settlementText } from "./all-hosts";
 import { useAsks } from "./asks-query";
 import { asksChanged } from "./changes";
 import { useDraft } from "./drafts";
@@ -174,7 +174,7 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
               size={20}
               color={theme.colors.foregroundMuted}
             />
-            <Text style={styles.queueEmptyText}>{filterEmpty(filter, asks.unknown, asks.category)}</Text>
+            <Text style={styles.queueEmptyText}>{asks.checking ? CHECKING_TEXT : filterEmpty(filter, asks.unknown, asks.category)}</Text>
           </View>
         ) : (
           <View style={styles.queueList}>
@@ -184,7 +184,7 @@ function MainAsks({ theme, compact, openAgent, onShowCards }: ViewProps) {
                 ask={ask}
                 workspaceName={asks.workspaceName(ask)}
                 snoozed={snoozed.has(snoozeKey(ask))}
-                stale={asks.stale(ask)}
+                stale={asks.outOfDate(ask)}
                 styles={styles}
                 theme={theme}
                 {...open.rowProps(ask)}
@@ -1086,7 +1086,7 @@ export function AskDetailBody({
 
   return (
     <View style={styles.detail}>
-      {host.stale && !host.queued && (
+      {host.stale && !host.catchingUp && !host.queued && (
         <Text style={styles.orphaned}>
           {host.readAt ? `As read at ${clock(host.readAt)}. ` : ""}An answer waits here until {host.label} is back.
         </Text>

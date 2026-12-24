@@ -43,6 +43,14 @@ export function isCurrent(host: HostAsks): boolean {
   return host.asks !== undefined && host.problem === undefined;
 }
 
+/**
+ * Its asks were read before and are being read again (the app was reopened, the connection came back). It lasts a
+ * moment and turns into another problem when it doesn't, so nothing on screen mentions it.
+ */
+export function isCatchingUp(host: HostAsks): boolean {
+  return host.asks !== undefined && host.problem?.kind === "loading";
+}
+
 /** How long a host may take to list its asks before it shows as not answering. */
 export const HOST_READ_TIMEOUT_MS = 10_000;
 
@@ -96,17 +104,16 @@ export function clock(epochMs: number): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
-/** The notice a host shows on the Asks screen, or undefined while its asks are current. */
+/** The notice a host shows on the Asks screen, or undefined while its asks are current or being read again. */
 export function noticeText(host: HostAsks): string | undefined {
   const { problem, label } = host;
   if (!problem) return undefined;
   const kept = host.asks !== undefined && host.readAt !== undefined;
-  const old = kept
-    ? ` Showing its asks from ${clock(host.readAt!)}. Answers wait here and are sent once ${label} is read again, if the ask hasn't changed.`
-    : "";
+  // That answers wait for the host is said on the ask's card.
+  const old = kept ? ` Showing its asks from ${clock(host.readAt!)}.` : "";
   switch (problem.kind) {
     case "loading":
-      return kept ? `Reading ${label} again…${old}` : `Loading asks from ${label}…`;
+      return isCatchingUp(host) ? undefined : `Loading asks from ${label}…`;
     case "offline":
       return kept ? `${label} is offline.${old}` : `${label} is offline. What's waiting there isn't known.`;
     case "unavailable":
@@ -127,12 +134,16 @@ export interface HostNotice {
   tone: "muted" | "warning";
 }
 
+/** One notice per host in trouble, and a single one for all hosts being read for the first time. */
 export function hostNotices(hosts: readonly HostAsks[]): HostNotice[] {
-  return hosts.flatMap((host) => {
-    const text = noticeText(host);
-    if (!text) return [];
-    return [{ serverId: host.serverId, text, tone: host.problem?.kind === "loading" ? ("muted" as const) : ("warning" as const) }];
+  const loading = hosts.filter((host) => host.problem?.kind === "loading" && !isCatchingUp(host));
+  const notices: HostNotice[] = hosts.flatMap((host) => {
+    const text = host.problem?.kind === "loading" ? undefined : noticeText(host);
+    return text ? [{ serverId: host.serverId, text, tone: "warning" as const }] : [];
   });
+  if (loading.length > 0)
+    notices.push({ serverId: loading[0]!.serverId, text: `Loading asks from ${joinLabels(loading.map((host) => host.label))}…`, tone: "muted" });
+  return notices;
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -186,6 +197,14 @@ export function countBadge({ count, uncounted, loading }: CombinedCount): CountB
 export function unknownHosts(hosts: readonly HostAsks[]): string[] {
   return hosts.filter((host) => !isCurrent(host)).map((host) => host.label);
 }
+
+/** Every host whose asks aren't known now is just being read: an empty view says it is checking, not that hosts failed. */
+export function isChecking(hosts: readonly HostAsks[]): boolean {
+  const unknown = hosts.filter((host) => !isCurrent(host));
+  return unknown.length > 0 && unknown.every((host) => host.problem?.kind === "loading");
+}
+
+export const CHECKING_TEXT = "Checking for asks…";
 
 /** An empty view's text: the usual one when every host answered, else one that says what isn't known. */
 export function emptyText(usual: string, nothingFromAnswered: string, unknown: readonly string[]): string {

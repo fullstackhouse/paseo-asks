@@ -161,7 +161,7 @@ interface Entry {
   poll?: ReturnType<typeof setInterval>;
   inflight?: { id: number; timer: ReturnType<typeof setTimeout> };
   again: boolean;
-  /** While the app is still connecting to the host: when that has taken too long, it reads as offline. */
+  /** While the app is connecting, or reconnecting after a drop: when that has taken too long, it reads as offline. */
   connecting?: ReturnType<typeof setTimeout>;
   /** The change subscription is live: polls drop to the backstop. */
   subscribed: boolean;
@@ -305,12 +305,15 @@ export class HostAsksStore {
         changed = true;
       }
       if (previous.status !== summary.status) {
-        this.watchConnecting(entry);
         // A reconnect gets new handles: whatever ran on the old connection ends here.
         this.stop(entry);
         if (summary.status === "online") {
+          this.stopConnecting(entry);
           if (this.consumers > 0) this.startIfOnline(entry);
-        } else entry.state = { ...entry.state, problem: connectionProblem(summary.status) };
+        } else if (entry.state.asks === undefined) {
+          this.watchConnecting(entry);
+          entry.state = { ...entry.state, problem: connectionProblem(summary.status) };
+        } else entry.state = { ...entry.state, problem: this.dropped(entry) };
       }
     }
     this.order = summaries.map((host) => host.serverId);
@@ -498,15 +501,36 @@ export class HostAsksStore {
     for (const listener of this.listeners) listener();
   }
 
-  /** A host the app can't finish connecting to within the time limit can't be counted: it reads as offline. */
-  private watchConnecting(entry: Entry): void {
+  /**
+   * The problem of a host whose asks are known and whose connection dropped. The app reconnects by itself, usually
+   * within a second or two (a phone drops every connection in the background), so the host reads as offline only
+   * after the time limit, and then stays offline through the retries until it is online.
+   */
+  private dropped(entry: Entry): HostProblem {
+    if (entry.summary.status === "offline" || entry.state.problem?.kind === "offline") {
+      this.stopConnecting(entry);
+      return { kind: "offline" };
+    }
+    if (!entry.connecting) this.offlineAfterLimit(entry);
+    return { kind: "loading" };
+  }
+
+  private stopConnecting(entry: Entry): void {
     if (entry.connecting) clearTimeout(entry.connecting);
     entry.connecting = undefined;
+  }
+
+  /** A host the app can't finish connecting to within the time limit can't be counted: it reads as offline. */
+  private watchConnecting(entry: Entry): void {
+    this.stopConnecting(entry);
     const { status } = entry.summary;
-    if (status !== "idle" && status !== "connecting") return;
+    if (status === "idle" || status === "connecting") this.offlineAfterLimit(entry);
+  }
+
+  private offlineAfterLimit(entry: Entry): void {
     entry.connecting = setTimeout(() => {
       entry.connecting = undefined;
-      if (entry.summary.status !== status || entry.state.problem?.kind !== "loading") return;
+      if (entry.state.problem?.kind !== "loading") return;
       entry.state = { ...entry.state, problem: { kind: "offline" } };
       this.emit();
     }, this.options.timeoutMs ?? HOST_READ_TIMEOUT_MS);
@@ -551,6 +575,14 @@ export class HostAsksStore {
     let changed = false;
     const suspends = this.options.focus?.suspendsInBackground === true;
     for (const entry of this.entries.values()) {
+      const { status } = entry.summary;
+      // The drop happened while the app was suspended, and its time ran out there: reconnecting starts now.
+      if (hiddenFor >= STALE_AFTER_MS && suspends && entry.state.asks !== undefined && status !== "online" && status !== "offline") {
+        this.stopConnecting(entry);
+        entry.state = { ...entry.state, problem: { kind: "loading" } };
+        this.offlineAfterLimit(entry);
+        changed = true;
+      }
       if (!entry.running) continue;
       // Pushes can't be trusted after a long pause where the OS suspends the app, nor for a host that has none.
       if (hiddenFor >= STALE_AFTER_MS && (suspends || !entry.subscribed)) {
@@ -676,6 +708,7 @@ export class HostAsksStore {
     // A read that started before the host had to be read afresh updates the list but doesn't make it current.
     const fresh = entry.freshAfter === undefined || readId > entry.freshAfter;
     if (fresh) entry.freshAfter = undefined;
+    this.stopConnecting(entry);
     entry.state = {
       ...entry.state,
       asks,
@@ -772,7 +805,11 @@ export class HostAsksStore {
   }
 
   private failed(entry: Entry, error: unknown): void {
-    entry.state = { ...entry.state, problem: readProblem(error) };
+    const problem = readProblem(error);
+    // The read can fail before the host's status says the connection dropped.
+    const droppedNow = problem.kind === "offline" && entry.state.asks !== undefined;
+    if (!droppedNow) this.stopConnecting(entry);
+    entry.state = { ...entry.state, problem: droppedNow ? this.dropped(entry) : problem };
     this.emit();
   }
 }

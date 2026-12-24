@@ -64,6 +64,7 @@ function Hosts() {
     <QueryClientProvider client={new QueryClient()}>
       <View style={{ flexDirection: "row", gap: 8, padding: 8 }}>
         <button id="offline" onClick={() => setOnline(false)}>Go offline</button>
+        <button id="drop" onClick={() => setOnline(false, true)}>Drop connection</button>
         <button id="online" onClick={() => setOnline(true)}>Back online</button>
       </View>
       <View style={{ flexDirection: "row", gap: 16 }}>

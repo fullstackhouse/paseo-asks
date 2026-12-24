@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Pressable, Text, View } from "react-native";
 import type { Ask } from "../shared/asks";
 import { spokenText } from "../shared/spoken";
-import { emptyText } from "./all-hosts";
+import { CHECKING_TEXT, emptyText } from "./all-hosts";
 import {
   AskDetailBody,
   Button,
@@ -127,7 +127,7 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
           <Icon name="X" size={22} color={theme.colors.foreground} />
         </Pressable>
         <Text style={deckStyles.count} numberOfLines={1}>
-          {deck.length > 0 ? `${deck.length} left` : unsure ? "Not all hosts answered" : "All caught up"}
+          {deck.length > 0 ? `${deck.length} left` : asks.checking ? "Checking…" : unsure ? "Not all hosts answered" : "All caught up"}
         </Text>
         <View style={deckStyles.headerEnd}>
           <CategoryPicker />
@@ -192,7 +192,9 @@ export function AskDeck(props: { theme: PluginTheme; compact: boolean; openAgent
         <View style={deckStyles.empty}>
           {!unsure && <Icon name="Check" size={28} color={theme.colors.statusSuccess} />}
           <Text style={[deckStyles.emptyText, unsure && deckStyles.emptyUnsure]}>
-            {emptyText(putOffNow > 0 ? "No other asks waiting on you." : nothingWaitingText(asks.category), "No asks for you from the hosts that answered.", asks.unknown)}
+            {asks.checking
+              ? CHECKING_TEXT
+              : emptyText(putOffNow > 0 ? "No other asks waiting on you." : nothingWaitingText(asks.category), "No asks for you from the hosts that answered.", asks.unknown)}
           </Text>
           {putOffNow > 0 && <Text style={deckStyles.emptyText}>{putOffNote(putOffNow)}</Text>}
           {!unsure && elsewhereText(asks.category) && (
