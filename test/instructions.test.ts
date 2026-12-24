@@ -17,7 +17,7 @@ describe("agent instructions", () => {
     expect(fewer).toContain("Ask less: only when you're blocked");
     expect(fewer).toContain("the assumptions ask stays");
     // Only that line changes.
-    const others = (text: string) => text.split("\n").filter((line) => !line.startsWith("- Work you recommend") && !line.startsWith("- Ask less"));
+    const others = (text: string) => text.split("\n").filter((line) => !line.startsWith("- Work you recommend") && !line.startsWith("- Code follow-up") && !line.startsWith("- Ask less"));
     expect(others(fewer)).toEqual(others(instructions()));
   });
 
@@ -26,6 +26,16 @@ describe("agent instructions", () => {
     for (const frequency of ASK_FREQUENCIES)
       for (const actOnReviewChanges of [true, false])
         expect(instructions({ frequency, actOnReviewChanges })).toContain("Gaps you find that your change creates or opens to more people belong to it: fix them in its PR (a new one if merged), don't ask whether.");
+  });
+
+  // 16 of 19 follow-up fixes the owner approved came back as a separate merge ask (2026-12-17..23): a code
+  // follow-up's recommended button carries the fix through the first merge move only, never a later promotion.
+  it("offers a code follow-up as Fix and ship beside Fix, stop at ready, wherever follow-ups are asked", () => {
+    const line = '- Code follow-up: "Fix and ship" (recommended: fix, then first merge move), "Fix, stop at ready".';
+    for (const frequency of ["default", "more"] as const)
+      for (const actOnReviewChanges of [true, false])
+        expect(instructions({ frequency, actOnReviewChanges }).split("\n")).toContain(line);
+    expect(instructions({ frequency: "fewer" })).not.toContain("Fix and ship");
   });
 
   it("lets one approval cover every step of its goal, hard stops still apply", () => {
