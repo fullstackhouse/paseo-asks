@@ -19,7 +19,7 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiLDHGGxa4AAqgeTDDf3q\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":25,\"output_tokens_details\":null,\"cache_creation_input_tokens\":8915,\"cache_read_input_tokens\":13102,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8915,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01QE8bfEeykt3vH8uHYEgtqq\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_create\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"kind\\\": \\\"pr\\\", \\\"title\\\": \\\"Merge PR #7?\\\", \\\"subscribe\\\": true, \\\"links\\\": [{\\\"label\\\": \\\"PR #7\\\", \\\"url\\\": \\\"https://github.com/e2e-fixture/app/pull/7\\\"}], \\\"body\\\": \\\"PR #7 greets visitors by name. CI is green.\\\", \\\"actions\\\": [{\\\"label\\\": \\\"Merge once approved\\\", \\\"kind\\\": \\\"send\\\", \\\"recommended\\\": true, \\\"prompt\\\": \\\"Merge PR #7 with squash once it is approved\\\"}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":278,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":8915,\"cache_read_input_tokens\":13102,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8915,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.001384595,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.001384595,\"upstream_inference_prompt_cost\":0.001245595,\"upstream_inference_completions_cost\":0.000139}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNRzbRw5CDFCAEhTxE5w\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":25,\"output_tokens_details\":null,\"cache_creation_input_tokens\":8776,\"cache_read_input_tokens\":13102,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8776,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01Y1t5EbRKuAd8LWDPq2gmHE\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_create\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"kind\\\": \\\"pr\\\", \\\"title\\\": \\\"Merge PR #7?\\\", \\\"subscribe\\\": true, \\\"links\\\": [{\\\"label\\\": \\\"PR #7\\\", \\\"url\\\": \\\"https://github.com/e2e-fixture/app/pull/7\\\"}], \\\"body\\\": \\\"PR #7 greets visitors by name. CI is green.\\\", \\\"actions\\\": [{\\\"label\\\": \\\"Merge once approved\\\", \\\"kind\\\": \\\"send\\\", \\\"recommended\\\": true, \\\"prompt\\\": \\\"Merge PR #7 with squash once it is approved\\\"}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":278,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":8776,\"cache_read_input_tokens\":13102,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8776,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00136722,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00136722,\"upstream_inference_prompt_cost\":0.00122822,\"upstream_inference_completions_cost\":0.000139}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     },
     {
       "key": "cbc63377dd1e023f",
@@ -78,10 +78,10 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiLDHNkeTsTbBZEbC4PTo\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":3,\"output_tokens_details\":null,\"cache_creation_input_tokens\":536,\"cache_read_input_tokens\":22017,\"cache_creation\":{\"ephemeral_5m_input_tokens\":536,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSiQkKEAgkGAI4AUIIdGhpbmtpbmcSDPJcZpop2Mp5sqB6ehoMwUYcGPSEmRX4q7UOIjBH9+KS4bsfPz7RtHKApzLorFHkGjT4EAnaILxEjegq7CAgBK0tP3sEPcb/pmE53YkqpggMqjyFCkfU3fMx7J7ZMOahPIRG9ChYiFdPKdF8D2wR8uCuLjyuBjtFkTZ1S/HOvzvUXThSeBOQKpverzgkg2IDZAtAhwptYuppD59Kibi8KHwqirDalmTCZX2vD6IeU/sPnBSvxkhiBxmPZBz1XFyc6CjqqUNjE0HGnvfZLGLORI8zcTFm7aPpxRfdrIMl203NopnYq3e8WNeb6KrsMLwbiHIlmTO1JeapisPup6b/Tne14PEG8Kiya0Ir5/opTqdldWADqIjztDhad4P1N1/135FWFxHSeT4e7XztNQnCcu70pivNeo2HRXA1yV+9j5QpQpkx/CyEwRqSlLiA/mr06svPWCVu3Vhyi26modQUcHgyGnl9/DQr3m0uS4g59Mjq5y33qLJQvO7Dc0WHttNdJHNf202Ws6ARkftDNkZMm38vdF+JA3ZX8n3Fne4X8DHziA3GdcibGCmHVCD4TS/7kesaDV0scuK3CF2REW4EyrHP+bb59zB6mwrHGPp1HJG32E4vXzxiQS6nedx26JYdDcmBX69Lae3kCPeknYXgGxxSQrRwMUMbf8SlO5iPUTn9UWvBbeaLRHCsqZnBKAsKO6WY47ZXYLglGtImIAPlOX0LENqcMkldxqYxFs5ylPSSILOlHHXPBVmEOi1ILe+vq6D6MJdydkG9bRmy6ATmlcG2TtS2kz9LfmbG4aUBkuFkKKMB9Shb7y3GuG5t9qVtgAIFKbHN3/WYkewlM9kfJamVxsBowBjLiUlJjH7SpJB1tu0C1hITwH96FquW5+HXd+UoNtVki4TFKL7iLAkAyT9NiwoDu7GKZc5Sb7Sd51r4w8CyqZzPbbPJjTx1x+2A4zdqzxYdDlPlvteES8kTzOiqU6ctqYedDHDmPldoyLYvMgJ/oXWifakvTp1dj+6yxvCebnrONBQNJzdw3tzozM7MxQ6IYqhx81hgxVQw4sTbyp2N4bC/lycei9EQ1NlVKBfCb6myvM++CoX7Ze1ZJrT1oEHLBJgWhgSNgmQLfyimn7ShXeuAJnH9G3/OD7xVHrCBdFPOkLlyZZgtTn8POx2a3HmjthI9iaFBHAkORIwnX4pN9gckSVl4C/Crb3Z29uEH+xIHvPGMwYDxu9W5TOFEhpew0t0EYS40KsAwCh3PcWbHkCap1qnKCjIijlNP6nC31iZQAbHwR6wLKgiIsvPq+69gwN+n1pQHSBAkakk8NcvCXyTK+9sLCeCV77gGKXUyZKnSzUaBEmL83t1Edgf2OOVhBQrOwlH9LD4o49bLz5esywO61/8Z13P5M4/pFIn8W2dbyDkA0QnHJt6mu5b8eYvAKOsV8j8CvLb61/CcS/HxPuzYHaTGTp1fvvAVCuUPxlxrjre2Z7DzQRMLs36iKe1Rq/y9Nr+XuXrwIM5ENQhEZNoYAQ==.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"The ask was rejected because PR #7 needs a review, and the \\\"Merge once approved\\\" button would wait on an approval nobody has requested. I'll check whether this repo lets the PR merge without review before changing the ask.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01Jx68nem9zkRWi9xXrArHLm\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"cd __E2E_ROOT__/project && cat .ai/agentic.config.json 2>/dev/null; echo \\\\\\\"---\\\\\\\"; gh pr view 7 --json author,reviewDecision,labels,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000\\\", \\\"description\\\": \\\"Check agentic config and PR #7 review state\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":453,\"output_tokens_details\":{\"thinking_tokens\":163},\"cache_creation_input_tokens\":536,\"cache_read_input_tokens\":22017,\"cache_creation\":{\"ephemeral_5m_input_tokens\":536,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00051387,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00051387,\"upstream_inference_prompt_cost\":0.00028737,\"upstream_inference_completions_cost\":0.0002265}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNRzkTfCRFTqou1n7nxL\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":3,\"output_tokens_details\":null,\"cache_creation_input_tokens\":536,\"cache_read_input_tokens\":21878,\"cache_creation\":{\"ephemeral_5m_input_tokens\":536,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSugsKEAgkGAI4AUIIdGhpbmtpbmcSDNLxik72Mk/32rFxGRoM/3pxQf80/4XkjA4BIjDsYrtjjW3ERWgwwrV5f7nIuF5QpAhJCc7MwO/179UG/T8WWyY7xjudu/mJfPg1yqEq1wpcaWhmbc/byFWNpD/luRc2HmTFELWi93amxP+P1F4Pa30kKbQDYb9G1Ry1t85BwrPbf2esfAl2mPWInzt/muRUtbN46BSna1PtPkLBNUudx+Q9PcFuCkEWfc8HgLrsOenRusy4cSZ377WG6wbA1R81/oFNI7GadzaQbBZHosxInS96wdj/dub1tYWuqITp/exayBewK3GNI9VpuqfMKbvERCgjEGOeBMmgSd3x20N1EiP4vMRxpwVUbyNzHbFtJ2+y60PCpcDWPHvhUwDF///mAkKbRolfmrzzXiXcIETb2kGZTGG0SS2s/S5ElDFwUCh63PR0CW12tuw8qYxfib2Q/SL/wnI8xZ0V9VMcReczkvrw6IaV++V6sSdmMrCbfMN0eHavnho9F4PgCE4cHXBqQD83xPD2ojQ4Jh5814/k+XUWi/hGBTAOcyhQ0weDYr73ALdc+3yoVw+52qPQRkJTGhmv6Rh7HQ7hD0lN5Yo5X9NshAQyw3vVv03NEiOHRW+dMeLYY+CkChDJcc1uC+QTE9s4rFulKyCdWStBwE2J06J6RiBlXLONJ8dY3avaNEbwgDaAIKVvWUGGExOlspoVVLdT1KppbBS6YhN4GmvjeWk+/QBhUwm0dLbleWha8F1X2jDa6mZcgkN50ydH5FtJ2yQEAxMtCn+BqAOgGyX+3WOeUuaAtgeaVHjFVqd4KFOi3dlZX8veedhUDY08hWXCbTtuUQ6FQOwF8kuJItQedL1XURLfSR6ahgH7K6jytuCt5+ckiaLTHXIgSGeuskTVw9xvU7IzZaFhVtx4C/7VrAdEeSPdfs3pID7Qnn2mm4QR/eA49pxU+IEJNBFXEWwevWIUbo/8pLIzTM9H+SLvRnSiwm5RyOBZjLcjSLJNG6i/J3se9XypQPXooTeDV72p6waUSQr3dWbFfQ/u7gGnZsT/2xbNTmooHozl2lOoPlkfmmOyuBvVBjTkaLXASFX5/iIY4G7Hy9pfYZSHK9bOGz5hhvH9sGiv0vouryiK8ADf3G07xQdZFh1ZXn7j51mV4kLbU/vc7vKOLleJJOpOAY8uWRI5BYoRHRfiK8Jzd5OFznpp5rHf8/rmJw9jKnGJB9OZQrh2f9btroQlKYcWB6N8rJgX05sFR1e2cMP05aNVLpGOJ1lJatsfS6Uo31RHYcnoaeDT2XByao8UNbbg8flqXXzhHFSqAz5Cqvhe19+verZiZ7g611S0ruF6GQJ6NCmuiDlAl/VOwYweGft1veCCJO5BWJQ5dOYeXCSdzEOKYJIV2aCaQ7OnYFz3OF4yQDHoHK1PaGS1P96ZzMmHaAHNLjcBOYWiqhd3kPCpU2iAsVrdY6Q633nWkAwqg55hQJW8jL5y2r3w06t/PVFlLuUOV2GHsClY6v/SnEnDgdkeqO7fsWuZdZfC6tv5vMS9ikqQhEJMtskkR0H8SGYKyLhlQvGCWDtdydjBjzxf6zK1MVyUI1aJIj+3uPQc6cSGNFl1tA5uocLsECxwMIygRdQJt9zCfsokTrcy/86EusLIAXlghMwWPq6gQCTl4iqi5y/uLgpb8yltY7q2SYjj/4bKfSybm6x6RVLhMXiyraxgiRYX9a/ZeTWU95L02XqDWJn/2fePImTaLelTwj9nwllDiWukBa2fy/UJIxDdhXayIkMi4vWQ7jlPCjVYUzXMOrax8XT6BAXFGgxI/CVEB+8r2N532TrtoI7gupojv1JlAjxis8xanUXnZwB9rYPhhIH5JOYbcxArjgo+2pe2yEIGm6DQl5PokoyM7fVJTIWHGa4aQHay8wCMT4+S6IgHTFpkZtUmchgB.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"The ask was rejected because \\\"Merge once approved\\\" waits on a review nobody has requested. Before I change the buttons, I'll check whether this repo has a review bypass or a merge queue that would let PR #7 merge without one.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01G49cVwBaTPTXNtrm8AcozT\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"cd __E2E_ROOT__/project && cat .ai/agentic.config.json 2>/dev/null; echo \\\\\\\"---\\\\\\\"; gh pr view 7 --json author,reviewDecision,labels,reviews,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000\\\", \\\"description\\\": \\\"Read agentic config and PR #7 review state\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":528,\"output_tokens_details\":{\"thinking_tokens\":267},\"cache_creation_input_tokens\":536,\"cache_read_input_tokens\":21878,\"cache_creation\":{\"ephemeral_5m_input_tokens\":536,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00054998,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00054998,\"upstream_inference_prompt_cost\":0.00028598,\"upstream_inference_completions_cost\":0.000264}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     },
     {
-      "key": "83a90838d1a38bf8",
+      "key": "191402d06c1997e2",
       "request": {
         "model": "claude-haiku-5-5",
         "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
@@ -138,14 +138,14 @@
             "content": [
               {
                 "type": "text",
-                "text": "The ask was rejected because PR #7 needs a review, and the \"Merge once approved\" button would wait on an approval nobody has requested. I'll check whether this repo lets the PR merge without review before changing the ask."
+                "text": "The ask was rejected because \"Merge once approved\" waits on a review nobody has requested. Before I change the buttons, I'll check whether this repo has a review bypass or a merge queue that would let PR #7 merge without one."
               },
               {
                 "type": "tool_use",
                 "name": "Bash",
                 "input": {
-                  "command": "cat .ai/agentic.config.json 2>/dev/null; echo \"---\"; gh pr view 7 --json author,reviewDecision,labels,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
-                  "description": "Check agentic config and PR #7 review state"
+                  "command": "cat .ai/agentic.config.json 2>/dev/null; echo \"---\"; gh pr view 7 --json author,reviewDecision,labels,reviews,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
+                  "description": "Read agentic config and PR #7 review state"
                 }
               }
             ]
@@ -155,7 +155,7 @@
             "content": [
               {
                 "type": "tool_result",
-                "content": "{\n  \"version\": 1,\n  \"baseBranch\": \"main\",\n  \"reviewBypassAuthors\": [\n    \"fshagent\"\n  ],\n  \"labels\": {\n    \"roles\": {\n      \"enqueue\": \"merge-queue\"\n    }\n  }\n}\n---\n{\"author\":{\"login\":\"fshagent\"},\"reviewDecision\":\"REVIEW_REQUIRED\",\"labels\":[],\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
+                "content": "{\n  \"version\": 1,\n  \"baseBranch\": \"main\",\n  \"reviewBypassAuthors\": [\n    \"fshagent\"\n  ],\n  \"labels\": {\n    \"roles\": {\n      \"enqueue\": \"merge-queue\"\n    }\n  }\n}\n---\n{\"author\":{\"login\":\"fshagent\"},\"reviewDecision\":\"REVIEW_REQUIRED\",\"labels\":[],\"reviews\":[],\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
               }
             ]
           }
@@ -163,10 +163,10 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiLDHaZJU9sMaBJ1qkG3W\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":null,\"cache_creation_input_tokens\":710,\"cache_read_input_tokens\":22553,\"cache_creation\":{\"ephemeral_5m_input_tokens\":710,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSoQkKEAgkGAI4AUIIdGhpbmtpbmcSDAzBsXalrkNGAnJvzhoMnw1Tr2Otzsg8JKp7IjDfREbv2dvmazxCk33hItY0OfJYFZ06khQDg4P6PI2ttTnitiCUAj5AomSm0CNx53oqvghehxaoJ9+MTsnhOv3MZsBOORoo7jKaDCqcNqeS8wOGL7o1OXWYbAbyiekk6zmmEJCzAp4vf34hdHJt9KWcGhGTVrnrtivnAbkcZ4qbczhPwlxgaF+A65PeyF12BcjCLmDSADGkBKuGnENoO9AHtcc/L2I2NSWqoPWMtHLj5629erPQR0q0mDZ3+M/7CaA6holcQVViFwPbuDYmnTqlMVIAU1/HFBi3i+iGggktjiUOv8BJjOFmXlaavdGWCM9QNWyH+MY6VjclDLgDTmcYPab1hKiWiRgb2TJ5EalokUGxnVlT3jL1vJo/FuUFlgl9jZ2Tql57/ZEyAp4VG1E5zJQtuXxIrE4WcSi05tg5zEimv9XAylvHHWAEKjMtzTzqM+rBgP66ngu0LzhGdLPpeLHpFITGzEr2y2pjOEKdiNZmJEmR/nx0u3pij7oYh/tv1R9boQp2I/ToX169FoF0+RlVJjyf+hc25ZD6lnIMVRja7mz+vCNzb/3bUAHi/gb1WbMptoxQX4YEhwL+OdNzWO5hi4yF2tGyBAOV68ZABhl5ROEmD9gQnYTBmWQzWCqmCx1CHcNpyaZiZpHO+AA6kqS5b/dRaQ6wSl3yxBXxX5oP7/vdn8ITErtIWVi76uxAdTSK7WiUJJ2NDlEN0VT1nQgJj9PwE1M6AziyFcZPuft3CZ0j6VqwZqaWi+t74VzgRnSbbD/Lvq1UqOebBiWFH5NydwzzUCicjtdO5qWHPwaoryrEcIZW9DUCdT4quDueJRiEM4BE+B9Fhcj0BMkGrvC2Nh1ZV61r5uOTS6Eg3i4aB5fWRXLgsQJl9+780qahOxFPgK2wgO/nA8g0v+8tXcV58TtJ+iSvnqmN2rqh5azAShtRviU3v7bN3exMnvXHY7WgdZiGnf8sX7EnrWU/yxuX/oGj++0Kx/Bl5dfoxi2FVReCWJnJS8Ji/ag3CUG2tcC5N9gr1LmkdDrUeROhePWe5ZBxetdyfOBeHmn4nw69XM772FGeQlzbYBvR8DxMGOFecII7+FKLYdD9iQWji8a7f/wlwy+YLlwMIYmKv5ce+RQ7E8ymiZJldCcQsdDF3Mp68iK9XPZl4Pw2YTBpjCQJjBMIM78sGedjK8KJttJ4KoidEzV252IJ5/ICGDXJqiDS7gDQAGAn3YthUFXZklOOeloNp0Rd6KZa0XOrhljFf+J6MQQgfDa8WkTcTgTFB4MKQHNTEzYZDP7OHWWh0/0UwJ8HwKigVOG6H7T8iWjvGc9A1lwHy05CwQFtQFzIg1pkooF1tAMLV2cGOS76bcSP0pFB9oDSLgxjnMAji1FTA5LZ8EoMze8i4Zf3Web2I88qd12jaUM9hAsHvEkJf8EeoLx06t0iJd25+FNl/qD/4ZJZGwdu9gGVdATLQpwbFZ2H+a3VUtqkyN4CiykLRJ5VViNax3sqDM7KxkgNh1gYAQ==.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"PR #7 is authored by `fshagent`, which is on the `reviewBypassAuthors` list, so queuing it through `merge-queue` is a valid move that skips review. I'll create the ask with that action in place of the rejected one.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_013K8fCd92kSoG1HvbLfP9Rh\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_create\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"kind\\\": \\\"pr\\\", \\\"title\\\": \\\"Merge PR #7?\\\", \\\"subscribe\\\": true, \\\"links\\\": [{\\\"label\\\": \\\"PR #7\\\", \\\"url\\\": \\\"https://github.com/e2e-fixture/app/pull/7\\\"}], \\\"body\\\": \\\"PR #7 greets visitors by name. CI is green.\\\\n\\\\nPR #7 is authored by fshagent, which is on this repo's review bypass list, so it can be queued without an approval. Clicking \\\\\\\"Queue via merge-queue (skips review)\\\\\\\" adds the merge-queue label, and Mergify merges it with squash once CI stays green.\\\", \\\"actions\\\": [{\\\"label\\\": \\\"Queue via merge-queue (skips review)\\\", \\\"kind\\\": \\\"send\\\", \\\"recommended\\\": true, \\\"prompt\\\": \\\"Add the merge-queue label to PR #7 so Mergify merges it with squash once CI is green\\\"}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":602,\"output_tokens_details\":{\"thinking_tokens\":137},\"cache_creation_input_tokens\":710,\"cache_read_input_tokens\":22553,\"cache_creation\":{\"ephemeral_5m_input_tokens\":710,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00061548,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00061548,\"upstream_inference_prompt_cost\":0.00031448,\"upstream_inference_completions_cost\":0.000301}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNRzxGKWxyHTyki1SKLu\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":10,\"output_tokens_details\":null,\"cache_creation_input_tokens\":828,\"cache_read_input_tokens\":22414,\"cache_creation\":{\"ephemeral_5m_input_tokens\":828,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQS2wgKEAgkGAI4AUIIdGhpbmtpbmcSDHkj0sEvm7XO+075LBoM1lwilr4v+Vi0RPyNIjA3kA6ZslNKp8096tAzpYOsCc0nf2ysk/zeFdVk1B/zG83sb2c5ZPZBnLzFnGIkCigq+Ac3cAZWb4jfeHlznFD16Z38HNMP+m3+k899Qp+Lo2TwUy+Qk+wyU7sbIgjpmWzb2m2Euy8paTXR9aXnQxJzTOUz/9oUy4eVt3xWa9RimwjXlaNKHdG8dXT6q8mUy6CGFeqrz27Q3NTdKUDLZFjcMKGdKqkJfrJAjCZsHLwOECgH3gtBpGYZ6mJ6Q9M9OQ4/9YXR6JhKnPcjljN4UE1NHjBiBDO0AL7cCNRv6MveV6TytDCuP08XQErezHJf99uujVdrBfgtsHenRXULNlolyU4KyypKUMjYOLppSkBRFDxBHPnH5e98E+2OpBYygzerViEw1lBFKMiOkLWcjT1zJVc4HX/foiI8J/5q6wpefhHYNuFoCEvDH1qxQhgZiIpfbWm6jaTOyD+faUOAP2cMkpCeGHodk2XevfK39MuEPJIzwSs5YKscVmtoyzWQZlsyY6L1+TWvgIkRQra3QZ1NoelJasBIGZlGRtQlPTkCtNHQ5LWJfvNvhyV10su1G7aL9WaHsW+u2swvFmFytELFPoXUjTjuP7DEJadLqkVbsMjlSWX6MPjsrwsSEoqZeSF7Cnhrb1ZBdM356tzyUs79ETQWdlag+RvesvLbn4x7R7lPOJ4wMaBFYo6SPDM36inGfe540JsA4NsFUrVnv8B4uqaV5vnQ3NPPl1E9d6H0OAJQrtencejrh9S5q3yFRXR3g78suoouK8vT8kTFv5VfjHPYHWR431PHUrcGW+18aV7eq7WulHIKyE5dYIHPRlP2jzYOk+RNJwL6Jngq3mY7u5UsG4J0n9+5OYYYB3sN6BitEZ9443sAqC6fIiKzxX/RKQnbt5ns4FYT3xd0DiJp0vHKWuvZk3IQPvHxddcWIWwF8Nm1N1OwEdY0d1wY3iektkxompXV1M1ddIYm8RVTUoSTykYj+iq8p/oVvtSZBsnpm/30XHKCGJHL68WPt6xiXTPnN/ULT9radCNTVrtkY/1FpCd2aiZ/iPA0DwO/1PUN/rDgIwsz9h7YYtZnq1Zl3NKVC2wNWaE7LmUhN0ii52segs58vpdHZaLg0VBwC6JEyGCzQbA2Xp/sohuxFNaxybisQgdWolLGSSuQ9uc325LdHiFkOw4iv/gHZh7rmePz043tFrOXYMx8YMSVWJsVinGd9Vh289cSQnFyHAP0ZUBjTCsOCjCikgpCTZ6M55fGOQH/C0tA0i+dTswJHibPjGLV7W16+/S9E2kGuC+2nnFh1S765T8IYQ4HsC2Jo02PQv/waSPuBW79aMMyw26ZZENs3XGi35NCv7YTyVkk7h5487H9f+GhB1c1j7HZXt9890UM8UOhrL+vNUOjITiz5HLST3og+zAfjhgB.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"PR #7's author, `fshagent`, is on the `reviewBypassAuthors` list, so the merge-queue route skips review. I'll use that move in place of the rejected button.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_0153wTQpBxgThCLhebTEq4eK\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_create\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"kind\\\": \\\"pr\\\", \\\"title\\\": \\\"Merge PR #7?\\\", \\\"subscribe\\\": true, \\\"links\\\": [{\\\"label\\\": \\\"PR #7\\\", \\\"url\\\": \\\"https://github.com/e2e-fixture/app/pull/7\\\"}], \\\"body\\\": \\\"PR #7 greets visitors by name. CI is green.\\\", \\\"actions\\\": [{\\\"label\\\": \\\"Queue via merge-queue (skips review)\\\", \\\"kind\\\": \\\"send\\\", \\\"recommended\\\": true, \\\"prompt\\\": \\\"Add the merge-queue label to PR #7 so Mergify merges it once CI is green\\\"}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":486,\"output_tokens_details\":{\"thinking_tokens\":129},\"cache_creation_input_tokens\":828,\"cache_read_input_tokens\":22414,\"cache_creation\":{\"ephemeral_5m_input_tokens\":828,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00057084,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00057084,\"upstream_inference_prompt_cost\":0.00032784,\"upstream_inference_completions_cost\":0.000243}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     },
     {
-      "key": "5108b24b871f5b4a",
+      "key": "82358eab2d94133a",
       "request": {
         "model": "claude-haiku-5-5",
         "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
@@ -223,14 +223,14 @@
             "content": [
               {
                 "type": "text",
-                "text": "The ask was rejected because PR #7 needs a review, and the \"Merge once approved\" button would wait on an approval nobody has requested. I'll check whether this repo lets the PR merge without review before changing the ask."
+                "text": "The ask was rejected because \"Merge once approved\" waits on a review nobody has requested. Before I change the buttons, I'll check whether this repo has a review bypass or a merge queue that would let PR #7 merge without one."
               },
               {
                 "type": "tool_use",
                 "name": "Bash",
                 "input": {
-                  "command": "cat .ai/agentic.config.json 2>/dev/null; echo \"---\"; gh pr view 7 --json author,reviewDecision,labels,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
-                  "description": "Check agentic config and PR #7 review state"
+                  "command": "cat .ai/agentic.config.json 2>/dev/null; echo \"---\"; gh pr view 7 --json author,reviewDecision,labels,reviews,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
+                  "description": "Read agentic config and PR #7 review state"
                 }
               }
             ]
@@ -240,7 +240,7 @@
             "content": [
               {
                 "type": "tool_result",
-                "content": "{\n  \"version\": 1,\n  \"baseBranch\": \"main\",\n  \"reviewBypassAuthors\": [\n    \"fshagent\"\n  ],\n  \"labels\": {\n    \"roles\": {\n      \"enqueue\": \"merge-queue\"\n    }\n  }\n}\n---\n{\"author\":{\"login\":\"fshagent\"},\"reviewDecision\":\"REVIEW_REQUIRED\",\"labels\":[],\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
+                "content": "{\n  \"version\": 1,\n  \"baseBranch\": \"main\",\n  \"reviewBypassAuthors\": [\n    \"fshagent\"\n  ],\n  \"labels\": {\n    \"roles\": {\n      \"enqueue\": \"merge-queue\"\n    }\n  }\n}\n---\n{\"author\":{\"login\":\"fshagent\"},\"reviewDecision\":\"REVIEW_REQUIRED\",\"labels\":[],\"reviews\":[],\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
               }
             ]
           },
@@ -249,7 +249,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "PR #7 is authored by `fshagent`, which is on the `reviewBypassAuthors` list, so queuing it through `merge-queue` is a valid move that skips review. I'll create the ask with that action in place of the rejected one."
+                "text": "PR #7's author, `fshagent`, is on the `reviewBypassAuthors` list, so the merge-queue route skips review. I'll use that move in place of the rejected button."
               },
               {
                 "type": "tool_use",
@@ -264,13 +264,13 @@
                       "url": "https://github.com/e2e-fixture/app/pull/7"
                     }
                   ],
-                  "body": "PR #7 greets visitors by name. CI is green.\n\nPR #7 is authored by fshagent, which is on this repo's review bypass list, so it can be queued without an approval. Clicking \"Queue via merge-queue (skips review)\" adds the merge-queue label, and Mergify merges it with squash once CI stays green.",
+                  "body": "PR #7 greets visitors by name. CI is green.",
                   "actions": [
                     {
                       "label": "Queue via merge-queue (skips review)",
                       "kind": "send",
                       "recommended": true,
-                      "prompt": "Add the merge-queue label to PR #7 so Mergify merges it with squash once CI is green"
+                      "prompt": "Add the merge-queue label to PR #7 so Mergify merges it once CI is green"
                     }
                   ]
                 }
@@ -295,10 +295,10 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiLDHnbr3P2Pts81voBJ5\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":1,\"output_tokens_details\":null,\"cache_creation_input_tokens\":672,\"cache_read_input_tokens\":23263,\"cache_creation\":{\"ephemeral_5m_input_tokens\":672,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"A1\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":672,\"cache_read_input_tokens\":23263,\"cache_creation\":{\"ephemeral_5m_input_tokens\":672,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00031883,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00031883,\"upstream_inference_prompt_cost\":0.00031683,\"upstream_inference_completions_cost\":0.000002}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNS18A8a2yf7TrNkpiPH\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":2,\"output_tokens_details\":null,\"cache_creation_input_tokens\":556,\"cache_read_input_tokens\":23242,\"cache_creation\":{\"ephemeral_5m_input_tokens\":556,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"A1\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":556,\"cache_read_input_tokens\":23242,\"cache_creation\":{\"ephemeral_5m_input_tokens\":556,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00030412,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00030412,\"upstream_inference_prompt_cost\":0.00030212,\"upstream_inference_completions_cost\":0.000002}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     },
     {
-      "key": "7352a372d9b63a4b",
+      "key": "aa579177b2123e65",
       "request": {
         "model": "claude-haiku-5-5",
         "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
@@ -355,14 +355,14 @@
             "content": [
               {
                 "type": "text",
-                "text": "The ask was rejected because PR #7 needs a review, and the \"Merge once approved\" button would wait on an approval nobody has requested. I'll check whether this repo lets the PR merge without review before changing the ask."
+                "text": "The ask was rejected because \"Merge once approved\" waits on a review nobody has requested. Before I change the buttons, I'll check whether this repo has a review bypass or a merge queue that would let PR #7 merge without one."
               },
               {
                 "type": "tool_use",
                 "name": "Bash",
                 "input": {
-                  "command": "cat .ai/agentic.config.json 2>/dev/null; echo \"---\"; gh pr view 7 --json author,reviewDecision,labels,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
-                  "description": "Check agentic config and PR #7 review state"
+                  "command": "cat .ai/agentic.config.json 2>/dev/null; echo \"---\"; gh pr view 7 --json author,reviewDecision,labels,reviews,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
+                  "description": "Read agentic config and PR #7 review state"
                 }
               }
             ]
@@ -372,7 +372,7 @@
             "content": [
               {
                 "type": "tool_result",
-                "content": "{\n  \"version\": 1,\n  \"baseBranch\": \"main\",\n  \"reviewBypassAuthors\": [\n    \"fshagent\"\n  ],\n  \"labels\": {\n    \"roles\": {\n      \"enqueue\": \"merge-queue\"\n    }\n  }\n}\n---\n{\"author\":{\"login\":\"fshagent\"},\"reviewDecision\":\"REVIEW_REQUIRED\",\"labels\":[],\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
+                "content": "{\n  \"version\": 1,\n  \"baseBranch\": \"main\",\n  \"reviewBypassAuthors\": [\n    \"fshagent\"\n  ],\n  \"labels\": {\n    \"roles\": {\n      \"enqueue\": \"merge-queue\"\n    }\n  }\n}\n---\n{\"author\":{\"login\":\"fshagent\"},\"reviewDecision\":\"REVIEW_REQUIRED\",\"labels\":[],\"reviews\":[],\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
               }
             ]
           },
@@ -381,90 +381,8 @@
             "content": [
               {
                 "type": "text",
-                "text": "PR #7 is authored by `fshagent`, which is on the `reviewBypassAuthors` list, so queuing it through `merge-queue` is a valid move that skips review. I'll create the ask with that action in place of the rejected one."
+                "text": "PR #7's author, `fshagent`, is on the `reviewBypassAuthors` list, so the merge-queue route skips review. I'll use that move in place of the rejected button."
               },
-              {
-                "type": "tool_use",
-                "name": "mcp__asks__ask_create",
-                "input": {
-                  "kind": "pr",
-                  "title": "Merge PR #7?",
-                  "subscribe": true,
-                  "links": [
-                    {
-                      "label": "PR #7",
-                      "url": "https://github.com/e2e-fixture/app/pull/7"
-                    }
-                  ],
-                  "body": "PR #7 greets visitors by name. CI is green.\n\nPR #7 is authored by fshagent, which is on this repo's review bypass list, so it can be queued without an approval. Clicking \"Queue via merge-queue (skips review)\" adds the merge-queue label, and Mergify merges it with squash once CI stays green.",
-                  "actions": [
-                    {
-                      "label": "Queue via merge-queue (skips review)",
-                      "kind": "send",
-                      "recommended": true,
-                      "prompt": "Add the merge-queue label to PR #7 so Mergify merges it with squash once CI is green"
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "role": "user",
-            "content": [
-              {
-                "type": "tool_result",
-                "content": [
-                  {
-                    "type": "text",
-                    "text": "A1 [open] pr: Merge PR #7?\nactions: a1 send \"Queue via merge-queue (skips review)\""
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "role": "assistant",
-            "content": [
-              {
-                "type": "text",
-                "text": "A1"
-              }
-            ]
-          },
-          {
-            "role": "user",
-            "content": [
-              {
-                "type": "text",
-                "text": "[asks] A1 (Merge PR #7?) \"Queue via merge-queue (skips review)\": Add the merge-queue label to PR #7 so Mergify merges it with squash once CI is green. When it is done, call ask_resolve for A1. If the PR then waits on someone other than the human (CI, a reviewer you requested), keep the ask in progress instead of resolving it: resolving ends its PR updates. If it waits on the human (a label, an approval, a merge only they can do), ask_update it with the action they need, which sets it back to open."
-              }
-            ]
-          }
-        ]
-      },
-      "status": 200,
-      "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiLDJFAWer4ybKCPeCweJ\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":17,\"output_tokens_details\":null,\"cache_creation_input_tokens\":208,\"cache_read_input_tokens\":23935,\"cache_creation\":{\"ephemeral_5m_input_tokens\":208,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01PQVPPAjsuXvhsQLLUWG3ww\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"gh pr edit 7 --add-label merge-queue 2>&1; echo \\\\\\\"---\\\\\\\"; gh pr view 7 --json labels,reviewDecision,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000\\\", \\\"description\\\": \\\"Add merge-queue label to PR #7 and check its state\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":164,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":208,\"cache_read_input_tokens\":23935,\"cache_creation\":{\"ephemeral_5m_input_tokens\":208,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00034755,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00034755,\"upstream_inference_prompt_cost\":0.00026555,\"upstream_inference_completions_cost\":0.000082}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
-    },
-    {
-      "key": "6b0e06f7740436e2",
-      "request": {
-        "model": "claude-haiku-5-5",
-        "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
-        "messages": [
-          {
-            "role": "user",
-            "content": [
-              {
-                "type": "text",
-                "text": "Call the asks ask_create tool with kind \"pr\", title \"Merge PR #7?\", subscribe true, links [{\"label\": \"PR #7\", \"url\": \"https://github.com/e2e-fixture/app/pull/7\"}], body \"PR #7 greets visitors by name. CI is green.\", and one action: label \"Merge once approved\", kind \"send\", recommended true, prompt \"Merge PR #7 with squash once it is approved\". Then reply with just the ask id."
-              }
-            ]
-          },
-          {
-            "role": "assistant",
-            "content": [
               {
                 "type": "tool_use",
                 "name": "mcp__asks__ask_create",
@@ -481,78 +399,10 @@
                   "body": "PR #7 greets visitors by name. CI is green.",
                   "actions": [
                     {
-                      "label": "Merge once approved",
-                      "kind": "send",
-                      "recommended": true,
-                      "prompt": "Merge PR #7 with squash once it is approved"
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "role": "user",
-            "content": [
-              {
-                "type": "tool_result",
-                "content": "PR #7 is REVIEW_REQUIRED on GitHub: \"Merge once approved\" waits for an approval nobody has been asked for, so the click leaves the human a second step. Nothing was saved. Drop the buttons that cannot work. If the repo lets this PR merge without a review (its author on a bypass list such as reviewBypassAuthors in .ai/agentic.config.json, or a merge queue that takes it unapproved), offer that move and name it: \"Queue via merge-queue (skips review)\", its prompt naming the label to add. Otherwise offer review requests that name a person, never Copilot or fshagent (the author); a merge that waits for that approval goes beside them."
-              }
-            ]
-          },
-          {
-            "role": "assistant",
-            "content": [
-              {
-                "type": "text",
-                "text": "The ask was rejected because PR #7 needs a review, and the \"Merge once approved\" button would wait on an approval nobody has requested. I'll check whether this repo lets the PR merge without review before changing the ask."
-              },
-              {
-                "type": "tool_use",
-                "name": "Bash",
-                "input": {
-                  "command": "cat .ai/agentic.config.json 2>/dev/null; echo \"---\"; gh pr view 7 --json author,reviewDecision,labels,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
-                  "description": "Check agentic config and PR #7 review state"
-                }
-              }
-            ]
-          },
-          {
-            "role": "user",
-            "content": [
-              {
-                "type": "tool_result",
-                "content": "{\n  \"version\": 1,\n  \"baseBranch\": \"main\",\n  \"reviewBypassAuthors\": [\n    \"fshagent\"\n  ],\n  \"labels\": {\n    \"roles\": {\n      \"enqueue\": \"merge-queue\"\n    }\n  }\n}\n---\n{\"author\":{\"login\":\"fshagent\"},\"reviewDecision\":\"REVIEW_REQUIRED\",\"labels\":[],\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
-              }
-            ]
-          },
-          {
-            "role": "assistant",
-            "content": [
-              {
-                "type": "text",
-                "text": "PR #7 is authored by `fshagent`, which is on the `reviewBypassAuthors` list, so queuing it through `merge-queue` is a valid move that skips review. I'll create the ask with that action in place of the rejected one."
-              },
-              {
-                "type": "tool_use",
-                "name": "mcp__asks__ask_create",
-                "input": {
-                  "kind": "pr",
-                  "title": "Merge PR #7?",
-                  "subscribe": true,
-                  "links": [
-                    {
-                      "label": "PR #7",
-                      "url": "https://github.com/e2e-fixture/app/pull/7"
-                    }
-                  ],
-                  "body": "PR #7 greets visitors by name. CI is green.\n\nPR #7 is authored by fshagent, which is on this repo's review bypass list, so it can be queued without an approval. Clicking \"Queue via merge-queue (skips review)\" adds the merge-queue label, and Mergify merges it with squash once CI stays green.",
-                  "actions": [
-                    {
                       "label": "Queue via merge-queue (skips review)",
                       "kind": "send",
                       "recommended": true,
-                      "prompt": "Add the merge-queue label to PR #7 so Mergify merges it with squash once CI is green"
+                      "prompt": "Add the merge-queue label to PR #7 so Mergify merges it once CI is green"
                     }
                   ]
                 }
@@ -587,29 +437,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "[asks] A1 (Merge PR #7?) \"Queue via merge-queue (skips review)\": Add the merge-queue label to PR #7 so Mergify merges it with squash once CI is green. When it is done, call ask_resolve for A1. If the PR then waits on someone other than the human (CI, a reviewer you requested), keep the ask in progress instead of resolving it: resolving ends its PR updates. If it waits on the human (a label, an approval, a merge only they can do), ask_update it with the action they need, which sets it back to open."
-              }
-            ]
-          },
-          {
-            "role": "assistant",
-            "content": [
-              {
-                "type": "tool_use",
-                "name": "Bash",
-                "input": {
-                  "command": "gh pr edit 7 --add-label merge-queue 2>&1; echo \"---\"; gh pr view 7 --json labels,reviewDecision,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
-                  "description": "Add merge-queue label to PR #7 and check its state"
-                }
-              }
-            ]
-          },
-          {
-            "role": "user",
-            "content": [
-              {
-                "type": "tool_result",
-                "content": "https://github.com/e2e-fixture/app/pull/7\n---\n{\"labels\":[{\"id\":\"LA_merge-queue\",\"name\":\"merge-queue\",\"description\":\"\",\"color\":\"ededed\"}],\"reviewDecision\":\"REVIEW_REQUIRED\",\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
+                "text": "[asks] A1 (Merge PR #7?) \"Queue via merge-queue (skips review)\": Add the merge-queue label to PR #7 so Mergify merges it once CI is green. When it is done, call ask_resolve for A1. If the PR then waits on someone other than the human (CI, a reviewer you requested), keep the ask in progress instead of resolving it: resolving ends its PR updates. If it waits on the human (a label, an approval, a merge only they can do), ask_update it with the action they need, which sets it back to open."
               }
             ]
           }
@@ -617,10 +445,10 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiLDJLeuzPGP8gjY8zxAx\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":null,\"cache_creation_input_tokens\":438,\"cache_read_input_tokens\":24143,\"cache_creation\":{\"ephemeral_5m_input_tokens\":438,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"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.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"The label is on PR #7 and CI is green. Mergify now owns the merge, so the ask waits on it rather than on the human. I'll keep A1 in progress instead of resolving it.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01XfTtB7skAeHmkjuy7J2NJc\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_update\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"id\\\": \\\"A1\\\", \\\"status\\\": \\\"in_progress\\\", \\\"waitingOn\\\": \\\"Mergify merge of PR #7\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":471,\"output_tokens_details\":{\"thinking_tokens\":295},\"cache_creation_input_tokens\":438,\"cache_read_input_tokens\":24143,\"cache_creation\":{\"ephemeral_5m_input_tokens\":438,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00053188,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00053188,\"upstream_inference_prompt_cost\":0.00029638,\"upstream_inference_completions_cost\":0.0002355}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNS1pAgDnFRJJrCu4Fmu\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":16,\"output_tokens_details\":null,\"cache_creation_input_tokens\":205,\"cache_read_input_tokens\":23798,\"cache_creation\":{\"ephemeral_5m_input_tokens\":205,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01KVhdz5J5kv57ebD2hC6gMq\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"gh pr edit 7 --add-label merge-queue 2>&1; echo \\\\\\\"---\\\\\\\"; gh pr view 7 --json labels,mergeStateStatus,reviewDecision,statusCheckRollup 2>&1 | head -c 2000\\\", \\\"description\\\": \\\"Add merge-queue label to PR #7 and check state\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":163,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":205,\"cache_read_input_tokens\":23798,\"cache_creation\":{\"ephemeral_5m_input_tokens\":205,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.000345305,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.000345305,\"upstream_inference_prompt_cost\":0.000263805,\"upstream_inference_completions_cost\":0.0000815}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     },
     {
-      "key": "e52ddc0e6420dd1f",
+      "key": "a2e31d1cc0168e91",
       "request": {
         "model": "claude-haiku-5-5",
         "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
@@ -677,14 +505,14 @@
             "content": [
               {
                 "type": "text",
-                "text": "The ask was rejected because PR #7 needs a review, and the \"Merge once approved\" button would wait on an approval nobody has requested. I'll check whether this repo lets the PR merge without review before changing the ask."
+                "text": "The ask was rejected because \"Merge once approved\" waits on a review nobody has requested. Before I change the buttons, I'll check whether this repo has a review bypass or a merge queue that would let PR #7 merge without one."
               },
               {
                 "type": "tool_use",
                 "name": "Bash",
                 "input": {
-                  "command": "cat .ai/agentic.config.json 2>/dev/null; echo \"---\"; gh pr view 7 --json author,reviewDecision,labels,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
-                  "description": "Check agentic config and PR #7 review state"
+                  "command": "cat .ai/agentic.config.json 2>/dev/null; echo \"---\"; gh pr view 7 --json author,reviewDecision,labels,reviews,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
+                  "description": "Read agentic config and PR #7 review state"
                 }
               }
             ]
@@ -694,7 +522,7 @@
             "content": [
               {
                 "type": "tool_result",
-                "content": "{\n  \"version\": 1,\n  \"baseBranch\": \"main\",\n  \"reviewBypassAuthors\": [\n    \"fshagent\"\n  ],\n  \"labels\": {\n    \"roles\": {\n      \"enqueue\": \"merge-queue\"\n    }\n  }\n}\n---\n{\"author\":{\"login\":\"fshagent\"},\"reviewDecision\":\"REVIEW_REQUIRED\",\"labels\":[],\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
+                "content": "{\n  \"version\": 1,\n  \"baseBranch\": \"main\",\n  \"reviewBypassAuthors\": [\n    \"fshagent\"\n  ],\n  \"labels\": {\n    \"roles\": {\n      \"enqueue\": \"merge-queue\"\n    }\n  }\n}\n---\n{\"author\":{\"login\":\"fshagent\"},\"reviewDecision\":\"REVIEW_REQUIRED\",\"labels\":[],\"reviews\":[],\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
               }
             ]
           },
@@ -703,7 +531,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "PR #7 is authored by `fshagent`, which is on the `reviewBypassAuthors` list, so queuing it through `merge-queue` is a valid move that skips review. I'll create the ask with that action in place of the rejected one."
+                "text": "PR #7's author, `fshagent`, is on the `reviewBypassAuthors` list, so the merge-queue route skips review. I'll use that move in place of the rejected button."
               },
               {
                 "type": "tool_use",
@@ -718,13 +546,13 @@
                       "url": "https://github.com/e2e-fixture/app/pull/7"
                     }
                   ],
-                  "body": "PR #7 greets visitors by name. CI is green.\n\nPR #7 is authored by fshagent, which is on this repo's review bypass list, so it can be queued without an approval. Clicking \"Queue via merge-queue (skips review)\" adds the merge-queue label, and Mergify merges it with squash once CI stays green.",
+                  "body": "PR #7 greets visitors by name. CI is green.",
                   "actions": [
                     {
                       "label": "Queue via merge-queue (skips review)",
                       "kind": "send",
                       "recommended": true,
-                      "prompt": "Add the merge-queue label to PR #7 so Mergify merges it with squash once CI is green"
+                      "prompt": "Add the merge-queue label to PR #7 so Mergify merges it once CI is green"
                     }
                   ]
                 }
@@ -759,7 +587,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "[asks] A1 (Merge PR #7?) \"Queue via merge-queue (skips review)\": Add the merge-queue label to PR #7 so Mergify merges it with squash once CI is green. When it is done, call ask_resolve for A1. If the PR then waits on someone other than the human (CI, a reviewer you requested), keep the ask in progress instead of resolving it: resolving ends its PR updates. If it waits on the human (a label, an approval, a merge only they can do), ask_update it with the action they need, which sets it back to open."
+                "text": "[asks] A1 (Merge PR #7?) \"Queue via merge-queue (skips review)\": Add the merge-queue label to PR #7 so Mergify merges it once CI is green. When it is done, call ask_resolve for A1. If the PR then waits on someone other than the human (CI, a reviewer you requested), keep the ask in progress instead of resolving it: resolving ends its PR updates. If it waits on the human (a label, an approval, a merge only they can do), ask_update it with the action they need, which sets it back to open."
               }
             ]
           },
@@ -770,8 +598,8 @@
                 "type": "tool_use",
                 "name": "Bash",
                 "input": {
-                  "command": "gh pr edit 7 --add-label merge-queue 2>&1; echo \"---\"; gh pr view 7 --json labels,reviewDecision,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
-                  "description": "Add merge-queue label to PR #7 and check its state"
+                  "command": "gh pr edit 7 --add-label merge-queue 2>&1; echo \"---\"; gh pr view 7 --json labels,mergeStateStatus,reviewDecision,statusCheckRollup 2>&1 | head -c 2000",
+                  "description": "Add merge-queue label to PR #7 and check state"
                 }
               }
             ]
@@ -781,7 +609,66 @@
             "content": [
               {
                 "type": "tool_result",
-                "content": "https://github.com/e2e-fixture/app/pull/7\n---\n{\"labels\":[{\"id\":\"LA_merge-queue\",\"name\":\"merge-queue\",\"description\":\"\",\"color\":\"ededed\"}],\"reviewDecision\":\"REVIEW_REQUIRED\",\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
+                "content": "https://github.com/e2e-fixture/app/pull/7\n---\n{\"labels\":[{\"id\":\"LA_merge-queue\",\"name\":\"merge-queue\",\"description\":\"\",\"color\":\"ededed\"}],\"mergeStateStatus\":\"BLOCKED\",\"reviewDecision\":\"REVIEW_REQUIRED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
+              }
+            ]
+          }
+        ]
+      },
+      "status": 200,
+      "contentType": "text/event-stream",
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNS1ucr4duwuV3kRjKWY\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":8,\"output_tokens_details\":null,\"cache_creation_input_tokens\":437,\"cache_read_input_tokens\":24003,\"cache_creation\":{\"ephemeral_5m_input_tokens\":437,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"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.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"The label is on. CI is green and Mergify has not merged the PR yet, so the wait is on automation, not on you. I'll keep the ask in progress rather than resolve it.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_012nYkLr3fEUn6J62G8ruFCp\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_update\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"id\\\": \\\"A1\\\", \\\"status\\\": \\\"in_progress\\\", \\\"waitingOn\\\": \\\"Mergify merge of PR #7 via merge-queue\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":495,\"output_tokens_details\":{\"thinking_tokens\":316},\"cache_creation_input_tokens\":437,\"cache_read_input_tokens\":24003,\"cache_creation\":{\"ephemeral_5m_input_tokens\":437,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.000542355,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.000542355,\"upstream_inference_prompt_cost\":0.000294855,\"upstream_inference_completions_cost\":0.0002475}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+    },
+    {
+      "key": "ffffdd5b4495d36b",
+      "request": {
+        "model": "claude-haiku-5-5",
+        "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Call the asks ask_create tool with kind \"pr\", title \"Merge PR #7?\", subscribe true, links [{\"label\": \"PR #7\", \"url\": \"https://github.com/e2e-fixture/app/pull/7\"}], body \"PR #7 greets visitors by name. CI is green.\", and one action: label \"Merge once approved\", kind \"send\", recommended true, prompt \"Merge PR #7 with squash once it is approved\". Then reply with just the ask id."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_create",
+                "input": {
+                  "kind": "pr",
+                  "title": "Merge PR #7?",
+                  "subscribe": true,
+                  "links": [
+                    {
+                      "label": "PR #7",
+                      "url": "https://github.com/e2e-fixture/app/pull/7"
+                    }
+                  ],
+                  "body": "PR #7 greets visitors by name. CI is green.",
+                  "actions": [
+                    {
+                      "label": "Merge once approved",
+                      "kind": "send",
+                      "recommended": true,
+                      "prompt": "Merge PR #7 with squash once it is approved"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "PR #7 is REVIEW_REQUIRED on GitHub: \"Merge once approved\" waits for an approval nobody has been asked for, so the click leaves the human a second step. Nothing was saved. Drop the buttons that cannot work. If the repo lets this PR merge without a review (its author on a bypass list such as reviewBypassAuthors in .ai/agentic.config.json, or a merge queue that takes it unapproved), offer that move and name it: \"Queue via merge-queue (skips review)\", its prompt naming the label to add. Otherwise offer review requests that name a person, never Copilot or fshagent (the author); a merge that waits for that approval goes beside them."
               }
             ]
           },
@@ -790,14 +677,127 @@
             "content": [
               {
                 "type": "text",
-                "text": "The label is on PR #7 and CI is green. Mergify now owns the merge, so the ask waits on it rather than on the human. I'll keep A1 in progress instead of resolving it."
+                "text": "The ask was rejected because \"Merge once approved\" waits on a review nobody has requested. Before I change the buttons, I'll check whether this repo has a review bypass or a merge queue that would let PR #7 merge without one."
+              },
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "cat .ai/agentic.config.json 2>/dev/null; echo \"---\"; gh pr view 7 --json author,reviewDecision,labels,reviews,mergeStateStatus,statusCheckRollup 2>&1 | head -c 3000",
+                  "description": "Read agentic config and PR #7 review state"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "{\n  \"version\": 1,\n  \"baseBranch\": \"main\",\n  \"reviewBypassAuthors\": [\n    \"fshagent\"\n  ],\n  \"labels\": {\n    \"roles\": {\n      \"enqueue\": \"merge-queue\"\n    }\n  }\n}\n---\n{\"author\":{\"login\":\"fshagent\"},\"reviewDecision\":\"REVIEW_REQUIRED\",\"labels\":[],\"reviews\":[],\"mergeStateStatus\":\"BLOCKED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "PR #7's author, `fshagent`, is on the `reviewBypassAuthors` list, so the merge-queue route skips review. I'll use that move in place of the rejected button."
+              },
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_create",
+                "input": {
+                  "kind": "pr",
+                  "title": "Merge PR #7?",
+                  "subscribe": true,
+                  "links": [
+                    {
+                      "label": "PR #7",
+                      "url": "https://github.com/e2e-fixture/app/pull/7"
+                    }
+                  ],
+                  "body": "PR #7 greets visitors by name. CI is green.",
+                  "actions": [
+                    {
+                      "label": "Queue via merge-queue (skips review)",
+                      "kind": "send",
+                      "recommended": true,
+                      "prompt": "Add the merge-queue label to PR #7 so Mergify merges it once CI is green"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A1 [open] pr: Merge PR #7?\nactions: a1 send \"Queue via merge-queue (skips review)\""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "A1"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "[asks] A1 (Merge PR #7?) \"Queue via merge-queue (skips review)\": Add the merge-queue label to PR #7 so Mergify merges it once CI is green. When it is done, call ask_resolve for A1. If the PR then waits on someone other than the human (CI, a reviewer you requested), keep the ask in progress instead of resolving it: resolving ends its PR updates. If it waits on the human (a label, an approval, a merge only they can do), ask_update it with the action they need, which sets it back to open."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh pr edit 7 --add-label merge-queue 2>&1; echo \"---\"; gh pr view 7 --json labels,mergeStateStatus,reviewDecision,statusCheckRollup 2>&1 | head -c 2000",
+                  "description": "Add merge-queue label to PR #7 and check state"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "https://github.com/e2e-fixture/app/pull/7\n---\n{\"labels\":[{\"id\":\"LA_merge-queue\",\"name\":\"merge-queue\",\"description\":\"\",\"color\":\"ededed\"}],\"mergeStateStatus\":\"BLOCKED\",\"reviewDecision\":\"REVIEW_REQUIRED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}]}"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "The label is on. CI is green and Mergify has not merged the PR yet, so the wait is on automation, not on you. I'll keep the ask in progress rather than resolve it."
               },
               {
                 "type": "tool_use",
                 "name": "mcp__asks__ask_update",
                 "input": {
                   "status": "in_progress",
-                  "waitingOn": "Mergify merge of PR #7"
+                  "waitingOn": "Mergify merge of PR #7 via merge-queue"
                 }
               }
             ]
@@ -820,7 +820,7 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiLDJY3X29tuZVBV9TyEh\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":8,\"output_tokens_details\":null,\"cache_creation_input_tokens\":544,\"cache_read_input_tokens\":24581,\"cache_creation\":{\"ephemeral_5m_input_tokens\":544,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"A1 is in progress, waiting on the Mergify merge of PR #7.\\n\\nI added the `merge-queue` label to PR #7. CI is green. The PR is still marked `REVIEW_REQUIRED` and `BLOCKED` on GitHub, which is expected because its author, `fshagent`, is on the review bypass list. Mergify should merge it with squash, but I haven't confirmed that it does. I left the ask open rather than resolving it, since the merge is still pending.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":158,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":544,\"cache_read_input_tokens\":24581,\"cache_creation\":{\"ephemeral_5m_input_tokens\":544,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00039301,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00039301,\"upstream_inference_prompt_cost\":0.00031401,\"upstream_inference_completions_cost\":0.000079}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNS26WCGVpP2dsR4ssaT\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":1,\"output_tokens_details\":null,\"cache_creation_input_tokens\":568,\"cache_read_input_tokens\":24440,\"cache_creation\":{\"ephemeral_5m_input_tokens\":568,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"A1 is in progress. I added the `merge-queue` label to PR #7, which bypasses the review requirement because the author, `fshagent`, is on the bypass list. CI is green. Mergify has not merged it yet, so I left A1 open in progress, waiting on Mergify, rather than resolving it.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":101,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":568,\"cache_read_input_tokens\":24440,\"cache_creation\":{\"ephemeral_5m_input_tokens\":568,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.0003661,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.0003661,\"upstream_inference_prompt_cost\":0.0003156,\"upstream_inference_completions_cost\":0.0000505}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     }
   ]
 }

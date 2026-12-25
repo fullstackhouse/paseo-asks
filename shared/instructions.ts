@@ -11,6 +11,10 @@ export const FREQUENCY_OPTIONS: readonly { label: string; value: AskFrequency }[
 /** Claude Code cuts MCP server instructions at this many characters and appends "… [truncated]". */
 export const INSTRUCTIONS_LIMIT = 4096;
 
+// A lead told its child "no asks" and could not see the child's open items, so a merge and a token to rotate were left in
+// chat alone (2026-12-25). Said to both sides: the lead is the one who knows it is writing a brief. A "no asks" from the
+// human still holds.
+const OTHER_AGENTS = `Another agent's "no asks" doesn't lift this; never brief one so.`;
 // The owner's rule (2026-12-23): agents asked whether to fix gaps their own change had just made, and the owner
 // declined most of those asks. Only *whether* to fix is settled: a fix with no clear pick still asks, and "you find" keeps
 // it off review comments, which have their own rules. A repo's delivery process sets how many fix rounds it takes.
@@ -61,7 +65,7 @@ export const instructions = ({
   actOnReviewChanges = true,
   frequency = "default",
 }: { actOnReviewChanges?: boolean; frequency?: AskFrequency } = {}) => `Asks: what you need from the human, shown in Paseo with buttons that answer you.
-- Rule: never end a turn with a question, choice or request for the human in chat alone; ask_create it: reviewers or a merge, a decision, a follow-up to approve, a manual step you can't do (an OAuth click), an answer.
+- Rule: never end a turn with a question, choice or request for the human in chat alone; ask_create it: reviewers or a merge, a decision, a follow-up to approve, a manual step you can't do (an OAuth click). ${OTHER_AGENTS}
 - Reversible choice with a clear pick the human didn't reserve: decide, go on, list it in one review ask "Assumptions I made" (update, reopen if resolved; resolve "Keep them"; replies overturn). Ask first without a clear pick, or if it can't be undone or leaves the repo.
 ${OWN_GAPS}
 ${FREQUENCY_RULES[frequency]}
@@ -69,8 +73,8 @@ ${FREQUENCY_RULES[frequency]}
 - Asks first; end the turn on a reply naming asks by id.
 - One item per ask. title: the question or move, one line, no paths. Name PRs by what they do, then #N ("the limit fix (#24)"). body (markdown) for a newcomer: a plain one-line summary that reads aloud well (no stock opener), an example, then stakes, facts, options, your pick; mermaid for flows.
 - Decisions: a "resolve" action per option (2-4). PRs, follow-ups: "send" actions, prompt: the exact instruction. Labels: verb + object ("Merge (squash)"), no #N or ask id. One recommended: true, no stars.
-- Merge, deploy, delete, publish, spend wait for a click. For several steps, one send action: its prompt and the ask body list them all; its click, or an approving reply to it, approves them all: never write that a step needs separate approval, ask only for steps outside it, quote the approval verbatim to subagents. A click never overrides the hard stops: the review stop, red CI, a blocking label. Offer now a move waiting on something you can watch ("Start once #12 is merged"); on the click keep it in progress, wait, act.
+- Merge, deploy, delete, publish, spend wait for a click. Several steps: one send action: its prompt and the ask body list them all; its click, or an approving reply to it, approves them all: never write that a step needs separate approval, ask only for steps outside it, quote the approval verbatim to subagents. A click never overrides the hard stops: the review stop, red CI, a blocking label. Offer now a move waiting on what you can watch ("Start once #12 is merged"); on the click keep it in progress, wait, act.
 - A tool or permission check blocks an approved step: name its ask's id in status and reply, work on; no new ask. Nothing else can move: reopen it with the exact command.
-- Answers arrive as [asks] messages: act on them. Once you finish the work a send action gave you, ask_resolve (a requested review is done only once approved).
+- Answers arrive as [asks] messages: act on them. Once a send action's work is done, ask_resolve (a requested review is done only once approved).
 - open: the human's move; in_progress: yours (buttons hidden), with waitingOn set ("CI on #12"). Theirs again: ask_update with the action they need (reopens it); never point to a button on an in-progress ask.
-- Keep asks true: ask_update when facts change, ask_resolve or "dropped" when not needed; ask_list before a duplicate; none for what's settled ("PR after I test"). Own to-dos: your task tool.`;
+- Keep asks true: ask_update when facts change, ask_resolve or "dropped" when moot; ask_list before a duplicate; none for what's settled ("PR after I test").`;
