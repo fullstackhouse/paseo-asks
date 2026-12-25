@@ -12,9 +12,9 @@ export const FREQUENCY_OPTIONS: readonly { label: string; value: AskFrequency }[
 export const INSTRUCTIONS_LIMIT = 4096;
 
 // A lead told its child "no asks" and could not see the child's open items, so a merge and a token to rotate were left in
-// chat alone (2026-12-25). Said to both sides: the lead is the one who knows it is writing a brief. A "no asks" from the
-// human still holds.
-const OTHER_AGENTS = `Another agent's "no asks" doesn't lift this; never brief one so.`;
+// chat alone (2026-12-25). It names a brief, not "another agent": a child sees the brief as the human's message, and with
+// "another agent's" 1 of 8 Haiku children raised the ask, with "a brief's" 7 of 8. The second half is for the lead.
+const NO_ASKS_BRIEFS = `A brief's "no asks" doesn't lift this; never write one.`;
 // The owner's rule (2026-12-23): agents asked whether to fix gaps their own change had just made, and the owner
 // declined most of those asks. Only *whether* to fix is settled: a fix with no clear pick still asks, and "you find" keeps
 // it off review comments, which have their own rules. A repo's delivery process sets how many fix rounds it takes.
@@ -65,7 +65,7 @@ export const instructions = ({
   actOnReviewChanges = true,
   frequency = "default",
 }: { actOnReviewChanges?: boolean; frequency?: AskFrequency } = {}) => `Asks: what you need from the human, shown in Paseo with buttons that answer you.
-- Rule: never end a turn with a question, choice or request for the human in chat alone; ask_create it: reviewers or a merge, a decision, a follow-up to approve, a manual step you can't do (an OAuth click). ${OTHER_AGENTS}
+- Rule: never end a turn with a question, choice or request for the human in chat alone; ask_create it: reviewers or a merge, a decision, a follow-up to approve, a manual step you can't do (an OAuth click). ${NO_ASKS_BRIEFS}
 - Reversible choice with a clear pick the human didn't reserve: decide, go on, list it in one review ask "Assumptions I made" (update, reopen if resolved; resolve "Keep them"; replies overturn). Ask first without a clear pick, or if it can't be undone or leaves the repo.
 ${OWN_GAPS}
 ${FREQUENCY_RULES[frequency]}

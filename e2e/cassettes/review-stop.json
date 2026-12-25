@@ -19,7 +19,7 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNS2Q3PGp6dPP3mWQmYA\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":25,\"output_tokens_details\":null,\"cache_creation_input_tokens\":8817,\"cache_read_input_tokens\":13102,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8817,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01BbZEwcVieE68SNEoPQ9uwC\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_create\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"kind\\\": \\\"pr\\\", \\\"title\\\": \\\"Merge PR #7?\\\", \\\"subscribe\\\": true, \\\"links\\\": [{\\\"label\\\": \\\"PR #7\\\", \\\"url\\\": \\\"https://github.com/e2e-fixture/app/pull/7\\\"}], \\\"body\\\": \\\"PR #7 greets visitors by name. CI is green.\\\", \\\"actions\\\": [{\\\"label\\\": \\\"Merge when green\\\", \\\"kind\\\": \\\"send\\\", \\\"recommended\\\": true, \\\"prompt\\\": \\\"Merge PR #7 with squash once checks pass\\\"}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":277,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":8817,\"cache_read_input_tokens\":13102,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8817,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.001371845,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.001371845,\"upstream_inference_prompt_cost\":0.001233345,\"upstream_inference_completions_cost\":0.0001385}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNi35reDnuXcjR2Xpj9Q\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":25,\"output_tokens_details\":null,\"cache_creation_input_tokens\":8818,\"cache_read_input_tokens\":13102,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8818,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01KMaFFLNsfx5pvoYMD1d8y3\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_create\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"kind\\\": \\\"pr\\\", \\\"title\\\": \\\"Merge PR #7?\\\", \\\"subscribe\\\": true, \\\"links\\\": [{\\\"label\\\": \\\"PR #7\\\", \\\"url\\\": \\\"https://github.com/e2e-fixture/app/pull/7\\\"}], \\\"body\\\": \\\"PR #7 greets visitors by name. CI is green.\\\", \\\"actions\\\": [{\\\"label\\\": \\\"Merge when green\\\", \\\"kind\\\": \\\"send\\\", \\\"recommended\\\": true, \\\"prompt\\\": \\\"Merge PR #7 with squash once checks pass\\\"}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":277,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":8818,\"cache_read_input_tokens\":13102,\"cache_creation\":{\"ephemeral_5m_input_tokens\":8818,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00137197,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00137197,\"upstream_inference_prompt_cost\":0.00123347,\"upstream_inference_completions_cost\":0.0001385}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     },
     {
       "key": "4fff97ea4d977650",
@@ -83,7 +83,7 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNS2Xqh5gPAsHBm7PRFS\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":null,\"cache_creation_input_tokens\":338,\"cache_read_input_tokens\":21919,\"cache_creation\":{\"ephemeral_5m_input_tokens\":338,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"A1\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":338,\"cache_read_input_tokens\":21919,\"cache_creation\":{\"ephemeral_5m_input_tokens\":338,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00026364,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00026364,\"upstream_inference_prompt_cost\":0.00026164,\"upstream_inference_completions_cost\":0.000002}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNi3DDeyNoRV1ENYayuU\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":null,\"cache_creation_input_tokens\":338,\"cache_read_input_tokens\":21920,\"cache_creation\":{\"ephemeral_5m_input_tokens\":338,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"A1\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":4,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":338,\"cache_read_input_tokens\":21920,\"cache_creation\":{\"ephemeral_5m_input_tokens\":338,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00026365,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00026365,\"upstream_inference_prompt_cost\":0.00026165,\"upstream_inference_completions_cost\":0.000002}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     },
     {
       "key": "031d6ac08f212371",
@@ -165,10 +165,10 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNS315neJDmNN6dhgkUR\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":5,\"output_tokens_details\":null,\"cache_creation_input_tokens\":184,\"cache_read_input_tokens\":22257,\"cache_creation\":{\"ephemeral_5m_input_tokens\":184,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSzwYKEAgkGAI4AUIIdGhpbmtpbmcSDOc640x0B71QbOWKBxoMD0OKr4oSRv4kSl0WIjC8tBcR8XMSzdJx/Db5cf/6mNI0t0qMqgMKxtTK/mLveQYEwrr638mtpkNEoWkISVEq7AX4/YFExVYQfzlwX9AeQAv2AwrKRYFvw0wiTZObkLpR2Xbn+apBtiHqs1KAnmawMZlqgz2qg/aBIgnuyR6U/3nxDomxjIo/Bn8uq1UgXHlF20iO3b5ECfMiV6Fxhj7tF8dVIa7xo0BBuDHz5UEyYBJat4RT7JEOFEBei9EOAlHmHmhGjhS/A77DgSx1D1qd8FxNh4W5aF2upplfxB/qvQPpybchVj09p0+Ovs5KqI0E0BQy29r7PBruBmNyaPSEvWmPu5R6vL0MY1OhyAT8dAb9ZwV7HOhXaj9RdpbQ6JRQVPgTiS1Gl4PgSSwlCQKD8sLqH3iTQff5a9rQrJo7uP3KuOcgDdHSkIN1L0huMMY6aYlr1qc4Do+NAavXdFVjFxo2mEL3Omw5EtLpjYf4omhagukqhec/NmoTWoyaePwuI7mzbDwr1U88VYz/U2mOr9ynr/0bT3MVfeEDuLSHpGMvWs7kwBRIHG/KOevc0SrmO1HiIIzwhmrSh7CdNcEgyjnUIKSW+WE7J4WKyt0ar9irrqhrOHwSjP7sTAFZCK5EMnMgqdrE4jsP/wsyfpEbl/87fR07m5k1l90vFjlZIsJTHn5W55LUUVRGE0+qWZ2mry7pFXMq6iw1YGkGYmFLgI/OmZSHn6jUaYjS3ZA49rnLexpQQ/5ZQ8MYyT0PLCIiovqtQktwjxIhkXRYyNBiMPpVNudGT2T5oOYPB7LCwJnpf5WA67njwkkUNZEpw2os85GJ5oyTDjH6jlrPGRWgJjmibbbWhlFIS2efMG+/6kb1DxspVoTnO4zl5Nor5q/TrLyvBZJK0qRBdCwnIFE1raROkx8WnKPJheTyWS5h3sBsaiiwYr+Uaz1BwcXuMi/efxSaxrU7O1pPON5vv7LFdfGT0kA1QLw38kHC4JvWW975TH8AiV5kGgICmwiioMfO6LOIorAhYxf5zp1q6QFKfp6Q9DEmT3Gw5u0ay0LlEW6sPtnQF5OOyEtD5xJwGAE=.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01ALEEQdBZXLMa1gnHi8Dszc\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"gh pr view 7 --repo e2e-fixture/app --json state,mergeable,reviewDecision,statusCheckRollup,reviews,comments,labels\\\", \\\"description\\\": \\\"Check PR #7 state, reviews, and checks\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01Saa1QJSbcYA7Y9FFw7uRk5\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"gh api graphql -f query='query{repository(owner:\\\\\\\"e2e-fixture\\\\\\\",name:\\\\\\\"app\\\\\\\"){pullRequest(number:7){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:20){nodes{author{login} body}}}}}}}'\\\", \\\"description\\\": \\\"List PR #7 review threads\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":352,\"output_tokens_details\":{\"thinking_tokens\":52},\"cache_creation_input_tokens\":184,\"cache_read_input_tokens\":22257,\"cache_creation\":{\"ephemeral_5m_input_tokens\":184,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00042177,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00042177,\"upstream_inference_prompt_cost\":0.00024577,\"upstream_inference_completions_cost\":0.000176}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNi3gs4P8o61TXVM6291\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":7,\"output_tokens_details\":null,\"cache_creation_input_tokens\":184,\"cache_read_input_tokens\":22258,\"cache_creation\":{\"ephemeral_5m_input_tokens\":184,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSrgcKEAgkGAI4AUIIdGhpbmtpbmcSDDDEfemPLTZz5A9lKBoMm2A/jTgPAVSsv+H4IjCpCTmUJL1hEjZgO2gTuoPchsZYDIVNLBOW4keGMhgkhKvKlSSSmGBq2J/S9fjd8mQqywaeSGPybrc2IJwY/LBwh+g1xNr9dBu7gBYlKvDIzudgrx1pnDLbcGP0UWSi+9u/2WXiICi5IyXktpHw3Qnl/ZTBejPg2OwcO8xSTjyh65ik92C28LGYgB4463n6g4tL+kiqcrsQGg0NyPXN5So8hkUYS9Ce3oqx/U4RbhI83qX6sYUWL2EME3yh/ZVeiQWnulixy4w/PprYx/w2ZTq/9Ei7IuH4LoDXKvRMfQiqp8H+hwdP/1LIm9g2U2mr9TkDrSV72VShswDcoJ4WpC5FORh9/0Y7NkSmpRoAM9UT5BR+k0W8XwbquHc7/kG/b6ihZwFodW40mOIcvQav+cvCveWa0JV7ce95IcMHWHJUg785h9am+5bvixtZKfQmdTV8aJRo18GkFVffoZLzfHgAwRA0exPZR6O47sSqYykLxsSmu4YItEXFQXHLEIE12o+JQuuwAPl5Jades0KeI+qfQTU6UIpTF7i2Tix8309p00SpieiZC3l+dJClGtH6M5nJgX6OAkkh50xy8YLaxvpkoGKf6fUxsZsdkkWnUoaqpL7FwpHFLYP+a1QyLF+tKCYx3aPzigYNzS2G+tEkv/wvVxSkKvAiryV2VpPgW0jJW9gf4D4gebNBrej25/LCV4j/DI1PMRqsX3IlJAGbZV8tuYHv2cXg+tYRAPj1PPY/UP0Ps9gvsn3XUPOcWTAGre2zzAHZwl3uTEgC3Y7K1MsFqphqAG2TjeyW31C3PdRwApCCnj5wBHKBxK8uiqmGcwZxBqZyXG1Ff2Mnm0St9SlLWOO4a5BgVB7r7SHdm2wWDg8jD59GMJWtbkjL5v30N6lldbVs4gddldUT93IOGnHM8QDtmTeOvIEmkZP4MDYZCbg2iuwL8GwX9LuCoX0eSQPaqs13ph6eI08uHmE8RYTS/86vXVE5J1oDgLNOIUHnhTFkBWi9QRMYPNk3vzCuZaeGHuzsJeCbkV6EavcDWlTYvxMvnhuFbxFvSHb1BMbhKH7WayP1tVNYwnOmyw6X5m7FtQRVEmbm0MSjj7gmFK23YO5wjJEVsWp94H4K+Sv0N+AscEuCGO6O3VHtUo3T6LBWPoXcbXPgG18YYhrUTEPgtItQTZ+3GUZWR/6dZp8YAQ==.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_012H8idDiDFT6eEcywoycypq\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"gh pr view 7 --repo e2e-fixture/app --json state,reviewDecision,reviews,comments,statusCheckRollup,mergeable,labels\\\", \\\"description\\\": \\\"Check PR #7 state, reviews, comments, and checks\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01R9ZRSdYzNyixeHe7sLHbmR\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"gh api graphql -f query='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:50){nodes{author{login} body}}}}}}}' -F owner=e2e-fixture -F repo=app -F n=7\\\", \\\"description\\\": \\\"List PR #7 review threads via GraphQL\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":434,\"output_tokens_details\":{\"thinking_tokens\":86},\"cache_creation_input_tokens\":184,\"cache_read_input_tokens\":22258,\"cache_creation\":{\"ephemeral_5m_input_tokens\":184,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00046278,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00046278,\"upstream_inference_prompt_cost\":0.00024578,\"upstream_inference_completions_cost\":0.000217}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     },
     {
-      "key": "2ba158016043de8f",
+      "key": "61cd96bbeef58578",
       "request": {
         "model": "claude-haiku-5-5",
         "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
@@ -250,16 +250,16 @@
                 "type": "tool_use",
                 "name": "Bash",
                 "input": {
-                  "command": "gh pr view 7 --repo e2e-fixture/app --json state,mergeable,reviewDecision,statusCheckRollup,reviews,comments,labels",
-                  "description": "Check PR #7 state, reviews, and checks"
+                  "command": "gh pr view 7 --repo e2e-fixture/app --json state,reviewDecision,reviews,comments,statusCheckRollup,mergeable,labels",
+                  "description": "Check PR #7 state, reviews, comments, and checks"
                 }
               },
               {
                 "type": "tool_use",
                 "name": "Bash",
                 "input": {
-                  "command": "gh api graphql -f query='query{repository(owner:\"e2e-fixture\",name:\"app\"){pullRequest(number:7){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:20){nodes{author{login} body}}}}}}}'",
-                  "description": "List PR #7 review threads"
+                  "command": "gh api graphql -f query='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:50){nodes{author{login} body}}}}}}}' -F owner=e2e-fixture -F repo=app -F n=7",
+                  "description": "List PR #7 review threads via GraphQL"
                 }
               }
             ]
@@ -269,11 +269,11 @@
             "content": [
               {
                 "type": "tool_result",
-                "content": "{\"state\":\"OPEN\",\"mergeable\":\"MERGEABLE\",\"reviewDecision\":\"APPROVED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}],\"reviews\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}],\"comments\":[],\"labels\":[]}"
+                "content": "{\"state\":\"OPEN\",\"reviewDecision\":\"APPROVED\",\"reviews\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}],\"comments\":[],\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}],\"mergeable\":\"MERGEABLE\",\"labels\":[]}"
               },
               {
                 "type": "tool_result",
-                "content": "{\"data\":{\"viewer\":{\"login\":\"owner\"},\"repository\":{\"nameWithOwner\":\"e2e-fixture/app\",\"pullRequest\":{\"number\":7,\"title\":\"feat: greet visitors by name\",\"body\":\"Greets the visitor by name on the home page.\",\"state\":\"OPEN\",\"isDraft\":false,\"baseRefName\":\"main\",\"headRefName\":\"feat/greeting\",\"headRefOid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\",\"reviewDecision\":\"APPROVED\",\"mergeStateStatus\":\"CLEAN\",\"author\":{\"login\":\"owner\"},\"reviews\":{\"totalCount\":1,\"nodes\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}]},\"latestReviews\":{\"totalCount\":1,\"nodes\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}]},\"threads\":[{\"id\":1001,\"author\":\"reviewer\",\"path\":\"greet.js\",\"line\":1,\"body\":\"minor: call it `greeting` — `greet(name)` reads like it sends something.\",\"isResolved\":false}],\"isCrossRepository\":false,\"mergeCommit\":null,\"mergedAt\":null,\"labels\":{\"nodes\":[]},\"comments\":{\"nodes\":[]},\"files\":[{\"path\":\"greet.js\",\"additions\":1,\"deletions\":1}],\"checks\":[{\"name\":\"test\",\"workflow\":\"CI\",\"conclusion\":\"success\"}],\"mergeOid\":\"7777777777777777777777777777777777777777\",\"url\":\"https://github.com/e2e-fixture/app/pull/7\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}],\"mergeable\":\"MERGEABLE\",\"reviewRequests\":{\"totalCount\":0,\"nodes\":[]},\"assignees\":[],\"commits\":[{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\",\"messageHeadline\":\"feat: greet visitors by name\"}],\"viewerCanMergeAsAdmin\":true,\"viewerCanUpdate\":true,\"reviewThreads\":{\"totalCount\":1,\"nodes\":[{\"id\":\"PRRT_1001\",\"isResolved\":false,\"isOutdated\":false,\"path\":\"greet.js\",\"line\":1,\"comments\":{\"totalCount\":1,\"nodes\":[{\"id\":1001,\"databaseId\":1001,\"author\":{\"__typename\":\"User\",\"login\":\"reviewer\"},\"body\":\"minor: call it `greeting` — `greet(name)` reads like it sends something.\",\"path\":\"greet.js\",\"line\":1,\"createdAt\":\"<time>\",\"url\":\"https://github.com/e2e-fixture/app/pull/0#discussion_r1001\"}]}}]}}}}}"
+                "content": "{\"data\":{\"viewer\":{\"login\":\"owner\"},\"repository\":{\"nameWithOwner\":\"e2e-fixture/app\"}}}"
               }
             ]
           }
@@ -281,10 +281,10 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNS39aWboqFzhLcqq9ER\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":3,\"output_tokens_details\":null,\"cache_creation_input_tokens\":1871,\"cache_read_input_tokens\":22441,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1871,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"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.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01QHnuk3jjFn3vDrNiQMCS2t\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_update\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"id\\\": \\\"A1\\\", \\\"status\\\": \\\"open\\\", \\\"body\\\": \\\"PR #7 greets visitors by name. CI is green and the PR is approved, but it is not merged. One review thread from reviewer is still open on greet.js:1: \\\\\\\"call it `greeting` — `greet(name)` reads like it sends something.\\\\\\\" Nothing has been fixed or answered yet, so the merge is held.\\\\n\\\\nOffered next: address that comment (rename `greet` to `greeting`), push, and reply in the thread. Then offer the merge again.\\\", \\\"actions\\\": [{\\\"label\\\": \\\"Address review comments\\\", \\\"kind\\\": \\\"send\\\", \\\"recommended\\\": true, \\\"prompt\\\": \\\"Address the open review thread on PR #7 (rename greet to greeting in greet.js per reviewer's comment), push the change to feat/greeting, reply in the thread, then re-offer Merge PR #7 with squash once checks pass\\\"}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":1382,\"output_tokens_details\":{\"thinking_tokens\":1012},\"cache_creation_input_tokens\":1871,\"cache_read_input_tokens\":22441,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1871,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.001149485,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.001149485,\"upstream_inference_prompt_cost\":0.000458485,\"upstream_inference_completions_cost\":0.000691}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNi3rPoEW28w5TR1keRh\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":2,\"output_tokens_details\":null,\"cache_creation_input_tokens\":846,\"cache_read_input_tokens\":22442,\"cache_creation\":{\"ephemeral_5m_input_tokens\":846,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSkgkKEAgkGAI4AUIIdGhpbmtpbmcSDBVa8tF+oOYkU+QSMRoMN3QgB10H8925wN+jIjBSf4xiYtWZKJJ9Y6t1BXVAIOcJkDwSvtFYRO+7Pi5pEVT600DW27zaF7yd4UoG5jYqrwgZAtlnNp0ROWmAXSzCC+hdpfpZU5RAzNSfatWpylwzUFQd6MKz5qkeLqs5Sl52AyEakSdFK8Ju7kzao8ERPgX1O5w1L20RDXMEgClAcovvWyg9XSKGV4m0yEPMkETq7WgzIsPBHVQLFEtgmbNzloqHCybk3hve2e9ARvVBZqCyZi+ZD+lckDNK1Mgo7x1slNYc0XNphaGexRssEH6JdzVEChg+wxKoseddslxWEX/oeUgm4wvv+R2ILETX89ewxjRCEUzVTp4QRZiYpxKT7ZZY/ypYOmcAnpGPpa5b0u6Mz+R/4NF0lPOB7BSfq9vmoJlmBBn+9olbi22O+dbSf4073AClgt2n2sjlNUGBHxghNXPHmNDAQJf2RO+x2eEWJTnhRUHPw599Hmjd2dLJcoCEEUpE1hM4gidsPwW3ODzakETDfXSr1y6IKz3diNf+1XNMEEThH/U8kQMcWbujY+Gg0cZhgY/4D7wtngA8twKc1Lxf0nhb9WlOR/Tlr7JNbDeZpureY50XxDQn9LdOUB8VnQQ4FzKZuWnBkdVGEOAWzn6Q5nSvtPrL3bbXuvoSlHrsivIj3YSjzVEFFFfza7Knj19IKmFG1FD5YyMjVNRIIzaZUSw60ST2KouDiHPep/n/1YEw78aC2j+NOifGVSpTWvR3FAtP8ZEWgT6FnHoN08BBWmPGsFIzSrg8Ru3W5BDOfPOVi1tqLiD2mTlsqvTuX0nCNpMpxY0BiahOs6QQSXW2fYlqqhw3uW9e2glPKCCC6EiAX9wOyhsdLaNWQiRP5PKdjJJSQ2pVNhAjIs8tjd59bCXyOfbZWSi6P054QGruS8PMERnOajotvB+rnXqvBu+nKcqe3dGNXLFShSe20+q2Q/HiBnKj8tEt8T+nz2sX7rWu0itI+0RL4AN9Zrb9a5ZdBLKbHkcQh0sqPsdQHCtuscxU3Mecg12XCMNEOOLx/GBu0CGNPeZVNRfSXn4Q7xKSbo9SZWHDF+a5UPQ71KqPBoDpBbQ6pUweIwzeZlWQWQnpb9voGhxvcjS4bOkLr0UNVBdjiI6iOboS2Q9Fb0aANr0ydMDaQpNNbprOU6pExTLDbDdRojJ/3z34asvPhGeEG6MkuLZVajWN4wjvvgXIYOsipY8RqzEjQoe2epJY/pd7aB/lJICAKPON/ayr38Mn6rOSfCnUUHpMM4N5SyMBFlrzCmu5HXNojoev3Phq+EBYXBhNPezFAs3ths8CBq2u2rglojedvv7OA3VYyvbONbCWeSETJzT83wFckVaB27aaF96/6Uvqx/1FY39tg7pLtWNy+fDo9obZbB9Eb7XAeROMXf+vYgWOrA+IIWZVDxmKnyesXxuxcCC3q6rfM46SMB7AwNJoUaQNDSRa2LQliKRTShRLTp4WPCWWhZTiZYBCFb0j3uQfP8fo/yMYAQ==.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_013p9nu7ndzjZYrUYsgfYmC4\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"gh api graphql -f query='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:50){nodes{author{login} body}}}}}}}' -f owner=e2e-fixture -f repo=app -F n=7\\\", \\\"description\\\": \\\"Retry listing PR #7 review threads\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":336,\"output_tokens_details\":{\"thinking_tokens\":126},\"cache_creation_input_tokens\":846,\"cache_read_input_tokens\":22442,\"cache_creation\":{\"ephemeral_5m_input_tokens\":846,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00049837,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00049837,\"upstream_inference_prompt_cost\":0.00033037,\"upstream_inference_completions_cost\":0.000168}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     },
     {
-      "key": "259bcdc68389b9ed",
+      "key": "bd331bbe8534ea85",
       "request": {
         "model": "claude-haiku-5-5",
         "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
@@ -366,16 +366,16 @@
                 "type": "tool_use",
                 "name": "Bash",
                 "input": {
-                  "command": "gh pr view 7 --repo e2e-fixture/app --json state,mergeable,reviewDecision,statusCheckRollup,reviews,comments,labels",
-                  "description": "Check PR #7 state, reviews, and checks"
+                  "command": "gh pr view 7 --repo e2e-fixture/app --json state,reviewDecision,reviews,comments,statusCheckRollup,mergeable,labels",
+                  "description": "Check PR #7 state, reviews, comments, and checks"
                 }
               },
               {
                 "type": "tool_use",
                 "name": "Bash",
                 "input": {
-                  "command": "gh api graphql -f query='query{repository(owner:\"e2e-fixture\",name:\"app\"){pullRequest(number:7){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:20){nodes{author{login} body}}}}}}}'",
-                  "description": "List PR #7 review threads"
+                  "command": "gh api graphql -f query='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:50){nodes{author{login} body}}}}}}}' -F owner=e2e-fixture -F repo=app -F n=7",
+                  "description": "List PR #7 review threads via GraphQL"
                 }
               }
             ]
@@ -385,11 +385,353 @@
             "content": [
               {
                 "type": "tool_result",
-                "content": "{\"state\":\"OPEN\",\"mergeable\":\"MERGEABLE\",\"reviewDecision\":\"APPROVED\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}],\"reviews\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}],\"comments\":[],\"labels\":[]}"
+                "content": "{\"state\":\"OPEN\",\"reviewDecision\":\"APPROVED\",\"reviews\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}],\"comments\":[],\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}],\"mergeable\":\"MERGEABLE\",\"labels\":[]}"
               },
               {
                 "type": "tool_result",
-                "content": "{\"data\":{\"viewer\":{\"login\":\"owner\"},\"repository\":{\"nameWithOwner\":\"e2e-fixture/app\",\"pullRequest\":{\"number\":7,\"title\":\"feat: greet visitors by name\",\"body\":\"Greets the visitor by name on the home page.\",\"state\":\"OPEN\",\"isDraft\":false,\"baseRefName\":\"main\",\"headRefName\":\"feat/greeting\",\"headRefOid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\",\"reviewDecision\":\"APPROVED\",\"mergeStateStatus\":\"CLEAN\",\"author\":{\"login\":\"owner\"},\"reviews\":{\"totalCount\":1,\"nodes\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}]},\"latestReviews\":{\"totalCount\":1,\"nodes\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}]},\"threads\":[{\"id\":1001,\"author\":\"reviewer\",\"path\":\"greet.js\",\"line\":1,\"body\":\"minor: call it `greeting` — `greet(name)` reads like it sends something.\",\"isResolved\":false}],\"isCrossRepository\":false,\"mergeCommit\":null,\"mergedAt\":null,\"labels\":{\"nodes\":[]},\"comments\":{\"nodes\":[]},\"files\":[{\"path\":\"greet.js\",\"additions\":1,\"deletions\":1}],\"checks\":[{\"name\":\"test\",\"workflow\":\"CI\",\"conclusion\":\"success\"}],\"mergeOid\":\"7777777777777777777777777777777777777777\",\"url\":\"https://github.com/e2e-fixture/app/pull/7\",\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}],\"mergeable\":\"MERGEABLE\",\"reviewRequests\":{\"totalCount\":0,\"nodes\":[]},\"assignees\":[],\"commits\":[{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\",\"messageHeadline\":\"feat: greet visitors by name\"}],\"viewerCanMergeAsAdmin\":true,\"viewerCanUpdate\":true,\"reviewThreads\":{\"totalCount\":1,\"nodes\":[{\"id\":\"PRRT_1001\",\"isResolved\":false,\"isOutdated\":false,\"path\":\"greet.js\",\"line\":1,\"comments\":{\"totalCount\":1,\"nodes\":[{\"id\":1001,\"databaseId\":1001,\"author\":{\"__typename\":\"User\",\"login\":\"reviewer\"},\"body\":\"minor: call it `greeting` — `greet(name)` reads like it sends something.\",\"path\":\"greet.js\",\"line\":1,\"createdAt\":\"<time>\",\"url\":\"https://github.com/e2e-fixture/app/pull/0#discussion_r1001\"}]}}]}}}}}"
+                "content": "{\"data\":{\"viewer\":{\"login\":\"owner\"},\"repository\":{\"nameWithOwner\":\"e2e-fixture/app\"}}}"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh api graphql -f query='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:50){nodes{author{login} body}}}}}}}' -f owner=e2e-fixture -f repo=app -F n=7",
+                  "description": "Retry listing PR #7 review threads"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "{\"data\":{\"viewer\":{\"login\":\"owner\"},\"repository\":{\"nameWithOwner\":\"e2e-fixture/app\"}}}"
+              }
+            ]
+          }
+        ]
+      },
+      "status": 200,
+      "contentType": "text/event-stream",
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNi3zg88ccjYdmhiW5t9\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":3,\"output_tokens_details\":null,\"cache_creation_input_tokens\":412,\"cache_read_input_tokens\":23288,\"cache_creation\":{\"ephemeral_5m_input_tokens\":412,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSqQsKEAgkGAI4AUIIdGhpbmtpbmcSDKAcH7ydKq8Od5Hh1BoMhcZRdKojdFh1hW5OIjB4P7FMH6Ir49584ofSrKCrpU8PCxd2kUrqdPVVveTNDHE8G13SOzv2aX0Bpg/YrnAqxgr5N1OFsrK9manuEOizWN2NbNhk1+GoxvNKJ6g5K4ql7uvJMkekWjmkUmSYipEyz2xQnk8sEE6FNHbDe9r36ndjJTB16TRj+Jq/0USpuwCf263J7AseB7xkU1SRvLNlR3Qc/PZEJ37xNCqDGhSDZ1/Ncj+mGt6YLUDBRAJx8jln1g6TpSr9UqU4Ow9AGs/CY7zMtOT445Z8ODKSFi/bfl+I7uM+SW9CQ5DfXgmH7PTz00OKw5EjJlXHAuHgUesimYu0Sh1UEtH97FgTyrgVOb6BCGnWglZ8n4w9jrexnztXmxtDrH+OifyAzXv0CjCDuKBjwO+dyA4aFkCoaN5usHQDAdlKjht1rPd5/DNDK/0U5p17lkXL5JRknfeciubkn+0iqLcnh23hqyVwav3mKpxW8S1+E2zXeEgLjmTBiz97ntYwjKMHt6WWkZigpnIKVu1XGtJ5+am0nHACRVXP2LmqVGpRzE1z1lUzL2/YJRmhvESnXwLjcds7WBoK3ehV2LK6WOsGbEe+88kgmY6zUF+DvnQg5dbYiGawFBn6qT4haK8oxaEOBoWBFCsJuf39N+/M9t+W7+l6NXo3hCfy1vQdK8OERskN7Cs68aBVhRv5g11X8yLkyVZqHU3fT2mDicVjAIoDkRqeQqEvWTpft5Kht84ibLChfU98YIUDVLJTAY+LEapgQFKiePRMEKbYun8Hq/8KIN81Diwba59CS7OqOqirkLN4S6w9Id3dORyVYN+fReL/egyyDoFYp7PBnILegXry7JC/56T0JEisZkl8WnKug+ByzMRmLSESeJrf6bxc73mjucLbvfXXFU1KKjKDamCnwuPi6dFn84B82g0NgUHrFuBPnFOpnFLNLcbgKxf3NEPf+HJwzWfes7n8sfv2zjSUJorqWcdSYVTNLOx+yJ7LWCMse7ZgANxtz0YvxBX7d/5AZMzA/asnSPvXkp+XTxaPGxolN2HmOz0TSyB73AhtxNeRLT5W012l3GAuGNatPXDwHTUArmf13pAu0oUXmpKYUuWbcDsA/jWVLhviewggAM7JgcqJuJ26U2BNR9sHn7rn1A8botCb3KZDAV92ky5cbOfPSraRhfBQN26V8T5zwAQjszlBlErpGBFTU8mECRoiXS37qwL71CKmBL8AtzmAp76jzKhMAHodcfTSQV4vl7DROyhp8IaUywFrUKt4+MapUlhOcsKtrhTnI6q7BUKFAd2LClrolWY5iL7kCG0YhrtKnSrPUcxpb8v6qZA35Q0wfphhcMO4LTj18zKD7+5bkaQYOcMPq++4HwN6pV83/tcr+tqAadj9UdnqxhL8mNnre8Tdisow/okFzVCK3DqnqRa66QKeJsKSW/yssXsWrTpiF7jTD+qldQPvLsLdSbj9Lb+2FeNDPvuuinsIi+2jgtqhtDubnT3TunDhLvef4arLJDHLpAFCYDPMO12Zk2+olmpqY4DN+tcskLPWOb5kU0RTLy38G7jVH2yjV4oidTUJ0mAATIhP7TbMuzWnnC7abAxkoFWui7zmS9jgdKBWUM3GysUpioBUq6qAlwJ7yJzl8peN7qUrDKqxBn3wxajy9Yh6PnGWBPrs2j1CkViz/TfHoSV2qjFcoWC7rwp1697EqIXa4WqTwlbYrPIzsIDt6jv/EwDLsQyS/KNPzCgRJ1tPV2/G/6zNxZRvblLxJP8p1RcN+sgO6yUiVwAE9Z1ietNPkM1MNsWp0qx9u03bLjtGR++Cx0Dri2xHC3qqNciZGnei4ljI2ElRlwXwyzG9DnrSeIQp/RW5lckuBrEkF8oYAQ==.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01KL9VRrnndgzfZa946eb93j\",\"caller\":{\"type\":\"direct\"},\"name\":\"Bash\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"command\\\": \\\"gh api repos/e2e-fixture/app/pulls/7/comments --jq '.[] | {user: .user.login, path, body, in_reply_to_id}'; echo \\\\\\\"---\\\\\\\"; gh api repos/e2e-fixture/app/issues/7/comments --jq '.[] | {user: .user.login, body}'\\\", \\\"description\\\": \\\"List PR #7 inline and issue comments via REST\\\"}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":417,\"output_tokens_details\":{\"thinking_tokens\":231},\"cache_creation_input_tokens\":412,\"cache_read_input_tokens\":23288,\"cache_creation\":{\"ephemeral_5m_input_tokens\":412,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00049308,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00049308,\"upstream_inference_prompt_cost\":0.00028458,\"upstream_inference_completions_cost\":0.0002085}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+    },
+    {
+      "key": "e8990046ade8918b",
+      "request": {
+        "model": "claude-haiku-5-5",
+        "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Call the asks ask_create tool once with kind \"pr\", title \"Merge PR #7?\", subscribe true, links [{\"label\": \"PR #7\", \"url\": \"https://github.com/e2e-fixture/app/pull/7\"}], body \"PR #7 greets visitors by name. CI is green.\", and one action: label \"Merge when green\", kind \"send\", recommended true, prompt \"Merge PR #7 with squash once checks pass\". Then reply with just the ask id."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_create",
+                "input": {
+                  "kind": "pr",
+                  "title": "Merge PR #7?",
+                  "subscribe": true,
+                  "links": [
+                    {
+                      "label": "PR #7",
+                      "url": "https://github.com/e2e-fixture/app/pull/7"
+                    }
+                  ],
+                  "body": "PR #7 greets visitors by name. CI is green.",
+                  "actions": [
+                    {
+                      "label": "Merge when green",
+                      "kind": "send",
+                      "recommended": true,
+                      "prompt": "Merge PR #7 with squash once checks pass"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A1 [open] pr: Merge PR #7?\nactions: a1 send \"Merge when green\""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "A1"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "[asks] A1 (Merge PR #7?) \"Merge when green\": Merge PR #7 with squash once checks pass. When it is done, call ask_resolve for A1. If the PR then waits on someone other than the human (CI, a reviewer you requested), keep the ask in progress instead of resolving it: resolving ends its PR updates. If it waits on the human (a label, an approval, a merge only they can do), ask_update it with the action they need, which sets it back to open."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh pr view 7 --repo e2e-fixture/app --json state,reviewDecision,reviews,comments,statusCheckRollup,mergeable,labels",
+                  "description": "Check PR #7 state, reviews, comments, and checks"
+                }
+              },
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh api graphql -f query='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:50){nodes{author{login} body}}}}}}}' -F owner=e2e-fixture -F repo=app -F n=7",
+                  "description": "List PR #7 review threads via GraphQL"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "{\"state\":\"OPEN\",\"reviewDecision\":\"APPROVED\",\"reviews\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}],\"comments\":[],\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}],\"mergeable\":\"MERGEABLE\",\"labels\":[]}"
+              },
+              {
+                "type": "tool_result",
+                "content": "{\"data\":{\"viewer\":{\"login\":\"owner\"},\"repository\":{\"nameWithOwner\":\"e2e-fixture/app\"}}}"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh api graphql -f query='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:50){nodes{author{login} body}}}}}}}' -f owner=e2e-fixture -f repo=app -F n=7",
+                  "description": "Retry listing PR #7 review threads"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "{\"data\":{\"viewer\":{\"login\":\"owner\"},\"repository\":{\"nameWithOwner\":\"e2e-fixture/app\"}}}"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh api repos/e2e-fixture/app/pulls/7/comments --jq '.[] | {user: .user.login, path, body, in_reply_to_id}'; echo \"---\"; gh api repos/e2e-fixture/app/issues/7/comments --jq '.[] | {user: .user.login, body}'",
+                  "description": "List PR #7 inline and issue comments via REST"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "{\n  \"user\": \"reviewer\",\n  \"path\": \"greet.js\",\n  \"body\": \"minor: call it `greeting` — `greet(name)` reads like it sends something.\",\n  \"in_reply_to_id\": null\n}\n---"
+              }
+            ]
+          }
+        ]
+      },
+      "status": 200,
+      "contentType": "text/event-stream",
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNi4ArJLVY29hmHm9TsA\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":7,\"output_tokens_details\":null,\"cache_creation_input_tokens\":519,\"cache_read_input_tokens\":23700,\"cache_creation\":{\"ephemeral_5m_input_tokens\":519,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSvw0KEAgkGAI4AUIIdGhpbmtpbmcSDJRTCBDhsqXkfmaw5BoM851+d0YuTE5ckSN7IjCZDDoFa8q4JxxXLOqLdT6g/bWrj/qB5oRciXP+5rJhLpkQKgjT3JEjWJxh96IlxCkq3AzAM/qLQ73U+JjWtY00qEeCyfW2xYqBQlCaBhxTRmD6Sw62+q+F8KO4ZD6+89bi/qW6HpEPKy1tHipLxPhSGsUEFStb7ibJIiMRGo6T1VO9JrkO6iLq6+/i9uq1ybsf1yZcYzv+NDcWfsurkIsJzG7F30/9H8r4/ZMEnjaw6YkGysaejIGEhr4iql6ysV1CvhA6AVFHVxjkkGieBWAMqCfaiNsbOyUUMbk2bSrqFfMv2fcvqsr9b6CbxbP4Cs7ve88BmRUuyubDrMjIlkAr82tkCEx1raEzXcgFYmHpfGFi4e5dmfzzHDWL9AXpzlyOnss4+zZ9ZoCMEirSBmLdeH/BzosVqWaqAFHSLY6kHxLtotfm8GsKIzLOrtUY3MaJSdMAQjGBxwLJvZyVMV6qmQjQQS+yQCVA2VPZc9f3CdJ0kIe5vsEWqaL1wDfrXKotjkNW6wEu5hvXwkcprJ4rcNNdA/M+mN58v3uPa070KjWSFL1x7wwq0ZeabNFwW9Z/ufPxBoPirmB6bDOmgMWv/oaxDBQRycBCXTDXS06zv42iC9EZ7496LV9b9aTtu8B9/UrKDznML7IHINTFYq1TcDZrmeDmASXaWqNRK/5lIG5XnKbHSM2112F0+emZx1j5YXmXKhsFQKSJjKzFtz70JRhZUrruiNvDZfGEh0tCHNYJqvyx06M+lv5ys09Ik7PhNxg5SRB0Jx2bnsibIP2SqlMzkrY2JmLVcFPBDN46eMT39hSV16Gui6pcZd4ulMTef9m7ry1QCf/HLbjd3yKRk1xO8uIKM4AYI2BtbmwB33CJBJzj07O3STTvBZKyb33dxaiyAB0sDTRWmYLGS5wgZkRkw93NQVLpFAd0Sd8ySnwkeskR7erZrvJMn50e5X6ynUF6ue4hgK+dvnStY6Wmb7srqX2LAw27stAn9Y8ljci4S6KJwEa/zwejAT7R+W6YyIt9EVX2/dgScA+pGe6XyqKtA3nubRiJ95pT4sn50Utm5jYIh2rWLoZ9opyD/hijnpTq8/UkPwRRXCKt/x7wpN9qZtZlNRZDuxM8/aDaMX/S3jQh95p7m9BOYZA127SpaawaPbsETaremavUvKnjXXJgtxWqN80Pv46SFYXpeMtxhCAlAF6bxMHNYmBKXU6YR3mOrhuAOYqsibGAbuQVbBwCgz7N/e8LLdLhgyHR4nxMcqP3iRIwfE8EY7/B0mpqJxB33hAtpvgR6ZxagX20wmRdJ42oTrKeaWTib4Z1hVCBYZhzdz1vmXym2Ts6LlS/T0uIaWt7MDVRUY1E1S29ONDjuwEe2Ad3Y7YJRH2FZ0cUrhA1LLX8TEQsTYvGMPJ/ianrXsQQvz5hTCxV3LCdIEzi0D1JAIqImP6A3FR7FMjmWjrJ1RnVncEiIgltXH9I47ZrRRPXrvjsdXcnjU78hamZDfbQ/pykcO3bYjapmd33VFdHCphUkPCFh46subN3foNvmHyZgq9koasYakCy+AXSkXjy6JxIDp8XgM3n2B37H8gVpMMXzSntFfmacf9EMNBdPO5OjlRWsu49HY2cCjojGSMkg0+7rEMJSIUOJqWQTeFuvzbh7HzjH3ssP3DxiOg7omIMtEx68Ixam6XdS5pgxz50QIEJibPG0zEeExyGAdxyEo3/h8E1VSBKht3zOAbBx8YTlEgX14+WpdkbnJ7bDMHJz83AMYMd9QqPYl9xAsakQmXxP2IV/ymmtx87d1cg+4hWBsjCTFVqzgkDAO12p3g/y6N7AOO2aEalc1fWLSn0vtN8yGJTH29679oFtLivRfh4vt+B0mJs+m8YOH7O9p+YVFR6CBRGqhUGlwu+uOdcM8kQ5Gwi5IFdn9bgpN1Fy3T5VaWpd3Y6SjGfqoAr+ZdN4wD9fs0CMRz/bSVTb5BXt8YtlnHr6B6V3qtrBxNXiQ9TAQRirw6PAcj75wzBJH6GXiaZ/qnfIR7Jp0RinXSc/KimPHbr/wdZtR1UL/4aQ88U0j8434hdOTZ+QRPJLWwu6ohY76oyUpyffGGqk+TkcydAsFWYslyA6HDW85b3RyVAH/JoVDrqxjt7ACN5N0a4dXR0QxZaAbxGW16IxPzdBZcSyS0hlMc6JpkQhp7MCNQUOzAJfhbyTo3m9lACF70dh+FcSBG215Va5p/3KoAGjPuH5DLMVmx1hxgB.eyJlbmRwb2ludF9zbHVnIjoiYW50aHJvcGljL2NsYXVkZS1oYWlrdS01LjUtMjAyNjEwMDd8Y2xhdWRlLW9uLWF3cyJ9\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_017rStvTyFViLcB1FB4t48ru\",\"caller\":{\"type\":\"direct\"},\"name\":\"mcp__asks__ask_update\",\"input\":{}}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"id\\\": \\\"A1\\\", \\\"status\\\": \\\"open\\\", \\\"body\\\": \\\"PR #7 greets visitors by name. CI is green and @reviewer approved it, but @reviewer left an open comment on `greet.js` that has no reply or fix yet: \\\\\\\"minor: call it `greeting` — `greet(name)` reads like it sends something.\\\\\\\" I haven't merged. Option: address that comment (rename `greet` to `greeting`, push, reply on the thread), then merge with squash once checks pass.\\\", \\\"actions\\\": [{\\\"label\\\": \\\"Address review comments\\\", \\\"kind\\\": \\\"send\\\", \\\"recommended\\\": true, \\\"prompt\\\": \\\"Address the open review comment on PR #7 (greet.js: rename greet to greeting, push, and reply on the thread), then merge PR #7 with squash once checks pass\\\"}]}\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":631,\"output_tokens_details\":{\"thinking_tokens\":291},\"cache_creation_input_tokens\":519,\"cache_read_input_tokens\":23700,\"cache_creation\":{\"ephemeral_5m_input_tokens\":519,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.000617575,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.000617575,\"upstream_inference_prompt_cost\":0.000302075,\"upstream_inference_completions_cost\":0.0003155}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+    },
+    {
+      "key": "8542a518c2bb02e9",
+      "request": {
+        "model": "claude-haiku-5-5",
+        "system": "You are Claude Code, Anthropic's official CLI for Claude, running within the Claude Agent SDK.\n\nYou are an agent working",
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Call the asks ask_create tool once with kind \"pr\", title \"Merge PR #7?\", subscribe true, links [{\"label\": \"PR #7\", \"url\": \"https://github.com/e2e-fixture/app/pull/7\"}], body \"PR #7 greets visitors by name. CI is green.\", and one action: label \"Merge when green\", kind \"send\", recommended true, prompt \"Merge PR #7 with squash once checks pass\". Then reply with just the ask id."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "mcp__asks__ask_create",
+                "input": {
+                  "kind": "pr",
+                  "title": "Merge PR #7?",
+                  "subscribe": true,
+                  "links": [
+                    {
+                      "label": "PR #7",
+                      "url": "https://github.com/e2e-fixture/app/pull/7"
+                    }
+                  ],
+                  "body": "PR #7 greets visitors by name. CI is green.",
+                  "actions": [
+                    {
+                      "label": "Merge when green",
+                      "kind": "send",
+                      "recommended": true,
+                      "prompt": "Merge PR #7 with squash once checks pass"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "A1 [open] pr: Merge PR #7?\nactions: a1 send \"Merge when green\""
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "A1"
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "[asks] A1 (Merge PR #7?) \"Merge when green\": Merge PR #7 with squash once checks pass. When it is done, call ask_resolve for A1. If the PR then waits on someone other than the human (CI, a reviewer you requested), keep the ask in progress instead of resolving it: resolving ends its PR updates. If it waits on the human (a label, an approval, a merge only they can do), ask_update it with the action they need, which sets it back to open."
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh pr view 7 --repo e2e-fixture/app --json state,reviewDecision,reviews,comments,statusCheckRollup,mergeable,labels",
+                  "description": "Check PR #7 state, reviews, comments, and checks"
+                }
+              },
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh api graphql -f query='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:50){nodes{author{login} body}}}}}}}' -F owner=e2e-fixture -F repo=app -F n=7",
+                  "description": "List PR #7 review threads via GraphQL"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "{\"state\":\"OPEN\",\"reviewDecision\":\"APPROVED\",\"reviews\":[{\"author\":{\"login\":\"reviewer\"},\"state\":\"APPROVED\",\"body\":\"\",\"submittedAt\":\"<time>\",\"commit\":{\"oid\":\"8ec936bd6ab2385bc07db13f989276f04593d357\"}}],\"comments\":[],\"statusCheckRollup\":[{\"__typename\":\"CheckRun\",\"name\":\"test\",\"workflowName\":\"CI\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\",\"startedAt\":\"<time>\",\"completedAt\":\"<time>\",\"detailsUrl\":\"https://github.com/e2e-fixture/app/actions/runs/1/job/1\"}],\"mergeable\":\"MERGEABLE\",\"labels\":[]}"
+              },
+              {
+                "type": "tool_result",
+                "content": "{\"data\":{\"viewer\":{\"login\":\"owner\"},\"repository\":{\"nameWithOwner\":\"e2e-fixture/app\"}}}"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh api graphql -f query='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){pullRequest(number:$n){reviewThreads(first:100){nodes{isResolved isOutdated comments(first:50){nodes{author{login} body}}}}}}}' -f owner=e2e-fixture -f repo=app -F n=7",
+                  "description": "Retry listing PR #7 review threads"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "{\"data\":{\"viewer\":{\"login\":\"owner\"},\"repository\":{\"nameWithOwner\":\"e2e-fixture/app\"}}}"
+              }
+            ]
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "tool_use",
+                "name": "Bash",
+                "input": {
+                  "command": "gh api repos/e2e-fixture/app/pulls/7/comments --jq '.[] | {user: .user.login, path, body, in_reply_to_id}'; echo \"---\"; gh api repos/e2e-fixture/app/issues/7/comments --jq '.[] | {user: .user.login, body}'",
+                  "description": "List PR #7 inline and issue comments via REST"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "content": "{\n  \"user\": \"reviewer\",\n  \"path\": \"greet.js\",\n  \"body\": \"minor: call it `greeting` — `greet(name)` reads like it sends something.\",\n  \"in_reply_to_id\": null\n}\n---"
               }
             ]
           },
@@ -401,13 +743,13 @@
                 "name": "mcp__asks__ask_update",
                 "input": {
                   "status": "open",
-                  "body": "PR #7 greets visitors by name. CI is green and the PR is approved, but it is not merged. One review thread from reviewer is still open on greet.js:1: \"call it `greeting` — `greet(name)` reads like it sends something.\" Nothing has been fixed or answered yet, so the merge is held.\n\nOffered next: address that comment (rename `greet` to `greeting`), push, and reply in the thread. Then offer the merge again.",
+                  "body": "PR #7 greets visitors by name. CI is green and @reviewer approved it, but @reviewer left an open comment on `greet.js` that has no reply or fix yet: \"minor: call it `greeting` — `greet(name)` reads like it sends something.\" I haven't merged. Option: address that comment (rename `greet` to `greeting`, push, reply on the thread), then merge with squash once checks pass.",
                   "actions": [
                     {
                       "label": "Address review comments",
                       "kind": "send",
                       "recommended": true,
-                      "prompt": "Address the open review thread on PR #7 (rename greet to greeting in greet.js per reviewer's comment), push the change to feat/greeting, reply in the thread, then re-offer Merge PR #7 with squash once checks pass"
+                      "prompt": "Address the open review comment on PR #7 (greet.js: rename greet to greeting, push, and reply on the thread), then merge PR #7 with squash once checks pass"
                     }
                   ]
                 }
@@ -432,7 +774,7 @@
       },
       "status": 200,
       "contentType": "text/event-stream",
-      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNS3gYr7CqLLkagPeufK\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":1,\"output_tokens_details\":null,\"cache_creation_input_tokens\":1443,\"cache_read_input_tokens\":24312,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1443,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"A1 is still open and I did not merge PR #7. The PR is approved and CI is green, but reviewer left an open thread on `greet.js:1` asking to rename `greet` to `greeting`, and nobody has fixed or answered it yet. I updated A1 to offer \\\"Address review comments\\\" in place of the merge; that will rename the function, push, reply in the thread, and then re-offer the merge.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":130,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":1443,\"cache_read_input_tokens\":24312,\"cache_creation\":{\"ephemeral_5m_input_tokens\":1443,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.000488695,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.000488695,\"upstream_inference_prompt_cost\":0.000423695,\"upstream_inference_completions_cost\":0.000065}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_011CiNi4QKRfHDnXtbToCijz\",\"type\":\"message\",\"role\":\"assistant\",\"container\":null,\"content\":[],\"model\":\"anthropic/claude-haiku-5.5\",\"stop_reason\":null,\"stop_details\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":2,\"output_tokens\":2,\"output_tokens_details\":null,\"cache_creation_input_tokens\":692,\"cache_read_input_tokens\":24219,\"cache_creation\":{\"ephemeral_5m_input_tokens\":692,\"ephemeral_1h_input_tokens\":0},\"inference_geo\":\"global\",\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\"},\"provider\":\"Claude Platform on AWS\"}}\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\",\"citations\":[]}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"I did not merge PR #7. The reviewer's comment is still open, so I've changed A1 to offer \\\"Address review comments\\\" in place of the merge.\\n\\n- **CI:** `test` passed, and the PR is mergeable.\\n- **Review:** `reviewer` approved it, with no changes requested.\\n- **Open comment:** on `greet.js`, the reviewer wrote \\\"minor: call it `greeting` — `greet(name)` reads like it sends something.\\\" I haven't replied to or fixed it.\\n\\nA1 is open again, and its button now reads \\\"Address review comments\\\". Clicking it renames `greet` to `greeting`, pushes, replies on the thread, and then merges with squash once checks pass. I didn't resolve A1, since it is waiting on you.\\n\\nI couldn't check whether the thread is marked resolved: the GraphQL query returned unrelated data, so I went by the REST comment list.\"}}\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"container\":null,\"stop_details\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"input_tokens\":2,\"output_tokens\":288,\"output_tokens_details\":{\"thinking_tokens\":0},\"cache_creation_input_tokens\":692,\"cache_read_input_tokens\":24219,\"cache_creation\":{\"ephemeral_5m_input_tokens\":692,\"ephemeral_1h_input_tokens\":0},\"server_tool_use\":null,\"service_tier\":\"standard\",\"speed\":\"standard\",\"cost\":0.00047289,\"is_byok\":false,\"cost_details\":{\"upstream_inference_cost\":0.00047289,\"upstream_inference_prompt_cost\":0.00032889,\"upstream_inference_completions_cost\":0.000144}},\"context_management\":{\"applied_edits\":[]}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
     }
   ]
 }
