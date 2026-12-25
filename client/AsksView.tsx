@@ -47,13 +47,13 @@ import { askQueue, nextWaitingAsk, type GroupOf, type QueueFilter } from "./queu
 import { askKey } from "./deck";
 import { askName, failureOf, hostLabel, hostStore, useAskCalls, useAskHostState } from "./every-host";
 import { continuePrompt, forkAgentInNewWorkspace, movedNote } from "./continue-on-host";
-import { hostOf, snoozeKey } from "./hosted";
+import { hostOf, replyAgent, snoozeKey } from "./hosted";
 import { AskIdText, HostNotices, OutOfDate, hostSuffix } from "./host-label";
 import { afterAnswer, useScreenAsks } from "./screen-asks";
 import { elsewhereText, NOTHING_WAITING, nothingWaitingText, type ScreenCategory } from "./categories";
 import { useQueuedToast, useUndoToast } from "./undo";
 import { CategoryPicker } from "./CategoryPicker";
-import { imageUri, PasteTextInput, useOptionalImagePicker } from "./images";
+import { type AutocompleteAgent, imageUri, ReplyTextInput, useOptionalImagePicker } from "./images";
 import { addImages, skippedText, type AskImage } from "../shared/images";
 
 export { POLL_MS, useAsks } from "./asks-query";
@@ -1183,6 +1183,7 @@ export function AskDetailBody({
             onRemoveImage={answer.removeImage}
             busy={busy}
             onSend={reply}
+            autocompleteAgent={replyAgent(ask, host.stale)}
             styles={styles}
             theme={theme}
             replyRef={replyRef}
@@ -1208,6 +1209,8 @@ export function ReplyField(props: {
   onRemoveImage?(index: number): void;
   busy: boolean;
   onSend(): void;
+  /** Who reads the reply: typing `/` offers that agent's skills, as its chat does. */
+  autocompleteAgent?: AutocompleteAgent;
   styles: Styles;
   theme: PluginTheme;
   replyRef?: Ref<ComponentRef<typeof TextInput>>;
@@ -1283,11 +1286,12 @@ export function ReplyField(props: {
           >
             {`${note}\u200b`}
           </Text>
-          <PasteTextInput
+          <ReplyTextInput
             ref={props.replyRef}
             value={note}
             onChangeText={setNote}
             onPasteImages={onAddImages}
+            autocompleteAgent={props.autocompleteAgent}
             placeholder={props.placeholder ?? "Reply to the agent…"}
             placeholderTextColor={styles.placeholder.color}
             style={[styles.input, props.inputStyle, { height: inputHeight, overflow: inputOverflow }]}

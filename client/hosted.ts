@@ -22,6 +22,12 @@ export function hostOf(ask: object): HostRef | undefined {
   return (ask as { [HOST]?: HostRef })[HOST];
 }
 
+/** The agent a reply goes to, for the field's suggestions; none while its host or the agent itself is gone. */
+export function replyAgent(ask: Ask, stale: boolean): { agentId: string; hostId?: string } | undefined {
+  if (stale || ask.orphaned) return undefined;
+  return { agentId: ask.ownerAgentId, hostId: hostOf(ask)?.serverId };
+}
+
 /** Ids repeat across hosts, so a listed ask is told apart by host, workspace and id. */
 export function askKey(ask: Pick<Ask, "workspaceId" | "id">): string {
   const host = hostOf(ask);

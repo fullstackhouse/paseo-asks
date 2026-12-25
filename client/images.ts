@@ -8,9 +8,16 @@ import type { AskImage } from "../shared/images";
 // images; native: the OS paste menu) and export `useImagePicker`. Typed locally until the npm SDK has them. Older apps
 // ignore the prop and leave the hook undefined, so the reply box offers no image button there.
 
-/** The host's `TextInput`, with the paste prop older hosts ignore. */
-export const PasteTextInput = hostUi.TextInput as ForwardRefExoticComponent<
-  TextInputProps & { onPasteImages?: (images: AskImage[]) => void } & RefAttributes<ComponentRef<typeof hostUi.TextInput>>
+/** The agent whose skills, files and pull requests the field suggests; `hostId` defaults to the plugin's host. */
+export type AutocompleteAgent = { agentId: string; hostId?: string };
+
+/** The host's `TextInput`, with the paste and autocomplete props older hosts ignore. */
+export const ReplyTextInput = hostUi.TextInput as ForwardRefExoticComponent<
+  TextInputProps & {
+    onPasteImages?: (images: AskImage[]) => void;
+    // COMPAT(pluginAutocomplete): FSH apps suggest what the chat composer does. Typed locally until the npm SDK has it.
+    autocompleteAgent?: AutocompleteAgent;
+  } & RefAttributes<ComponentRef<typeof hostUi.TextInput>>
 >;
 
 type ImagePicker = { pickImages(): Promise<AskImage[]> };
