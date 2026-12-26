@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ACT_VERBS, actOnAsk, discussAsk, locateAsk, type Ask } from "../shared/asks";
-import { sendFor, withHost } from "../client/hosted";
+import { replyAgent, sendFor, withHost } from "../client/hosted";
 
 const ask = (id: string, workspaceId: string): Ask => ({
   id,
@@ -94,5 +94,17 @@ describe("sendFor", () => {
     await expect(sendFor(ask("A3", "wks_1"), false, actOnAsk, { verb: "done" }, local, undefined)).resolves.toBe("local");
     expect(local).toHaveBeenCalledWith({ verb: "done" });
     expect(calls).toEqual([]);
+  });
+});
+
+describe("replyAgent", () => {
+  it("is the asking agent, on the ask's own host when it came from another", () => {
+    expect(replyAgent(ask("A1", "ws"), false)).toEqual({ agentId: ask("A1", "ws").ownerAgentId, hostId: undefined });
+    expect(replyAgent(withHost(ask("A1", "ws"), "laptop"), false)?.hostId).toBe("laptop");
+  });
+
+  it("is nobody while the host can't be read, or once the agent is archived", () => {
+    expect(replyAgent(ask("A1", "ws"), true)).toBeUndefined();
+    expect(replyAgent({ ...ask("A1", "ws"), orphaned: true }, false)).toBeUndefined();
   });
 });

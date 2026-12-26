@@ -28,6 +28,8 @@ PR asks show live status from Paseo's PR service (the FSH build with fullstackho
 
 To tune how often agents ask, set **Settings → Plugins → Asks → How often agents ask**: *Fewer* has agents ask only when blocked or a choice is costly, and mention optional work in their reply instead of raising a follow-up ask; *More* has them ask when unsure, even about small choices. At every setting agents decide reversible choices that have a clear pick themselves and list them in one *Assumptions I made* ask you can overturn, fix gaps their own change creates in the same PR (a new one once it has merged) without asking whether to, give a stack of PRs one ask whose button runs the repo's delivery move on each in order, offer a code follow-up as *Fix and ship* (the fix and its merge in one click, recommended) beside *Fix, stop at ready*, and report a step a permission check blocked instead of asking again. It applies to agents started after you change it.
 
+The reply field suggests what the agent's own chat does, on FSH Paseo apps whose plugin `TextInput` takes `autocompleteAgent`: `/` lists the asking agent's skills, `@` its files and `#` pull requests. Commands such as `/compact` are left out, because a reply reaches the agent inside an `[asks]` message. The list is off while the ask's host can't be read or its agent is archived.
+
 ## Where asks show up
 
 - an **Asks** panel in each workspace, in the main area or the explorer (its **+** menu, or ⌘K: "Open asks for this workspace"). A child agent's asks show in its own workspace and in its parent agent's, even when the child runs in a background workspace, so a lead's panel holds what its children need from you;

@@ -33,7 +33,7 @@ import {
 } from "./deck";
 import { readDraft, mergeDraft } from "./drafts";
 import { failureOf, useAskCalls } from "./every-host";
-import { hostOf } from "./hosted";
+import { hostOf, replyAgent } from "./hosted";
 import { AskIdText, HostNotices, hostSuffix } from "./host-label";
 import type { OpenAgent } from "./navigation";
 import { askQueue } from "./queue";
@@ -362,6 +362,7 @@ function DeckCard(props: {
               onRemoveImage={answer.removeImage}
               busy={busy}
               onSend={answer.reply}
+              autocompleteAgent={replyAgent(ask, answer.host.stale)}
               styles={styles}
               theme={theme}
               placeholder="Reply to the agent"
