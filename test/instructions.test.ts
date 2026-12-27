@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TOOLS } from "../server/service";
 import { ASK_FREQUENCIES, instructions } from "../shared/instructions";
 import { agentSettings } from "../shared/settings";
 
@@ -106,5 +107,17 @@ describe("nudge classifier prompts", async () => {
     expect(FEWER_CLASSIFIER_PROMPT).not.toContain("follow-up for the human to approve");
     expect(FEWER_CLASSIFIER_PROMPT).toContain("doesn't count");
     expect(CLASSIFIER_PROMPTS.has(CLASSIFIER_PROMPT) && CLASSIFIER_PROMPTS.has(FEWER_CLASSIFIER_PROMPT)).toBe(true);
+  });
+});
+
+describe("ask body rules", () => {
+  const bodyRules = (name: string) => {
+    const schema = TOOLS.find((tool) => tool.name === name)!.inputSchema as { properties: Record<string, { description?: string }> };
+    return schema.properties.body!.description;
+  };
+
+  it("asks for how a change is built, on create and update", () => {
+    expect(bodyRules("ask_create")).toContain("**How it's built:**");
+    expect(bodyRules("ask_update")).toContain("How it's built");
   });
 });
