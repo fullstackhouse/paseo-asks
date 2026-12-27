@@ -9,7 +9,7 @@ import { AsksService } from "../server/service";
 import { AskStore } from "../server/store";
 import { fileLinkMarkdown } from "../shared/links";
 
-const disk: Record<string, FileKind> = { "/w/atlas/index.html": "file", "/w/my notes.md": "file", "/w/a.ts": "file", "/w/atlas": "directory" };
+const disk: Record<string, FileKind> = { "/w/atlas/index.html": "file", "/w/my notes.md": "file", "/w/a.ts": "file", "/w/atlas": "directory", "/w/secret": "unreadable" };
 const problem = (url: string) => linkProblem(url, (path) => disk[path] ?? "missing");
 
 describe("linkProblem", () => {
@@ -26,6 +26,7 @@ describe("linkProblem", () => {
     "paseo://h/srv_1/workspace/wks_1",
     "paseo://settings/hosts",
     "mailto:a@example.com",
+    "tel:5550100",
     "vscode://file/w/a.ts",
   ])("accepts %s", (url) => expect(problem(url)).toBeNull());
 
@@ -34,6 +35,10 @@ describe("linkProblem", () => {
     ["file:///w/atlas", "is a folder"],
     ["file://server/share/a.html", "isn't a file on this machine"],
     ["localhost:3000/x", "use http://localhost:3000/x"],
+    ["example.com:8080", "use http://example.com:8080"],
+    ["sandbox:/w/a.ts", "use file:///w/a.ts"],
+    ["file:///w/secret", "can't be read"],
+    ["paseo://settings/plugins", "no such screen"],
     ["data:text/html,hi", "doesn't open data: links"],
     ["paseo://h/srv_1/file/a", "no such screen"],
   ])("refuses %s", (url, reason) => expect(problem(url)).toContain(reason));
@@ -81,6 +86,10 @@ describe("asks with links", () => {
     const result = await create({ actions: [{ label: "Open atlas", kind: "open", url: atlas }] });
     expect(result.isError).toBe(true);
     expect(result.text).toContain('put this URL in "links"');
+  });
+
+  it("ignores a url on a button that doesn't open it", async () => {
+    expect((await create({ actions: [{ label: "Fix it", kind: "send", prompt: "Fix it", url: atlas }] })).isError).toBeFalsy();
   });
 
   it("says how to write a bare path", async () => {
