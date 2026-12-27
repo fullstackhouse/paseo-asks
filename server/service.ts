@@ -4,6 +4,7 @@ import { REFRESH } from "./nudge";
 import { addressReviewPrompt, stuckReminder } from "../shared/prompts";
 import { IGNORED_REMINDERS_LIMIT, ignoredReminder, isStale, needsReminder } from "./stuck";
 import { checkNotBundled } from "./bundle";
+import { checkLinks, URL_ERROR } from "./links";
 import { isPrMove, reviewButtonsProblem, reviewButtonsRefusal, type PrReviewOf } from "./review-buttons";
 import { callKey } from "../shared/timeline";
 import { imagesText, type AskImage } from "../shared/images";
@@ -17,10 +18,10 @@ const ActionInput = z.object({
   label: z.string().min(1).max(60),
   kind: z.enum(ACTION_KINDS),
   prompt: z.string().optional(),
-  url: z.string().url().optional(),
+  url: z.string().url(URL_ERROR).optional(),
   recommended: z.boolean().optional(),
 });
-const LinkInput = z.object({ label: z.string(), url: z.string().url() });
+const LinkInput = z.object({ label: z.string(), url: z.string().url(URL_ERROR) });
 
 const CreateInput = z.object({
   kind: z.enum(ASK_KINDS),
@@ -118,6 +119,7 @@ export class AsksService {
       switch (name) {
         case "ask_create": {
           const input = CreateInput.parse(args);
+          checkLinks(input.links, input.actions);
           await this.checkReviewButtons(input, input.actions);
           if (hidden && !(await this.show(agentId, workspaceId))) return { text: BACKGROUND_SKIP };
           const paths = await this.paths(workspaceId, input.body);
@@ -134,6 +136,7 @@ export class AsksService {
           // Only a new offer is checked: a status or body change leaves the buttons the human already has.
           const closing = patch.status === "done" || patch.status === "dropped";
           if ((patch.actions || patch.links) && !closing) {
+            checkLinks(patch.links ?? [], patch.actions ?? []);
             await this.checkReviewButtons({ kind: before.kind, links: patch.links ?? before.links }, patch.actions ?? before.actions);
           }
           const paths = await this.paths(this.find(workspaceId, agentId, id).workspaceId, patch.body);

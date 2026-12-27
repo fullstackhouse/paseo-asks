@@ -1,6 +1,7 @@
 import { Markdown as HostMarkdown } from "@getpaseo/plugin/client/ui";
 import { createContext, useContext, type ComponentProps, type ComponentType } from "react";
 import type { Ask } from "../shared/asks";
+import { fileLinkMarkdown } from "../shared/links";
 import { hostOf } from "./hosted";
 
 // COMPAT(markdownWorkspace): FSH apps from fullstackhouse/paseo#420 give `Markdown` a `workspace` prop: file paths and
@@ -29,4 +30,14 @@ export function askWorkspace(
 /** An ask's Markdown with its links bound to the ask's own workspace, wherever the ask is shown. */
 export function AskMarkdown({ ask, children }: { ask: Pick<Ask, "workspaceId">; children: string }) {
   return <Markdown workspace={askWorkspace(ask, useContext(RenderingHost))}>{children}</Markdown>;
+}
+
+/**
+ * An ask's link to a local file, as Markdown: only the host's Markdown opens `file://` everywhere. It shows the file in
+ * a tab of the ask's workspace, wherever the file is on that host, at the URL's `#anchor`. `openExternalUrl` and
+ * `Link` ignore `file://`, or need an open workspace that holds the file. No `ask`: the workspace on screen.
+ */
+export function FileLink({ ask, link }: { ask: Pick<Ask, "workspaceId"> | undefined; link: Ask["links"][number] }) {
+  const text = fileLinkMarkdown(link);
+  return ask ? <AskMarkdown ask={ask}>{text}</AskMarkdown> : <Markdown>{text}</Markdown>;
 }
