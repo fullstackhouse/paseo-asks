@@ -23,10 +23,17 @@ const ActionInput = z.object({
 });
 const LinkInput = z.object({ label: z.string(), url: z.string().url(URL_ERROR) });
 
+/**
+ * What a body must hold beyond the instructions' plain-language rules, which left out how a change is built: the owner
+ * could not judge a merge ask's approach from it (2026-12-27). It lives in the schema because the instructions are at
+ * Claude Code's 4096-character cut.
+ */
+const BODY_RULES = `Markdown: the plain part for a newcomer first. A pr ask that changes code, config or infrastructure, and a decision between technical approaches, then also needs a "**How it's built:**" part for a developer, however plain the rest is: the main files (each path in backticks and in full from the repo root, or its link is dead) and what changed in each, how data flows through them in order (real function, route and table names), and the tech impact (migrations, API, shared code, locks, performance; name what doesn't change in one go). Write it from the diff, 40-120 words as short bullets; one line for a one- or two-file change, one bullet per PR for several PRs. A decision says what each option would change.`;
+
 const CreateInput = z.object({
   kind: z.enum(ASK_KINDS),
   title: z.string().min(1).max(200),
-  body: z.string().optional(),
+  body: z.string().optional().describe(BODY_RULES),
   actions: z.array(ActionInput).max(8).default([]),
   links: z.array(LinkInput).default([]),
   subscribe: z.boolean().optional(),
@@ -34,7 +41,7 @@ const CreateInput = z.object({
 const UpdateInput = z.object({
   id: z.string(),
   title: z.string().min(1).max(200).optional(),
-  body: z.string().optional(),
+  body: z.string().optional().describe("Replaces the whole body; ask_create's body rules apply, \"How it's built\" included."),
   actions: z.array(ActionInput).max(8).optional(),
   links: z.array(LinkInput).optional(),
   status: z.enum(ASK_STATUSES).optional(),
