@@ -38,9 +38,10 @@ import { deployChips, memberLabel } from "../shared/deployments";
 import { displaySettings } from "../shared/settings";
 import type { AskCard as AskCardData } from "../shared/timeline";
 import { Markdown } from "@getpaseo/plugin/client/ui";
-import { AskMarkdown } from "./markdown";
+import { AskMarkdown, FileLink } from "./markdown";
 import { OpenPrContext } from "./inbox";
 import { Link } from "./link";
+import { isFileUrl } from "../shared/links";
 import { openLink } from "./open-link";
 import { useRevealInScroll } from "./reveal";
 import { askQueue, nextWaitingAsk, type GroupOf, type QueueFilter } from "./queue";
@@ -618,11 +619,15 @@ function EventRow(
               ))}
             </View>
           ) : null}
-          {snapshot.links?.map((link) => (
-            <Link key={link.url} url={link.url}>
-              <Text style={styles.link}>{link.label} ↗</Text>
-            </Link>
-          ))}
+          {snapshot.links?.map((link) =>
+            isFileUrl(link.url) ? (
+              <FileLink key={link.url} ask={current} link={link} />
+            ) : (
+              <Link key={link.url} url={link.url}>
+                <Text style={styles.link}>{link.label} ↗</Text>
+              </Link>
+            ),
+          )}
         </View>
       )}
     </View>
@@ -803,6 +808,7 @@ function InProgressDetail({
       {ask.links.length > 0 && (
         <View style={styles.chips}>
           {ask.links.map((link) => {
+            if (isFileUrl(link.url)) return <FileLink key={link.url} ask={ask} link={link} />;
             const pr = openPr && prPreviewOf(link.url);
             return (
               <Link
@@ -1129,6 +1135,7 @@ export function AskDetailBody({
       ) : null}
       {bodyShown && ask.body?.trim() ? <AskMarkdown ask={ask}>{ask.body}</AskMarkdown> : null}
       {ask.links.map((link) => {
+        if (isFileUrl(link.url)) return <FileLink key={link.url} ask={ask} link={link} />;
         const pr = openPr && prPreviewOf(link.url);
         return pr ? (
           <InboxLink key={link.url} url={link.url} onPress={() => openPr(pr)}>
