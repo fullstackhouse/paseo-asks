@@ -276,7 +276,7 @@ export class AsksService {
       case "reopen":
         // Taken back from the owner: open again with the buttons it had, so the human answers it.
         checkInProgress(ask);
-        next = await this.store.update(ask.workspaceId, ask.id, { status: "open" });
+        next = await this.store.update(ask.workspaceId, ask.id, { status: "open" }, { byHuman: true });
         message = `${head}: the human took it over; leave it to them.`;
         what = "took it over";
         break;
@@ -391,10 +391,10 @@ export class AsksService {
     this.message(agentId, workspaceId, stuckReminder(stuck, quietTurns), { automated: true });
   }
 
-  /** Hand the owner's in-progress asks back to the human: it is gone, so nobody is working on them. */
+  /** Hand the owner's in-progress asks back to the human: it is gone, so nobody is working on them. Silent: archiving the agent was the human's act. */
   async releaseOwner(agentId: string): Promise<Ask[]> {
     const held = this.store.list().filter((ask) => ask.ownerAgentId === agentId && ask.status === "in_progress");
-    return Promise.all(held.map((ask) => this.store.update(ask.workspaceId, ask.id, { status: "open" })));
+    return Promise.all(held.map((ask) => this.store.update(ask.workspaceId, ask.id, { status: "open" }, { byHuman: true })));
   }
 
   /** Reopen in-progress asks whose owner is not running and has left them untouched for a day. */

@@ -11,6 +11,7 @@ import { PrFeed } from "./server/pr-feed";
 import { LastOutputs } from "./server/last-output";
 import { HumanMessages } from "./server/human-messages";
 import { listen } from "./server/listener";
+import { AskNotifier } from "./server/notify";
 import { findAskCall } from "./server/locate";
 import {
   CLASSIFIER_PROMPT,
@@ -106,6 +107,12 @@ export default function contribute(server: PluginServerContext) {
     );
   };
   const store = new AskStore(dir);
+  const notifier = new AskNotifier((workspaceId, id) => store.get(workspaceId, id), {
+    ready: () => paseo !== null,
+    workspace: (id) => requirePaseo().workspaces.ref(id).refresh(),
+    send: (notification) => requirePaseo().notifications.send(notification),
+  });
+  store.onWaiting((ask) => notifier.add(ask));
   const courier: Courier = {
     async state(agentId) {
       const handle = requirePaseo().agents.ref(agentId);
@@ -274,15 +281,6 @@ export default function contribute(server: PluginServerContext) {
       capture(api);
       const attention = attentionForOpenAsks(store.list(request.agent.workspaceId ?? undefined), request.agent.id);
       if (!attention || request.attention) return;
-      const name = request.schedule.name ?? "Scheduled run";
-      void api.notifications
-        .send({
-          title: `${name} needs you`,
-          body: attention.message ?? "",
-          open: { agentId: request.agent.id },
-          key: `schedule-run:${request.runId}`,
-        })
-        .catch(() => {});
       return { ...request, attention };
     });
   } catch {
@@ -397,6 +395,7 @@ export default function contribute(server: PluginServerContext) {
   return async () => {
     clearInterval(timer);
     clearInterval(prTimer);
+    notifier.stop();
     if (pushedPass) clearTimeout(pushedPass);
     watches.retain(new Set());
     await feed.close();

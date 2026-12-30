@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Action, Ask } from "../shared/asks";
+import { awaitsYou, type Action, type Ask } from "../shared/asks";
 
 interface WorkspaceFile {
   nextId: number;
@@ -25,6 +25,7 @@ export class AskStore {
   /** Every workspace with a file. Read from disk once: this process is the only writer, and lists run on every poll. */
   private known: Set<string> | null = null;
   private readonly changeListeners = new Set<(workspaceId: string) => void>();
+  private readonly waitingListeners = new Set<(ask: Ask) => void>();
 
   constructor(root: string, private readonly now: () => Date = () => new Date()) {
     this.dir = join(root, "workspaces");
@@ -40,8 +41,8 @@ export class AskStore {
     return this.read(workspaceId).asks.find((ask) => ask.id === id);
   }
 
-  create(input: NewAsk): Promise<Ask> {
-    return this.mutate(input.workspaceId, (file) => {
+  async create(input: NewAsk): Promise<Ask> {
+    const created = await this.mutate(input.workspaceId, (file) => {
       const at = this.now().toISOString();
       const ask: Ask = {
         ...input,
@@ -54,6 +55,8 @@ export class AskStore {
       file.asks.push(ask);
       return ask;
     });
+    this.announce(created);
+    return created;
   }
 
   /** The id the workspace numbered last (A3 when the next is A4), or null before its first ask. */
@@ -74,9 +77,11 @@ export class AskStore {
    * `touch: false` for bookkeeping (a PR snapshot) that should not count as the ask changing. `waitingOn` and `takenAt`
    * describe an ask in progress, so every way out of in progress clears them, and every way in stamps `takenAt`.
    * A change that counts (`touch`) ends the chance to undo the human's last act, unless it records that act.
+   * `byHuman`: the human reopened the ask, so `onWaiting` stays silent.
    */
-  update(workspaceId: string, id: string, patch: AskPatch, { touch = true } = {}): Promise<Ask> {
-    return this.mutate(workspaceId, (file) => {
+  async update(workspaceId: string, id: string, patch: AskPatch, { touch = true, byHuman = false } = {}): Promise<Ask> {
+    let reopened = false;
+    const updated = await this.mutate(workspaceId, (file) => {
       const index = file.asks.findIndex((ask) => ask.id === id);
       if (index < 0) throw new Error(`No ask ${id} in this workspace`);
       const current = file.asks[index]!;
@@ -98,9 +103,12 @@ export class AskStore {
         delete next.waitingOn;
         delete next.takenAt;
       } else if (current.status !== "in_progress") next.takenAt = now;
+      reopened = !awaitsYou(current) && awaitsYou(next);
       file.asks[index] = next;
       return next;
     });
+    if (reopened && !byHuman) this.announce(updated);
+    return updated;
   }
 
   /** Puts back what the human's last act changed, as `undo.prev` recorded it, and forgets the act. */
@@ -122,6 +130,18 @@ export class AskStore {
     return () => {
       this.changeListeners.delete(listener);
     };
+  }
+
+  /** Calls `listener` with each ask that starts waiting on the human, except when the human put it back themselves. */
+  onWaiting(listener: (ask: Ask) => void): () => void {
+    this.waitingListeners.add(listener);
+    return () => {
+      this.waitingListeners.delete(listener);
+    };
+  }
+
+  private announce(ask: Ask): void {
+    for (const listener of this.waitingListeners) listener(ask);
   }
 
   private workspaceIds(): string[] {

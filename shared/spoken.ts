@@ -14,7 +14,8 @@ export function spokenText(ask: Pick<Ask, "title" | "body" | "actions" | "status
   return text.length > SPOKEN_MAX ? `${text.slice(0, SPOKEN_MAX).replace(/\s+\S*$/, "")}…` : text;
 }
 
-function firstParagraph(markdown: string): string {
+/** A body's first paragraph as plain words. */
+export function firstParagraph(markdown: string): string {
   const withoutBlocks = markdown.replace(/```[\s\S]*?```/g, "\n\n");
   for (const block of withoutBlocks.split(/\n\s*\n/)) {
     const lines = block
