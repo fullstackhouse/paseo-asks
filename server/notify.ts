@@ -1,5 +1,6 @@
 import { awaitsYou, type Ask } from "../shared/asks";
 import { firstParagraph } from "../shared/spoken";
+import type { AskStore } from "./store";
 import { isSnoozed, type SnoozableWorkspace } from "../shared/snooze";
 
 /**
@@ -19,15 +20,23 @@ export interface NotifyHost {
   /** False until a hook or RPC hands over a daemon session (e.g. right after a reload). */
   ready(): boolean;
   workspace(id: string): Promise<(SnoozableWorkspace & { readonly name: string }) | null>;
-  send(notification: AskNotification): Promise<unknown>;
+  /** The sent notification's id, or null when the host raised none. */
+  send(notification: AskNotification): Promise<string | null>;
+  /** Takes a notification off the human's phones. */
+  withdraw(notificationId: string): void;
 }
 
-/** Tells the human about asks that started waiting on them; the host picks the device. */
+/**
+ * Tells the human about asks that started waiting on them, and takes a notification back once none of its asks do.
+ * The host picks the device.
+ */
 export class AskNotifier {
   private readonly waiting = new Map<string, { asks: Map<string, Pick<Ask, "workspaceId" | "id">>; timer: ReturnType<typeof setTimeout> }>();
+  /** Withdrawn, but still named on asks being written; an answer is several writes, each of which calls `settle`. */
+  private readonly withdrawing = new Set<string>();
 
   constructor(
-    private readonly current: (workspaceId: string, id: string) => Ask | undefined,
+    private readonly store: Pick<AskStore, "get" | "list" | "update">,
     private readonly host: NotifyHost,
   ) {}
 
@@ -59,7 +68,7 @@ export class AskNotifier {
     }
     this.waiting.delete(agentId);
     // Read now, not when added: some may be answered already, and the agent may have reworded others.
-    const asks = [...batch.asks.values()].flatMap(({ workspaceId, id }) => this.current(workspaceId, id) ?? []).filter(awaitsYou);
+    const asks = [...batch.asks.values()].flatMap(({ workspaceId, id }) => this.store.get(workspaceId, id) ?? []).filter(awaitsYou);
     const [first] = asks;
     if (!first) return;
     // An agent's asks share its workspace. A child's show in its lead's, which is the one the human knows.
@@ -67,7 +76,28 @@ export class AskNotifier {
     const lead = first.parentWorkspaceId ? await this.host.workspace(first.parentWorkspaceId) : null;
     // The sidebar count leaves snoozed workspaces out too.
     if ([own, lead].some((workspace) => workspace && isSnoozed(workspace))) return;
-    await this.host.send({ ...describeAsks(asks, (lead ?? own)?.name), open: { agentId } });
+    const notificationId = await this.host.send({ ...describeAsks(asks, (lead ?? own)?.name), open: { agentId } });
+    if (!notificationId) return;
+    // On the ask, so an answer after a plugin restart still finds it. The human may have answered during the send:
+    // each write is a change, so `settle` runs again with the id in place.
+    for (const ask of asks) await this.store.update(ask.workspaceId, ask.id, { notificationId }, { touch: false });
+  }
+
+  /** After a change in a workspace: withdraws the notifications whose asks are all answered or closed. */
+  async settle(workspaceId: string): Promise<void> {
+    const asks = this.store.list(workspaceId);
+    const ids = new Set(asks.flatMap((ask) => (ask.notificationId && !awaitsYou(ask) ? [ask.notificationId] : [])));
+    for (const notificationId of ids) {
+      const told = asks.filter((ask) => ask.notificationId === notificationId);
+      if (this.withdrawing.has(notificationId) || told.some(awaitsYou)) continue;
+      this.withdrawing.add(notificationId);
+      try {
+        this.host.withdraw(notificationId);
+        for (const ask of told) await this.store.update(workspaceId, ask.id, { notificationId: undefined }, { touch: false });
+      } finally {
+        this.withdrawing.delete(notificationId);
+      }
+    }
   }
 }
 

@@ -100,6 +100,8 @@ export const AskSchema = z.object({
   ignoredReminders: z.number().optional(),
   /** When the human put it off on the cards (swipe left, Later): the cards leave it out, the list keeps it at the back. */
   putOffAt: z.string().optional(),
+  /** The notification that told the human about this ask, until it is withdrawn. Asks raised together share one. */
+  notificationId: z.string().optional(),
   /** In progress only: what the owner says the ask waits on ("CI on #12", "next release"). Cleared when it leaves in progress. */
   waitingOn: z.string().optional(),
   /** In progress only: when it last went in progress. Cleared when it leaves in progress. */
