@@ -134,11 +134,14 @@ export interface HostNotice {
   tone: "muted" | "warning";
 }
 
-/** One notice per host in trouble, and a single one for all hosts being read for the first time. */
+/**
+ * One notice per host in trouble, and a single one for all hosts being read for the first time. An offline host gets
+ * none: a sleeping laptop is normal. Its kept asks say "Out of date", and an empty view names it.
+ */
 export function hostNotices(hosts: readonly HostAsks[]): HostNotice[] {
   const loading = hosts.filter((host) => host.problem?.kind === "loading" && !isCatchingUp(host));
   const notices: HostNotice[] = hosts.flatMap((host) => {
-    const text = host.problem?.kind === "loading" ? undefined : noticeText(host);
+    const text = host.problem?.kind === "loading" || host.problem?.kind === "offline" ? undefined : noticeText(host);
     return text ? [{ serverId: host.serverId, text, tone: "warning" as const }] : [];
   });
   if (loading.length > 0)
@@ -155,26 +158,29 @@ export function joinLabels(labels: readonly string[]): string {
 export interface CombinedCount {
   /** Waiting asks on hosts whose asks are current, each host's own snoozed workspaces left out. */
   count: number;
-  /** Hosts that can't be counted: offline, failing, not answering, or without Asks. */
+  /** Online hosts that can't be counted: failing, not answering, or without Asks. */
   uncounted: string[];
+  /** Hosts not counted because they are offline, which is normal for a laptop. */
+  offline: string[];
   /** Hosts still being read for the first time (or again, after a reconnect). */
   loading: string[];
 }
 
 export function combinedCount(hosts: readonly HostAsks[], matches: (ask: Ask) => boolean = () => true): CombinedCount {
-  const result: CombinedCount = { count: 0, uncounted: [], loading: [] };
+  const result: CombinedCount = { count: 0, uncounted: [], offline: [], loading: [] };
   for (const host of hosts) {
     if (isCurrent(host)) {
       result.count += host.asks!.filter((ask) => awaitsYou(ask) && !host.snoozed.has(ask.workspaceId) && matches(ask)).length;
     } else if (host.problem?.kind === "loading") result.loading.push(host.label);
+    else if (host.problem?.kind === "offline") result.offline.push(host.label);
     else result.uncounted.push(host.label);
   }
   return result;
 }
 
 /**
- * The sidebar's trailing mark. It never reads as "nothing waiting" unless every host was counted: a host that
- * can't be counted adds a warning mark, and a first read still running shows an ellipsis instead of nothing.
+ * The sidebar's trailing mark. An online host that can't be counted adds a warning mark, and a first read still
+ * running shows an ellipsis instead of nothing. An offline host is named only in the accessible label.
  */
 export interface CountBadge {
   text?: string;
@@ -183,14 +189,15 @@ export interface CountBadge {
   accessibilityLabel?: string;
 }
 
-export function countBadge({ count, uncounted, loading }: CombinedCount): CountBadge {
+export function countBadge({ count, uncounted, offline, loading }: CombinedCount): CountBadge {
   const text = count > 0 ? String(count) : undefined;
   const waiting = `${count} waiting on you`;
-  if (uncounted.length > 0)
-    return { text, warning: true, loading: false, accessibilityLabel: `${count > 0 ? `${waiting}, ` : ""}not counted: ${joinLabels(uncounted)}` };
+  const notCounted = [...uncounted, ...offline];
+  const missing = notCounted.length > 0 ? `${count > 0 ? `${waiting}, ` : ""}not counted: ${joinLabels(notCounted)}` : undefined;
+  if (uncounted.length > 0) return { text, warning: true, loading: false, accessibilityLabel: missing };
   if (loading.length > 0)
     return { text, warning: false, loading: count === 0, accessibilityLabel: `${count > 0 ? `${waiting}, ` : ""}still loading ${joinLabels(loading)}` };
-  return { text, warning: false, loading: false, accessibilityLabel: text && waiting };
+  return { text, warning: false, loading: false, accessibilityLabel: missing ?? (text && waiting) };
 }
 
 /** Labels of the hosts whose asks aren't known now: nothing on screen may say nothing waits while any are. */
