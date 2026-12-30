@@ -37,16 +37,15 @@ declare module "@getpaseo/client" {
   }
 }
 
-// COMPAT(pluginNotifications): FSH hosts supply `paseo.notifications`; the npm client has no type for it.
-declare module "@getpaseo/client" {
-  interface PaseoApi {
-    readonly notifications: {
-      send(input: {
-        title: string;
-        body: string;
-        open?: { screen: string; params?: Record<string, string> } | { agentId: string };
-        key?: string;
-      }): Promise<{ delivered: boolean; dropped?: string }>;
+// COMPAT(pluginNotifications): hosts from Paseo 0.18 supply `server.notifications`, later than the npm SDK pin.
+// `withdraw` is FSH-only; hosts without it keep a notification on the phone after its ask is answered.
+declare module "@getpaseo/plugin/server" {
+  interface PluginServerContext {
+    readonly notifications?: {
+      send(input: { title: string; body: string; open?: { type: "agent"; agentId: string } }): Promise<
+        { status: "sent"; notificationId: string } | { status: "suppressed" | "deduplicated" | "rate_limited" }
+      >;
+      withdraw?(notificationId: string): void;
     };
   }
 }

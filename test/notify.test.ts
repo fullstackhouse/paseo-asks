@@ -23,6 +23,7 @@ describe("notifications for asks", () => {
   let sent: AskNotification[];
   let ready: boolean;
   let snoozed: Set<string>;
+  let withdrawn: string[];
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -33,11 +34,14 @@ describe("notifications for asks", () => {
     sent = [];
     ready = true;
     snoozed = new Set();
-    notifier = new AskNotifier((workspaceId, id) => store.get(workspaceId, id), {
+    withdrawn = [];
+    notifier = new AskNotifier(store, {
       ready: () => ready,
       workspace: async (id) => ({ id, name: `Name of ${id}`, snoozedAt: snoozed.has(id) ? "2026-12-30T00:00:00Z" : null }),
-      send: async (notification) => sent.push(notification),
+      send: async (notification) => `n${sent.push(notification)}`,
+      withdraw: (notificationId) => withdrawn.push(notificationId),
     });
+    store.onChange((workspaceId) => void notifier.settle(workspaceId));
     store.onWaiting((ask) => notifier.add(ask));
   });
   afterEach(() => {
@@ -105,6 +109,46 @@ describe("notifications for asks", () => {
     expect(store.get(WS, "A1")?.status).toBe("open");
     await pass();
     expect(sent).toHaveLength(1);
+  });
+
+  it("withdraws a notification once all its asks are answered or closed", async () => {
+    await raise("First");
+    await raise("Second");
+    await raise("Elsewhere", undefined, "agent-2");
+    await pass();
+    await service.act({ workspaceId: WS, id: "A1", verb: "action", actionId: "a1" });
+    await pass();
+    expect(withdrawn).toEqual([]);
+    await service.callTool(AGENT, "ask_resolve", { id: "A2" });
+    await pass();
+    expect(withdrawn).toEqual(["n1"]);
+    // Later changes to the same asks don't withdraw it again.
+    await service.callTool(AGENT, "ask_resolve", { id: "A1" });
+    await pass();
+    expect(withdrawn).toEqual(["n1"]);
+  });
+
+  it("withdraws each notification of an ask that came back", async () => {
+    await raise("Merge");
+    await pass();
+    await service.callTool(AGENT, "ask_update", { id: "A1", status: "in_progress" });
+    await service.callTool(AGENT, "ask_update", { id: "A1", status: "open" });
+    await pass();
+    await service.act({ workspaceId: WS, id: "A1", verb: "done" });
+    await pass();
+    expect(withdrawn).toEqual(["n1", "n2"]);
+  });
+
+  it("keeps the ask's age and Undo when it records the notification", async () => {
+    await raise("Merge");
+    const before = store.get(WS, "A1")!;
+    await pass();
+    expect(store.get(WS, "A1")).toEqual({ ...before, notificationId: "n1" });
+    await service.act({ workspaceId: WS, id: "A1", verb: "done" });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(store.get(WS, "A1")?.notificationId).toBeUndefined();
+    await service.act({ workspaceId: WS, id: "A1", verb: "undo" });
+    expect(store.get(WS, "A1")?.status).toBe("open");
   });
 
   it("leaves snoozed workspaces out", async () => {

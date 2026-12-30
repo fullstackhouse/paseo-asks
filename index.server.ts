@@ -107,10 +107,17 @@ export default function contribute(server: PluginServerContext) {
     );
   };
   const store = new AskStore(dir);
-  const notifier = new AskNotifier((workspaceId, id) => store.get(workspaceId, id), {
+  const notifier = new AskNotifier(store, {
     ready: () => paseo !== null,
     workspace: (id) => requirePaseo().workspaces.ref(id).refresh(),
-    send: (notification) => requirePaseo().notifications.send(notification),
+    send: async ({ open, ...notification }) => {
+      const sent = await server.notifications?.send({ ...notification, open: { type: "agent", ...open } });
+      return sent?.status === "sent" ? sent.notificationId : null;
+    },
+    withdraw: (notificationId) => server.notifications?.withdraw?.(notificationId),
+  });
+  store.onChange((workspaceId) => {
+    notifier.settle(workspaceId).catch((error) => console.error("[asks] could not withdraw a notification", error));
   });
   store.onWaiting((ask) => notifier.add(ask));
   const courier: Courier = {
