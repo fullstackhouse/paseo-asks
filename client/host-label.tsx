@@ -21,7 +21,7 @@ export function hostSuffix(ask: object): string {
   return label ? `, on ${label}` : "";
 }
 
-/** One line per host in trouble (offline, failing, not answering, without Asks), and one for all first reads. */
+/** One line per host in trouble (failing, not answering, without Asks), and one for all first reads. */
 export function HostNotices({ notices, theme }: { notices: readonly HostNotice[]; theme: PluginTheme }) {
   if (notices.length === 0) return null;
   return (

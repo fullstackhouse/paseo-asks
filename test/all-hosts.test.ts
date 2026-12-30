@@ -128,26 +128,31 @@ describe("combinedCount and the sidebar badge", () => {
       // w2 is snoozed on srv_a only.
       host("srv_b", "laptop", [ask("A1", "w1"), ask("A2", "w2")]),
     ];
-    expect(combinedCount(hosts)).toEqual({ count: 3, uncounted: [], loading: [] });
+    expect(combinedCount(hosts)).toEqual({ count: 3, uncounted: [], offline: [], loading: [] });
     expect(countBadge(combinedCount(hosts))).toMatchObject({ text: "3", warning: false });
   });
 
   it("counts only the asks the category filter keeps", () => {
     const hosts = [host("srv_a", "work-box", [ask("A1", "w1"), ask("A2", "w2")]), host("srv_b", "laptop", [ask("A1", "w1")])];
-    expect(combinedCount(hosts, (item) => item.workspaceId === "w1")).toEqual({ count: 2, uncounted: [], loading: [] });
+    expect(combinedCount(hosts, (item) => item.workspaceId === "w1")).toEqual({ count: 2, uncounted: [], offline: [], loading: [] });
   });
 
   it("warns, with an accessible label naming them, when a host can't be counted", () => {
-    const hosts = [host("srv_a", "work-box", [ask("A1", "w1")]), host("srv_b", "laptop", undefined, { problem: { kind: "offline" } })];
+    const hosts = [host("srv_a", "work-box", [ask("A1", "w1")]), host("srv_b", "laptop", undefined, { problem: { kind: "timeout" } })];
     const badge = countBadge(combinedCount(hosts));
     expect(badge).toMatchObject({ text: "1", warning: true });
     expect(badge.accessibilityLabel).toBe("1 waiting on you, not counted: laptop");
   });
 
-  it("never reads as nothing waiting while a host isn't known", () => {
-    const offline = countBadge(combinedCount([host("srv_a", "a", [], {}), host("srv_b", "b", undefined, { problem: { kind: "timeout" } })]));
-    expect(offline.text).toBeUndefined();
-    expect(offline.warning).toBe(true);
+  it("shows no warning for an offline host, and names it only in the accessible label", () => {
+    const badge = countBadge(combinedCount([host("srv_a", "work-box", [ask("A1", "w1")]), host("srv_b", "laptop", undefined, { problem: { kind: "offline" } })]));
+    expect(badge).toEqual({ text: "1", warning: false, loading: false, accessibilityLabel: "1 waiting on you, not counted: laptop" });
+  });
+
+  it("never reads as nothing waiting while an online host isn't known", () => {
+    const silent = countBadge(combinedCount([host("srv_a", "a", [], {}), host("srv_b", "b", undefined, { problem: { kind: "timeout" } })]));
+    expect(silent.text).toBeUndefined();
+    expect(silent.warning).toBe(true);
     const loading = countBadge(combinedCount([host("srv_a", "a", []), host("srv_b", "b", undefined, { problem: { kind: "loading" } })]));
     expect(loading).toMatchObject({ warning: false, loading: true });
     expect(countBadge(combinedCount([host("srv_a", "a", [])]))).toMatchObject({ text: undefined, warning: false, loading: false });
@@ -155,7 +160,7 @@ describe("combinedCount and the sidebar badge", () => {
 
   it("does not count a host's out-of-date asks", () => {
     const hosts = [host("srv_a", "a", [ask("A1", "w")], { problem: { kind: "offline" } })];
-    expect(combinedCount(hosts)).toEqual({ count: 0, uncounted: ["a"], loading: [] });
+    expect(combinedCount(hosts)).toEqual({ count: 0, uncounted: [], offline: ["a"], loading: [] });
   });
 
   it("counts two hosts with the same label separately and names both", () => {
@@ -164,7 +169,7 @@ describe("combinedCount and the sidebar badge", () => {
       host("srv_b", "mac", [ask("A1", "w")]),
       host("srv_c", "mac", undefined, { problem: { kind: "offline" } }),
     ];
-    expect(combinedCount(hosts)).toEqual({ count: 2, uncounted: ["mac"], loading: [] });
+    expect(combinedCount(hosts)).toEqual({ count: 2, uncounted: [], offline: ["mac"], loading: [] });
   });
 });
 
@@ -178,6 +183,11 @@ describe("host notices", () => {
     );
   });
 
+  it("shows no notice for an offline host, whether or not its asks were read before", () => {
+    const problem = { kind: "offline" } as const;
+    expect(hostNotices([host("a", "a", undefined, { problem }), host("b", "b", [ask("A1", "w")], { problem })])).toEqual([]);
+  });
+
   it("says nothing while hosts read before are read again, and an empty view says it is checking", () => {
     const again = ["a", "b", "c"].map((id) => host(id, id, [ask("A1", "w")], { problem: { kind: "loading" } }));
     expect(hostNotices(again)).toEqual([]);
@@ -188,8 +198,8 @@ describe("host notices", () => {
 
   it("names every host read for the first time in one notice, after the ones in trouble", () => {
     const loading = ["a", "b"].map((id) => host(id, id, undefined, { problem: { kind: "loading" } }));
-    expect(hostNotices([...loading, host("c", "c", undefined, { problem: { kind: "offline" } })]).map((notice) => [notice.tone, notice.text])).toEqual([
-      ["warning", "c is offline. What's waiting there isn't known."],
+    expect(hostNotices([...loading, host("c", "c", undefined, { problem: { kind: "timeout" } })]).map((notice) => [notice.tone, notice.text])).toEqual([
+      ["warning", "c isn't answering, so what's waiting there isn't known."],
       ["muted", "Loading asks from a and b…"],
     ]);
   });
@@ -420,7 +430,7 @@ describe("HostAsksStore", () => {
     expect(host("missing").problem).toEqual({ kind: "unavailable" });
     expect(host("broken").problem).toEqual({ kind: "failed", message: "boom" });
     expect(host("old").problem).toEqual({ kind: "version" });
-    expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 1, uncounted: ["missing", "broken", "old"], loading: [] });
+    expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 1, uncounted: ["missing", "broken", "old"], offline: [], loading: [] });
   });
 
   it("says nothing about a short drop, then offline once it lasts, without flickering through the retries", async () => {
@@ -665,9 +675,9 @@ describe("a host the app can't finish connecting to", () => {
     const store = new HostAsksStore({ rpc: () => { throw new Error("no"); } }, { timeoutMs: 10_000 });
     store.setHosts([{ serverId: "s", label: "box", status: "connecting" }]);
     store.retain();
-    expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 0, uncounted: [], loading: ["box"] });
+    expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 0, uncounted: [], offline: [], loading: ["box"] });
     vi.advanceTimersByTime(10_000);
-    expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 0, uncounted: ["box"], loading: [] });
+    expect(combinedCount(store.getSnapshot().hosts)).toEqual({ count: 0, uncounted: [], offline: ["box"], loading: [] });
   });
 });
 
