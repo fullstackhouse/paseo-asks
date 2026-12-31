@@ -149,6 +149,17 @@ const CHEAP_MODEL = /haiku|mini|flash|lite|nano/i;
 const MAX_REPLY_CHARS = 8_000;
 const CLASSIFIER_TIMEOUT_MS = 60_000;
 
+/**
+ * Starts the check without the human's settings (CLAUDE.md, plugins, hooks), their MCP servers and the built-in tools:
+ * with them, judging one reply started from ~50k tokens. The host adds these flags after its own, and Claude Code
+ * takes the last one. The servers Paseo and other plugins add to every agent get past `strict-mcp-config`, and with no
+ * tools there is no tool search to defer them, so `disallowedTools` keeps their tools out.
+ */
+const LEAN_CLAUDE = {
+  disallowedTools: ["mcp__*"],
+  extraArgs: { "setting-sources": "", "strict-mcp-config": null, tools: "" },
+};
+
 /** Providers may wrap the structured answer in a code fence or prose ("set `waitsOnHuman` to **true**"). */
 const field = (name: string) => new RegExp(String.raw`${name}\b(?:\W+(?:to|is|be|should|=))*\W*(true|false)\b`, "i");
 const WAITS = field("waitsOnHuman");
@@ -193,7 +204,12 @@ export function paseoClassifier(
     const handle = await api.agents.create({
       agentId,
       // Plan mode makes Claude explore and ask instead of answering; the plain mode honours outputSchema.
-      config: { provider: `${snapshot.provider}/${model}`, systemPrompt: prompt },
+      config: {
+        provider: `${snapshot.provider}/${model}`,
+        systemPrompt: prompt,
+        // Other providers reject Claude's flags.
+        ...(snapshot.provider === "claude" ? { options: LEAN_CLAUDE } : {}),
+      },
       cwd: snapshot.cwd,
       parent: ownerId,
       title: "Asks check",

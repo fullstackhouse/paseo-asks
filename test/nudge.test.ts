@@ -367,13 +367,13 @@ describe("pickCaller", () => {
 
 describe("paseoClassifier", () => {
   // The create options the check sends for an owner as its turn hook hands it over.
-  async function createOptionsFor(owner: { id: string; background?: boolean }) {
+  async function createOptionsFor(owner: { id: string; background?: boolean }, provider = "claude") {
     const created: Record<string, unknown>[] = [];
     const api = {
       agents: {
         ref: () => ({
           refresh: async () => ({}),
-          current: () => ({ provider: "claude", model: "claude-opus", cwd: "/repo" }),
+          current: () => ({ provider, model: "claude-opus", cwd: "/repo" }),
         }),
         create: async (options: Record<string, unknown>) => {
           created.push(options);
@@ -401,5 +401,15 @@ describe("paseoClassifier", () => {
     const options = await createOptionsFor({ id: "owner" });
     expect(options).toMatchObject({ parent: "owner", autoArchive: true });
     expect(options).not.toHaveProperty("background");
+  });
+
+  it("starts a Claude check without the human's settings, MCP servers and tools", async () => {
+    const options = await createOptionsFor({ id: "owner" });
+    expect(options.config).toMatchObject({ options: { disallowedTools: ["mcp__*"], extraArgs: { "setting-sources": "", "strict-mcp-config": null, tools: "" } } });
+  });
+
+  it("passes no Claude flags to another provider's check", async () => {
+    const options = await createOptionsFor({ id: "owner" }, "codex");
+    expect(options.config).not.toHaveProperty("options");
   });
 });
